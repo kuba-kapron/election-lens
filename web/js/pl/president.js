@@ -82,8 +82,11 @@ export const presidentView = {
     const l = lead(v), total = v[2];
     const shown = l.order.filter((i, k) => k < 2 || v[3 + i] / total >= 0.02);
     const rest = total - shown.reduce((a, i) => a + v[3 + i], 0);
+    // the whole country: the winner (✓) after the last round, those who advanced (→) after round 1
     const final = n === election().rounds.length && s.type === "nation";
-    const rowsHtml = shown.map((i, k) => personRow(cand(i), v[3 + i], total, final && k === 0, k === 0 ? v[3 + l.order[0]] - v[3 + l.order[1]] : 0)).join("")
+    const next = s.type === "nation" && !final ? election().rounds[n].cands : [];
+    const mark = (i, k) => (next.includes(rd.cands[i]) ? "second round" : final && k === 0);
+    const rowsHtml = shown.map((i, k) => personRow(cand(i), v[3 + i], total, mark(i, k), k === 0 ? v[3 + l.order[0]] - v[3 + l.order[1]] : 0)).join("")
       + (rest > 0 ? personRow({ name: "Others" }, rest, total, false, 0, "var(--muted)") : "");
     const facts = [`${fmtInt(total)} valid votes`, `turnout ${pct(v[1] / v[0])}`];
     html += `<div class="cand">${rowsHtml}</div><p class="note">${facts.join(" · ")}</p>`;
