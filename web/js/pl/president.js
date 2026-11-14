@@ -7,7 +7,7 @@ import { badgeMarks } from "../map.js";
 import { headline, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, results } from "./data.js";
-import { WARSAW, hintFor, parentName, placeName, sortName, surname } from "./names.js";
+import { WARSAW, hintFor, parentName, placeName, shortName, sortName, surname } from "./names.js";
 import { layer, listPlaces, shownPlaces, targetOf } from "./map.js";
 
 export const BINS = [0.05, 0.15, 0.3, 0.5];  // lead over the runner-up, as in the US Margin map
@@ -119,7 +119,8 @@ export const presidentView = {
       + rest.map(c => scaleLegend([side(c)], BINS)).join("") + `<span>Lead over the runner-up, in points</span>`;
   },
   // the races card: the places at the map's level inside the selection (or one level below it);
-  // long names are cut with "…", the full name and the places above it on hover
+  // no "Powiat", "G." for Gmina, long names cut with "…", the full name and the places
+  // above it on hover
   list(sel) {
     const here = listPlaces(sel);
     if (!here.length) return null;
@@ -127,7 +128,7 @@ export const presidentView = {
       const v = row(k), l = lead(v);
       if (!l) return null;
       const name = placeName(k), up = parentName(k);
-      const what = `<span title="${attr(up ? `${name}, ${up}` : name)}">${name}</span>`;
+      const what = `<span title="${attr(up ? `${name}, ${up}` : name)}">${shortName(k)}</span>`;
       return { m: spectrumMargin(v), html: raceRow(`data-go="${k.type}:${k.id}"`, what, personCell(cand(l.lead)), "", leanSpan(v)) };
     }).filter(Boolean);
     const kind = here.some(p => p.type === "gmina") ? "Gminas" : here[0].type === "powiat" ? "Powiats" : "Voivodeships";

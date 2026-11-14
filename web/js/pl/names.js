@@ -27,6 +27,9 @@ export function placeName(sel) {
   const n = names.gminas[sel.id];
   return n.startsWith("m. ") ? city(n.slice(3)) : n.startsWith("gm. ") ? `Gmina ${n.slice(4)}` : n;
 }
+// the Races card's short form, so more of the name fits: "bolesławiecki", "G. Bolesław" (the "G."
+// stays: a town and the gmina around it can share a name within one powiat)
+export const shortName = sel => placeName(sel).replace(/^Powiat /, "").replace(/^Gmina /, "G. ");
 // A–Z by the name itself: "Powiat białobrzeski" under B, "Gmina Bolesław" under B
 export const sortName = sel => placeName(sel).replace(/^(Powiat|Gmina) /, "");
 // Warsaw, the powiat whose gminas are the city's 18 districts
