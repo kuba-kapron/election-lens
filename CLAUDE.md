@@ -107,6 +107,9 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   common/zip_members.py          download single files out of a large zip on a server (range requests)
   pl/build_geo.sh <year>         -> web/data/pl/geo-<year>.json: gminas (Warsaw as its 18 districts,
                                  as PKW reports it), powiats, voivodeships; ids = PKW's TERYT codes
+  pl/build_places.sh             town names -> web/data/pl/places.json: every town in the register
+                                 of geographic names (PRNG, GUGiK; data/raw/pl/prng/, 21 MB), sized
+                                 by residents in PKW's register (only to rank names)
   pl/president/fetch_data.sh     PKW's 2025 files (stations, both rounds) -> data/raw/pl/president/2025/
   pl/president/build_results.py  -> web/data/pl/president.json: both rounds by gmina, powiat,
                                  voivodeship, country; checked against PKW's gmina table and totals
@@ -119,13 +122,15 @@ web/js/                      the page's code as ES modules (split from one app.j
                              country (the country description's contract: map, levels, years,
                              finder, links; and view()), texts (t("key")), state, format,
                              components (candidate rows, bars, portraits, list rows), map (SVG,
-                             zoom, hover, clicks), tooltip, legend, nav (year ribbon), panel,
+                             zoom, hover, clicks), places (city names: which show at which zoom,
+                             where each name goes; the country gives its cities and thresholds),
+                             tooltip, legend, nav (year ribbon), panel,
                              cards, finder, actions (render, select), theme
 web/js/us/                   the United States: country.js (its description), data (loading),
                              rules (election rules), colors (party colors), components (party
                              tags, totals bar, live lines), map (counties, districts, states,
                              stripes, arrows), actions (map tools, years and races), hash
-                             (links), panel, cards, legend, tooltip, live, trail, places, views/
+                             (links), panel, cards, legend, tooltip, live, trail, views/
 web/js/us/views/             one view per kind of race (president; statewide: Senate and governors;
                              House), each with the same parts: map colors, click target, hover box,
                              legend, panel, Races and History cards, year-ribbon result, headline
@@ -368,7 +373,9 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   2% or more and the top two, then Others; turnout = valid ballots / eligible voters. No History
   card yet (one election). Colors per candidate (orange Trzaskowski, blue Nawrocki, dark navy
   Mentzen, brown Braun, yellow Hołownia, maroon Zandberg, red Biejat, grey others). Not yet:
-  candidate photos, party labels (Trzaskowski is a PO member per PKW; Nawrocki ran as an
+  Town names (added November 14, 2026): all 1,026 towns from PRNG, the largest first as you zoom in
+  (the shared label code, places.js); every voivodeship capital always named (both seats in
+  Kuyavian-Pomeranian and Lubusz); Warsaw with a star. Not yet: candidate photos, party labels (Trzaskowski is a PO member per PKW; Nawrocki ran as an
   independent backed by PiS, which needs a source before it is shown), Polish translation.
 - Results: PKW's polling-station counts (32,143 per round) summed to gmina, powiat and
   voivodeship; national totals are PKW's official candidate totals. Three military stations abroad

@@ -1,20 +1,21 @@
 // The United States for the shared page (see web/js/country.js for what each part does):
 // president, Senate, House and governors; states and counties (House districts); the 2026
 // election night. Loading this module loads the US data (us/data.js).
+import { site } from "../site.js";
 import { state } from "../state.js";
-import { H, LIVE_YEAR, W, curYears, data, ensureData, liveFile, loadLive, path, stateById } from "./data.js";
+import { H, LIVE_YEAR, W, curYears, data, ensureData, liveFile, loadLive, path, projection, stateById } from "./data.js";
 import { SINGLE, atLarge, isLive, stateOf } from "./rules.js";
 import { ckey, colors, readColors } from "./colors.js";
 import { flagBox } from "../components.js";
 import { COUNTRY, countyName, districtName, drawPhotoCredits, liveTag } from "./components.js";
-import { drawArrows, drawSelection, usBeforeDraw, usLayers, usZoom } from "./map.js";
-import { drawPlaces, initPlaces } from "./places.js";
+import { drawArrows, drawSelection, sizeStripes, usBeforeDraw, usLayers, usZoom } from "./map.js";
 import { drawLiveSources } from "./live.js";
 import { fillTrail } from "./trail.js";
 import { render, select } from "../actions.js";
 import { setCmap, setLevel, setMode, setOffice, setYear, syncToggles, usBeforeSelect, zoomTarget } from "./actions.js";
 import { readHash, writeHash } from "./hash.js";
 import { usView } from "./views/index.js";
+import { drawPlaces, initPlaces } from "../places.js";
 
 export default {
   name: COUNTRY.name,
@@ -63,6 +64,18 @@ export default {
   mapLayers: usLayers,
   onZoom: usZoom,
   onZoomEnd: drawPlaces,
+  onResize: () => sizeStripes(),
+  // city names: Natural Earth's metros (pipeline/us/president/build_places.sh); sizes by metro
+  // population; Alaska and Hawaii are insets that sit near other states, so their cities show only
+  // for themselves or the country
+  places: {
+    load: () => d3.json(`${site.data}/places.json?v=2`).then(d => d.map(([name, st, pop, x, y, cap]) => ({ name, region: st, pop, cap: cap || 0, p: projection([x, y]) }))),
+    tier: pop => (pop >= 3e6 ? 0 : pop >= 5e5 ? 1 : 2),
+    minPop: k => (k < 1.5 ? 2.5e6 : k < 3 ? 4e5 : k < 8 ? 6e4 : 0),
+    max: k => (k < 1.5 ? 10 : 18),
+    region: sel => stateOf(sel),
+    skip: c => c.st === "02" || c.st === "15",
+  },
   beforeDraw: usBeforeDraw,
   drawSelection,
   drawArrows,

@@ -1,13 +1,16 @@
 // Poland for the shared page (see web/js/country.js for what each part does): the 2025
 // presidential election, both rounds, by voivodeship, powiat and gmina (Warsaw by district).
 // Loading this module loads Poland's data (pl/data.js).
+import { site } from "../site.js";
 import { state } from "../state.js";
 import { flagBox } from "../components.js";
+import { gPlaces } from "../map.js";
 import { render, select } from "../actions.js";
+import { drawPlaces, initPlaces, placeScale } from "../places.js";
 import { presidentView, roundIndex } from "./president.js";
 import { colorOf, colors, readColors } from "./colors.js";
-import { H, LEVELS, TYPE_OF_LEVEL, W, path, shapeById, shapes, typeOfId } from "./data.js";
-import { placeName } from "./names.js";
+import { H, LEVELS, TYPE_OF_LEVEL, W, path, projection, shapeById, shapes, typeOfId } from "./data.js";
+import { CITY_EN, placeName } from "./names.js";
 import { readHash, writeHash } from "./hash.js";
 import { childrenOf, drawSelection, parentOf, plLayers, zoomTarget } from "./map.js";
 
@@ -38,6 +41,7 @@ export default {
   setYear: () => render({ toggles: true, headline: true, years: true, map: true, panel: true, hash: true }),
   async start() {
     readHash();
+    initPlaces();
     // the map tools, the race buttons (President only) and the footer's sources
     document.querySelector(".map-tools").insertAdjacentHTML("afterbegin", TOOLS);
     document.querySelectorAll("[data-pl-round]").forEach(b => b.addEventListener("click", () => {
@@ -62,6 +66,22 @@ export default {
   },
   yearFill: r => colorOf({ name: r.party }),
   mapLayers: plLayers,
+  // city names keep their screen size while zooming
+  onZoom: k => gPlaces.style("--inv", placeScale() / k),
+  onZoomEnd: drawPlaces,
+  // town names: every town in the register of geographic names (pipeline/pl/build_places.sh),
+  // sized by residents; Warsaw with a star, voivodeship capitals with a ring (always named); English names
+  // where a city has one (Warsaw)
+  places: {
+    load: () => d3.json(`${site.data}/places.json`).then(d => d.map(([name, region, pop, x, y, cap]) => ({ name, region, pop, cap, p: projection([x, y]) }))),
+    tier: pop => (pop >= 4e5 ? 0 : pop >= 1e5 ? 1 : 2),
+    minPop: k => (k < 1.5 ? 3e5 : k < 3 ? 8e4 : k < 6 ? 2e4 : 0),
+    max: k => (k < 1.5 ? 20 : 24),
+    // every voivodeship capital is named on the whole-country map, as on Polish maps
+    always: c => c.cap > 0,
+    region: sel => sel.id.slice(0, 2),
+    label: c => CITY_EN[c.name] ?? c.name,
+  },
   drawSelection,
   zoomTarget,
   hoverShape: t => (t.type === "nation" ? null : shapeById.get(t.id)),

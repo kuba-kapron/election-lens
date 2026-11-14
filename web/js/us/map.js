@@ -6,7 +6,7 @@ import { counties, ct2023, nationOutline, path, shapeById, stateById, stateMesh,
 import { SINGLE, atLarge, districtShape, shift, stateOf } from "./rules.js";
 import { colors } from "./colors.js";
 import { defs, gArrows, gPlaces, mapHandlers, selPath, svg } from "../map.js";
-import { placeScale } from "./places.js";
+import { placeScale } from "../places.js";
 
 // the county shapes of a year's map (each view picks: see views/)
 export const visibleShapes = y => view().countyShapes(y);
