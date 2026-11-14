@@ -1,0 +1,104 @@
+// Poland for the shared page (see web/js/country.js for what each part does): the 2025
+// presidential election, both rounds, by voivodeship, powiat and gmina (Warsaw by district).
+// Loading this module loads Poland's data (pl/data.js).
+import { state } from "../state.js";
+import { flagBox } from "../components.js";
+import { render, select } from "../actions.js";
+import { presidentView, roundIndex } from "./president.js";
+import { colorOf, colors, readColors } from "./colors.js";
+import { H, LEVELS, TYPE_OF_LEVEL, W, path, shapeById, shapes, typeOfId } from "./data.js";
+import { placeName } from "./names.js";
+import { readHash, writeHash } from "./hash.js";
+import { childrenOf, drawSelection, parentOf, plLayers, zoomTarget } from "./map.js";
+
+// the map tools Poland adds (the US ones are hidden): Round 1 | Round 2, Winner | Margin, the level
+const TOOLS = `
+  <div class="mode" role="radiogroup" aria-label="Round" id="pl-round">
+    <button type="button" role="radio" data-pl-round="0" title="May 18: thirteen candidates">Round 1</button>
+    <button type="button" role="radio" data-pl-round="1" title="June 1: the top two">Round 2</button>
+  </div>
+  <div class="mode" role="radiogroup" aria-label="Color the map by" id="pl-color">
+    <button type="button" role="radio" data-pl-color="winner" title="Who got the most votes">Winner</button>
+    <button type="button" role="radio" data-pl-color="margin" title="Who led and by how much">Margin</button>
+  </div>
+  <div class="mode" role="radiogroup" aria-label="Map by" id="pl-level">
+    <button type="button" role="radio" data-pl-level="voivodeships">Voivodeships</button>
+    <button type="button" role="radio" data-pl-level="powiats">Powiats</button>
+    <button type="button" role="radio" data-pl-level="gminas">Gminas</button>
+  </div>`;
+const SOURCES = `<p data-pl>Results: <a href="https://prezydent2025.pkw.gov.pl/prezydent2025/pl/dane_w_arkuszach">National Electoral Commission (PKW)</a>, every polling station's count, summed here; national totals are PKW's official ones. Votes cast abroad and on ships count in the national result only.</p>
+  <p data-pl>Borders: <a href="https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic-prg/">Państwowy Rejestr Granic</a> (GUGiK), 2025.</p>`;
+
+export default {
+  name: "Poland",
+  flag: "/img/flags/pl.svg",
+  W, H, path,
+  view: () => presidentView,
+  years: () => [2025],
+  setYear: () => render({ toggles: true, headline: true, years: true, map: true, panel: true, hash: true }),
+  async start() {
+    readHash();
+    // the map tools, the race buttons (President only) and the footer's sources
+    document.querySelector(".map-tools").insertAdjacentHTML("afterbegin", TOOLS);
+    document.querySelectorAll("[data-pl-round]").forEach(b => b.addEventListener("click", () => {
+      state.round = +b.dataset.plRound === 1 ? null : 0;
+      render({ toggles: true, map: true, panel: true, hash: true });
+    }));
+    document.querySelectorAll("[data-pl-color]").forEach(b => b.addEventListener("click", () => {
+      state.cmap = b.dataset.plColor;
+      render({ toggles: true, map: true, hash: true });
+    }));
+    document.querySelectorAll("[data-pl-level]").forEach(b => b.addEventListener("click", () => {
+      state.level = b.dataset.plLevel;
+      render({ toggles: true, map: true, hash: true });
+    }));
+    document.querySelectorAll(".colophon p:not([data-t])").forEach(p => { p.hidden = true; });
+    document.querySelector(".colophon").insertAdjacentHTML("afterbegin", SOURCES);
+    window.addEventListener("hashchange", () => {
+      readHash();
+      render({ toggles: true, headline: true, years: true, map: true });
+      select(state.sel, true);
+    });
+  },
+  yearFill: r => colorOf({ name: r.party }),
+  mapLayers: plLayers,
+  drawSelection,
+  zoomTarget,
+  hoverShape: t => (t.type === "nation" ? null : shapeById.get(t.id)),
+  // "Poland › Masovian › Warsaw › Mokotów"
+  crumbs(sel) {
+    const parts = [];
+    for (let p = sel; p.type !== "nation"; p = parentOf(p)) parts.unshift([p, placeName(p)]);
+    return [[{ type: "nation" }, `${flagBox()}Poland`], ...parts];
+  },
+  hasList: sel => childrenOf(sel).length > 0,
+  parentOf,
+  barFill: () => colors.other,
+  finder: {
+    label: "Find a place",
+    listLabel: "Places",
+    none: q => `No place matches “${q}”`,
+    items: () => LEVELS.flatMap(l => shapes[l].map(f => {
+      const id = f.properties.id, sel = { type: TYPE_OF_LEVEL[l], id };
+      // the place above it tells same-named gminas apart
+      return { id, name: placeName(sel), abbr: l === "voivodeships" ? "voivodeship" : placeName(parentOf(sel)) };
+    })),
+    pick: id => ({ type: typeOfId(id), id }),
+    current: () => (state.sel.type === "nation" ? "" : placeName(state.sel)),
+  },
+  syncToggles() {
+    // the US tools stay hidden; Poland's show the round, the coloring and the level
+    for (const el of [document.querySelector("[data-mode]").parentElement, document.getElementById("arrows"),
+      document.getElementById("level-toggle"), document.getElementById("cmap-toggle"), document.getElementById("round-toggle")]) el.hidden = true;
+    document.querySelectorAll("[data-office]").forEach(b => {
+      b.hidden = b.dataset.office !== "president";
+      b.setAttribute("aria-checked", String(b.dataset.office === "president"));
+    });
+    const on = (sel, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-checked", String(val(b))));
+    on("[data-pl-round]", b => +b.dataset.plRound === roundIndex());
+    on("[data-pl-color]", b => b.dataset.plColor === state.cmap);
+    on("[data-pl-level]", b => b.dataset.plLevel === state.level);
+  },
+  writeHash,
+  readColors,
+};

@@ -14,7 +14,7 @@ The site is plain HTML, CSS and JavaScript with no build step. Python is managed
 uv run python tools/serve.py
 ```
 
-Then open http://localhost:8000/en/usa/. The script serves `web/` the way the public site does: every language and country address (`/en/usa/`, later `/pl/poland/`) gets the one page. (Opening `index.html` directly from disk does not work, because the browser blocks loading the data files.)
+Then open http://localhost:8000/en/usa/ (or /en/poland/ for Poland's 2025 presidential election). The script serves `web/` the way the public site does: every language and country address (`/en/usa/`, later `/pl/poland/`) gets the one page. (Opening `index.html` directly from disk does not work, because the browser blocks loading the data files.)
 
 The page opens on the map colored by state, with the national result in electoral votes. Links can point at a year, view and place, for example `#year=2024&view=shift&map=counties&place=48201` (Harris County, Texas, shift since 2020). Other options: `map=counties` colors the map by county, `vote=popular` shows the national popular vote, and `arrows=on` draws shift arrows in the Shift view. `race=senate` or `race=house` switches office (`#race=house&year=2024&place=06-12` is California's 12th district; `seat=special` picks a state's special Senate election).
 

@@ -5,6 +5,7 @@ import { state } from "./state.js";
 import { country, setCountry } from "./country.js";
 import { failed } from "./components.js";
 import { initMap } from "./map.js";
+import { initCountryMenu } from "./nav.js";
 import { initFinder } from "./finder.js";
 import { render, select } from "./actions.js";
 import "./theme.js";  // the light / dark switch
@@ -13,6 +14,8 @@ applyTexts();  // the page frame in the page's language
 try {
   // the country's own code, in web/js/<code>/: loading it loads its data too
   setCountry((await import(`./${site.code}/country.js`)).default);
+  document.documentElement.dataset.country = site.country;  // country-specific styles (the map's height)
+  initCountryMenu();
   initMap();
   initFinder();
   await country.start();  // reads the link, loads what the first view needs

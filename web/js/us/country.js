@@ -87,6 +87,8 @@ export default {
   beforePanel: () => { if (isLive()) drawLiveSources(); },
   afterPanel: () => { if (isLive()) fillTrail(); },
   afterCards: drawPhotoCredits,
+  // race lists: the two ends of the spectrum (signed margins: + Democratic)
+  spectrum: ["Most Democratic first", "Most Republican first"],
   // History bars: up and blue for Democrats, down and red for Republicans
   barFill: m => (m >= 0 ? colors.demSolid : colors.gopSolid),
   finder: {

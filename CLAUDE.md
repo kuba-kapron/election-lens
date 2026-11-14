@@ -102,7 +102,9 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   us/live/                       election night, see "Live results" below
   pl/                            Poland (started November 13, 2026)
   pl/fetch_prg.sh <year>         borders as of that year (Państwowy Rejestr Granic, GUGiK, free for
-                                 any use; ~380 MB) -> data/raw/pl/prg/<year>/
+                                 any use; ~380 MB) -> data/raw/pl/prg/<year>/, and the internal sea
+                                 waters -> data/raw/pl/prg/special/
+  common/zip_members.py          download single files out of a large zip on a server (range requests)
   pl/build_geo.sh <year>         -> web/data/pl/geo-<year>.json: gminas (Warsaw as its 18 districts,
                                  as PKW reports it), powiats, voivodeships; ids = PKW's TERYT codes
   pl/president/fetch_data.sh     PKW's 2025 files (stations, both rounds) -> data/raw/pl/president/2025/
@@ -128,7 +130,12 @@ web/js/us/views/             one view per kind of race (president; statewide: Se
                              House), each with the same parts: map colors, click target, hover box,
                              legend, panel, Races and History cards, year-ribbon result, headline
                              (views/index.js lists them). The page asks view(); a new office adds
-                             a view, a new country its own folder (web/js/pl/ next)
+                             a view, a new country its own folder
+web/js/pl/                   Poland (November 13, 2026): country.js, data (map and results; the
+                             map box takes Poland's proportions), president (the view), map
+                             (voivodeship, powiat, gmina layers; a selected place opens one level
+                             deeper), names (English names), colors (candidates, from --pl-* in
+                             style.css), components (headline, candidate rows), hash (links)
 tools/serve.py                   the page on your computer, like Cloudflare serves it (port 8000)
 tools/check/check.sh             does the working tree draw what the last commit draws? 52 views
                                  and click sequences (check.html) recorded in headless Chromium,
@@ -353,13 +360,28 @@ byte-for-byte unchanged. Poland goes in pipeline/pl/. web/data/ has one folder p
 since November 13, 2026 (web/data/us/, later web/data/pl/; the page picks it from the address, see
 COUNTRIES in web/js/site.js); web/img/ is still shared.
 
-Poland, 2025 presidential election (data built November 13, 2026; page view next):
+Poland, 2025 presidential election (data and page built November 13, 2026; /en/poland/):
+- Page: Round 1 | Round 2 (default 2), Winner | Margin, Voivodeships | Powiats | Gminas (default
+  gminas). A click opens one level deeper: voivodeship, then powiat, then gmina; the selected place
+  shows the next level inside it while the rest of the map keeps its level. Warsaw's gminas are its
+  18 districts; a city with powiat rights (Kraków) is its own lowest level. Panel: candidates with
+  2% or more and the top two, then Others; turnout = valid ballots / eligible voters. No History
+  card yet (one election). Colors per candidate (orange Trzaskowski, blue Nawrocki, dark navy
+  Mentzen, brown Braun, yellow Hołownia, maroon Zandberg, red Biejat, grey others). Not yet:
+  candidate photos, party labels (Trzaskowski is a PO member per PKW; Nawrocki ran as an
+  independent backed by PiS, which needs a source before it is shown), Polish translation.
 - Results: PKW's polling-station counts (32,143 per round) summed to gmina, powiat and
   voivodeship; national totals are PKW's official candidate totals. Three military stations abroad
   (Irbil, Baghdad, At Tiri) have no figures in the station files: their votes are in the national
   totals only (the build checks the gap stays tiny). Abroad and ships: national total only.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
+- Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and
+  Vistula lagoons, Puck Bay, the inner Gulf of Gdańsk) and lakes. The map cuts out the internal sea
+  waters with PRG's own polygon (W03_Morskie_wody_wewnetrzne, read out of the 730 MB special
+  borders zip by pipeline/common/zip_members.py, ~700 KB) and drops the slivers this leaves (under
+  2,000 m² or under 60 m wide). Natural Earth's coastline was tried and rejected: too coarse for the
+  Hel Peninsula and the Vistula Spit. Inland lakes stay part of their gminas.
 - Obwód (polling station) map: no official borders exist; Kraków publishes its own. Maybe later,
   drawn from PKW's border descriptions and PRG address points (a separate project). No dots map.
 

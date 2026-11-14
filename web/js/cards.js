@@ -9,7 +9,8 @@ import { racesEl } from "./panel.js";
 try { ui.raceSort = localStorage.getItem("raceSort") || "az"; } catch (e) { /* private mode: default order */ }
 // items: { html, m (signed margin or null), group, close } given in A–Z order
 export function raceList(title, items, firstLabel = "A–Z", cls = "") {
-  // six orders: A–Z / Z–A, closest / widest first, most Democratic / most Republican first
+  // six orders: A–Z / Z–A, closest / widest first, either end of the spectrum first (US: most
+  // Democratic / most Republican)
   const [base, rev] = [ui.raceSort.replace(/-r$/, ""), ui.raceSort.endsWith("-r")];
   const cmp = {
     az: (a, b) => a.i - b.i,
@@ -22,8 +23,10 @@ export function raceList(title, items, firstLabel = "A–Z", cls = "") {
     || (grp(a) === 0 ? by(a, b) : grp(a) === 2 ? Date.parse(a.close) - Date.parse(b.close) : 0) || a.i - b.i);
   // every order spelled out in one dropdown (the phone's own picker on phones)
   const districts = firstLabel === "1st–";
+  // the two ends of the spectrum (a signed margin) are named by the view or the country
+  const [toPlus, toMinus] = view().spectrum?.() ?? country.spectrum;
   const opts = [["az", t(districts ? "firstLast" : "az")], ["az-r", t(districts ? "lastFirst" : "za")], ["close", t("closest")], ["close-r", t("widest")],
-    ["spectrum", "Most Democratic first"], ["spectrum-r", "Most Republican first"]];
+    ["spectrum", toPlus], ["spectrum-r", toMinus]];
   const sw = `<label class="list-sort">${t("sort")} <select data-sort>${opts.map(([k, label]) =>
     `<option value="${k}"${k === ui.raceSort || (k === "az" && !opts.some(o => o[0] === ui.raceSort)) ? " selected" : ""}>${label}</option>`).join("")}</select></label>`;
   // long lists: the first LIST_CAP rows and "Show all"; opened when the place in view is further

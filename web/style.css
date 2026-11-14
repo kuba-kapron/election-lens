@@ -23,6 +23,15 @@
   --flag-edge: rgba(0, 0, 0, 0.18); /* outline drawn over a flag's edge */
   --neutral: #f1edef;
   --nodata: #dfe3e8;
+  /* Poland, 2025 presidential candidates (decided November 13, 2026): the colors their main
+     backers use; the rest of the field is grey (Others) */
+  --pl-trzaskowski: #e46f12; /* orange: KO / PO */
+  --pl-nawrocki: #2a5caa; /* blue: PiS */
+  --pl-mentzen: #1c2b4d; /* dark navy: Konfederacja */
+  --pl-braun: #7a5230; /* brown: Korona */
+  --pl-holownia: #c99700; /* yellow: Polska 2050 */
+  --pl-zandberg: #8a1a5c; /* maroon: Razem */
+  --pl-biejat: #c8202f; /* red: Lewica */
   --focus: #e0a100;
   --county-line: rgba(255, 255, 255, 0.55);
   --state-line: #ffffff;
@@ -49,6 +58,13 @@
   --flag-edge: rgba(255, 255, 255, 0.25);
     --neutral: #2a2f36;
     --nodata: #252c34;
+    --pl-trzaskowski: #f0893a;
+    --pl-nawrocki: #5b8ad6;
+    --pl-mentzen: #8a9ccc;
+    --pl-braun: #b88a62;
+    --pl-holownia: #e6c13a;
+    --pl-zandberg: #cf6aa6;
+    --pl-biejat: #ec6670;
     --county-line: rgba(17, 22, 28, 0.5);
     --state-line: #11161c;
     color-scheme: dark;
@@ -73,6 +89,13 @@
   --flag-edge: rgba(255, 255, 255, 0.25);
   --neutral: #2a2f36;
   --nodata: #252c34;
+  --pl-trzaskowski: #f0893a;
+  --pl-nawrocki: #5b8ad6;
+  --pl-mentzen: #8a9ccc;
+  --pl-braun: #b88a62;
+  --pl-holownia: #e6c13a;
+  --pl-zandberg: #cf6aa6;
+  --pl-biejat: #ec6670;
   --county-line: rgba(17, 22, 28, 0.5);
   --state-line: #11161c;
   color-scheme: dark;
@@ -404,6 +427,9 @@ h1 {
   height: auto;
   touch-action: none;
 }
+/* Poland's map is nearly square: never taller than the screen, so the whole country and the
+   tools above it fit (wide screens; on phones the width decides) */
+[data-country="poland"] #map { max-height: calc(100vh - 150px); }
 
 #map .county { stroke: var(--county-line); stroke-width: 0.35; vector-effect: non-scaling-stroke; cursor: pointer; }
 #map .county.dim, #map .state-fill.dim { opacity: 0.28; }

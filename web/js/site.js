@@ -5,7 +5,10 @@
 export const LANGS = ["en"];
 // each country: its code (its code in web/js/<code>/, its data in web/data/<code>/, written by
 // pipeline/<code>/)
-export const COUNTRIES = { usa: { code: "us" } };
+export const COUNTRIES = {
+  usa: { code: "us", name: "United States", flag: "/img/flags/us.svg?v=2" },
+  poland: { code: "pl", name: "Poland", flag: "/img/flags/pl.svg" },
+};
 
 const [, lang, country] = location.pathname.split("/");
 export const site = {

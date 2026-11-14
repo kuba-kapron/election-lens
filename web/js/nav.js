@@ -1,4 +1,5 @@
 // The year ribbon and the country menu (the years and their colors come from the country).
+import { COUNTRIES, site } from "./site.js";
 import { state } from "./state.js";
 import { country, view } from "./country.js";
 
@@ -46,9 +47,14 @@ document.querySelectorAll(".years-step").forEach(b => b.addEventListener("click"
   const ys = country.years(), y = ys[ys.indexOf(state.year) + +b.dataset.step];
   if (y) country.setYear(y);
 }));
-// the country menu: one country for now
-{
+// the country menu: the country in view on the button, every country in the list (site.js)
+export function initCountryMenu() {
   const box = document.getElementById("country"), btn = box.querySelector(".country-btn"), menu = box.querySelector(".country-menu");
+  const flag = src => `<span class="flag-box"><span class="flag-frame"><img class="flag" src="${src}" alt=""></span></span>`;
+  btn.setAttribute("aria-label", `Country: ${country.name}`);
+  btn.querySelector(".flag").src = country.flag;
+  btn.querySelector(".country-name").textContent = country.name;
+  menu.innerHTML = Object.entries(COUNTRIES).map(([slug, c]) => `<li><a role="menuitem" href="/${site.lang}/${slug}/"${slug === site.country ? ' aria-current="true"' : ""}>${flag(c.flag)}${c.name}</a></li>`).join("");
   const show = on => { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
   btn.addEventListener("click", () => show(menu.hidden));
   document.addEventListener("click", e => { if (!box.contains(e.target)) show(false); });

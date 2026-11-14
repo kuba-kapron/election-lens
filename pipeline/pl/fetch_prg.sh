@@ -6,7 +6,8 @@
 #
 #   ./pipeline/pl/fetch_prg.sh 2025      # the borders in force for the 2025 presidential election
 #
-# Each year's package is about 380 MB (shapefiles, about 1 GB unpacked).
+# Each year's package is about 380 MB (shapefiles, about 1 GB unpacked), plus the internal sea
+# waters (below).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -19,4 +20,12 @@ if [ ! -f "$DIR/prg.zip" ]; then
   mv "$DIR/prg.zip.part" "$DIR/prg.zip"
 fi
 unzip -o -q "$DIR/prg.zip" -d "$DIR"
+# Poland's internal sea waters (lagoons, Puck Bay, the inner Gulf of Gdańsk), cut out of the map by
+# build_geo.sh: one layer of PRG's 730 MB "special borders" package, read out of the zip on the
+# server (about 700 KB; pipeline/common/zip_members.py). Current version: these lines rarely change
+SEA=data/raw/pl/prg/special
+if [ ! -f "$SEA/W03_Morskie_wody_wewnetrzne.shp" ]; then
+  uv run -m pipeline.common.zip_members https://opendata.geoportal.gov.pl/prg/granice/00_granice_specjalne_shp.zip \
+    "$SEA" W03_Morskie_wody_wewnetrzne.
+fi
 echo "Borders for $YEAR ready in $DIR"

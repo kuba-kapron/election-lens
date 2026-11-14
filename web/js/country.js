@@ -10,6 +10,7 @@
 //   setYear(y)              opens another year of the race in view
 //   yearFill(r), yearTag(y) a ribbon year's bar color (r from view().yearResult) and extra HTML
 //   mapLayers(g, before)    adds the country's map layers to g, under the `before` overlays
+//   beforeDraw()            work before a view colors the map (US: stripes, which layer shows)
 //   onZoom(k), onZoomEnd()  keep marks and labels at their screen size while zooming
 //   zoomTarget(sel)         [shape, share of the map it fills] for a selection (null shape: all)
 //   beforeSelect(sel)       anything a new selection resets
@@ -21,6 +22,9 @@
 //   listKey(sel)            the data-go value marking this place in a race list
 //   beforePanel(), afterPanel(), afterCards()   extra work around drawing the panel and cards
 //   barFill(m)              a History bar's color for a signed value
+//   spectrum                the race lists' two spectrum orders, unless the view names them
+//                           (view().spectrum())
+//   hasList(sel)            whether a place has a Races list of its own (not at the lowest level)
 //   finder                  { label, none(q), items(), pick(id), current() } for the place finder
 //   syncToggles()           shows the map tools that fit the view
 //   writeHash()             puts what is on screen in the link
