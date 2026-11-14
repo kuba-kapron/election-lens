@@ -1,14 +1,14 @@
 // Poland's presidential election (2025, two rounds): the map by voivodeship, powiat or gmina,
 // colored by who led (Winner) or by how much (Margin); the panel, hover box, legend and lists.
 import { state } from "../state.js";
-import { fmtInt, pct, points, stepOf } from "../format.js";
+import { attr, fmtInt, pct, points, stepOf } from "../format.js";
 import { raceRow } from "../components.js";
 import { badgeMarks } from "../map.js";
 import { headline, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, results } from "./data.js";
 import { WARSAW, hintFor, parentName, placeName, sortName, surname } from "./names.js";
-import { childrenOf, layer, shownPlaces, targetOf } from "./map.js";
+import { layer, listPlaces, shownPlaces, targetOf } from "./map.js";
 
 export const BINS = [0.05, 0.15, 0.3, 0.5];  // lead over the runner-up, as in the US Margin map
 export const YEAR = "2025";
@@ -106,18 +106,21 @@ export const presidentView = {
     return leaders.map(c => `<span class="key"><span class="ramp">${swatch(rampOf(c))}</span>${surname(c)}</span>`).join("")
       + `<span>Lead over the runner-up; steps at ${BINS.map(x => x * 100).join(", ")} points</span>`;
   },
-  // the races card: the places one level down (voivodeships, a voivodeship's powiats, a powiat's gminas)
+  // the races card: the places at the map's level inside the selection (or one level below it);
+  // long names are cut with "…", the full name and the places above it on hover
   list(sel) {
-    const kids = childrenOf(sel);
-    if (!kids.length) return null;
-    const items = kids.sort((a, b) => sortName(a).localeCompare(sortName(b), "pl")).map(k => {
+    const here = listPlaces(sel);
+    if (!here.length) return null;
+    const items = here.sort((a, b) => sortName(a).localeCompare(sortName(b), "pl")).map(k => {
       const v = row(k), l = lead(v);
       if (!l) return null;
-      return { m: spectrumMargin(v), html: raceRow(`data-go="${k.type}:${k.id}"`, placeName(k), personCell(cand(l.lead)), "", leanSpan(v)) };
+      const name = placeName(k), up = parentName(k);
+      const what = `<span title="${attr(up ? `${name}, ${up}` : name)}">${name}</span>`;
+      return { m: spectrumMargin(v), html: raceRow(`data-go="${k.type}:${k.id}"`, what, personCell(cand(l.lead)), "", leanSpan(v)) };
     }).filter(Boolean);
-    const title = sel.type === "nation" ? "Voivodeships" : sel.type === "voivodeship" ? `Powiats in ${placeName(sel)}`
-      : sel.id === WARSAW ? "Districts in Warsaw" : `Gminas in ${placeName(sel)}`;
-    return { title, items, cls: sel.type === "nation" ? "" : "places" };
+    const kind = here.some(p => p.type === "gmina") ? "Gminas" : here[0].type === "powiat" ? "Powiats" : "Voivodeships";
+    const title = sel.type === "nation" ? kind : sel.id === WARSAW ? "Districts in Warsaw" : `${kind} in ${placeName(sel)}`;
+    return { title, items, cls: "places" };
   },
   // race lists: Trzaskowski's best places first, or Nawrocki's
   spectrum: () => finalists().map(c => `${surname(c)}'s best first`),

@@ -12,7 +12,7 @@ import { colorOf, colors, readColors } from "./colors.js";
 import { H, LEVELS, TYPE_OF_LEVEL, W, path, projection, shapeById, shapes, typeOfId } from "./data.js";
 import { CITY_EN, placeName } from "./names.js";
 import { readHash, writeHash } from "./hash.js";
-import { childrenOf, drawSelection, parentOf, plLayers, zoomTarget } from "./map.js";
+import { drawSelection, listPlaces, parentOf, plLayers, zoomTarget } from "./map.js";
 
 // the map tools Poland adds (the US ones are hidden): Round 1 | Round 2, Winner | Margin, the level
 const TOOLS = `
@@ -54,7 +54,7 @@ export default {
     }));
     document.querySelectorAll("[data-pl-level]").forEach(b => b.addEventListener("click", () => {
       state.level = b.dataset.plLevel;
-      render({ toggles: true, map: true, hash: true });
+      render({ toggles: true, map: true, panel: true, hash: true });  // the Races card follows the level
     }));
     document.querySelectorAll(".colophon p:not([data-t])").forEach(p => { p.hidden = true; });
     document.querySelector(".colophon").insertAdjacentHTML("afterbegin", SOURCES);
@@ -91,7 +91,7 @@ export default {
     for (let p = sel; p.type !== "nation"; p = parentOf(p)) parts.unshift([p, placeName(p)]);
     return [[{ type: "nation" }, `${flagBox()}Poland`], ...parts];
   },
-  hasList: sel => childrenOf(sel).length > 0,
+  hasList: sel => listPlaces(sel).length > 0,
   parentOf,
   barFill: () => colors.other,
   finder: {

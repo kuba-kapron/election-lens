@@ -38,11 +38,16 @@ export function targetOf(id) {
   return { type: typeOfId(id.slice(0, 2 * t)), id: id.slice(0, 2 * t) };
 }
 export const parentOf = sel => (depth(sel) <= 1 ? { type: "nation" } : { type: typeOfId(sel.id.slice(0, -2)), id: sel.id.slice(0, -2) });
-// the places one level below
-export function childrenOf(sel) {
+// the Races card's places: the map's level (Voivodeships | Powiats | Gminas), or one below the
+// selection when that is deeper, inside the selection. A gmina that is a whole city with powiat
+// rights (Kraków) is listed as that powiat: they are the same place
+export function listPlaces(sel) {
   if (sel.type === "gmina" || (sel.type === "powiat" && !hasGminas(sel.id))) return [];
-  const l = LEVELS[depth(sel)], pre = sel.type === "nation" ? "" : sel.id;
-  return shapes[l].filter(f => f.properties.id.startsWith(pre)).map(f => ({ type: TYPE_OF_LEVEL[l], id: f.properties.id }));
+  const d = Math.min(3, Math.max(LEVELS.indexOf(state.level) + 1, depth(sel) + 1)), pre = sel.type === "nation" ? "" : sel.id;
+  return shapes[LEVELS[d - 1]].filter(f => f.properties.id.startsWith(pre)).map(f => {
+    const id = f.properties.id;
+    return d === 3 && !hasGminas(id.slice(0, 4)) ? { type: "powiat", id: id.slice(0, 4) } : { type: typeOfId(id), id };
+  });
 }
 // the places on the map right now
 export const shownPlaces = () => LEVELS.flatMap(l => shapes[l].filter(f => shown(f.properties.id)).map(f => ({ type: TYPE_OF_LEVEL[l], id: f.properties.id })));
