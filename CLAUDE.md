@@ -22,7 +22,14 @@ US presidential results 2000–2024 on one static page (`web/`):
   counties in the light "leading" shade (counties are never called). In States view a selected
   state opens into its counties in the same colors while the other states stay one solid shape.
   Maine and Nebraska show a badge with the second candidate's district electoral votes in split
-  years.
+  years. Margin and Shift legends (decided November 14, 2026, every country): one diverging color
+  scale with the steps' numbers under the colors (50 30 15 5 0 5 15 30 50; Shift 20 10 5 2 0 ...),
+  a name at each end, left to right as on the political spectrum (Democrats left; Poland:
+  Trzaskowski left, Nawrocki right, also in the Races card's sorting); a third side (independents, Poland's Mentzen) gets a short scale of its own
+  (scaleLegend in web/js/components.js). Where no two sides dominate (parliamentary elections with
+  several parties winning places), scaleRows: one row per party, the numbers once under the last
+  row (built and tried on Poland's round 1, not used yet). Winner legends of past elections name the parties or
+  candidates, not "leads".
 - Country panels: electoral votes (president) or one totals bar per office (Senate, House,
   governors; also a state's House delegation): logos and big counts of certain seats, ▲ gained
   ▼ lost (green/red), Democrats from the left, Republicans from the right, light = leading,

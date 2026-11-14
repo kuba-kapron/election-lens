@@ -3,6 +3,7 @@
 import { state } from "../state.js";
 import { counted, heldBy, isLive, pickup, raceLean, runoffOf, seatParty } from "./rules.js";
 import { BINS, colors, congressCategorical, pastFill } from "./colors.js";
+import { scaleLegend } from "../components.js";
 
 export function flipNote(unknown, any, what, why) {
   if (!unknown || !any) return "";
@@ -35,10 +36,10 @@ export function raceLegend({ shown, noRace: hasNoRace, note }) {
     if (pastRunoff || (live && shown.some(r => runoffOf(r) && !seatParty(r)))) items.push(key([colors.runoff], "Runoff", "Went to a runoff between candidates of different parties"));
     return items.join("") + pending + noRace + (flipped ? star : "");
   }
-  const b = BINS.margin;
-  const swatch = arr => arr.map(c => `<span style="background:${c}"></span>`).join("");
-  let html = `<span>Republican +50</span><span class="ramp">${swatch([...colors.gop].reverse()) + swatch(colors.dem)}</span><span>Democratic +50</span>`;
-  if (shown.some(r => r.cands.slice(0, 2).some(c => c.caucus === "I"))) html += `<span class="key"><span class="ramp">${swatch(colors.ind)}</span>Independent</span>`;
-  html += `<span>Lead over the runner-up; steps at ${b.map(x => x * 100).join(", ")} points</span>`;
+  // one diverging scale with its steps in points (Democrats on the left); independents get a
+  // scale of their own
+  let html = scaleLegend([{ label: "Democratic", ramp: colors.dem }, { label: "Republican", ramp: colors.gop }], BINS.margin);
+  if (shown.some(r => r.cands.slice(0, 2).some(c => c.caucus === "I"))) html += scaleLegend([{ label: "Independent", ramp: colors.ind }], BINS.margin);
+  html += `<span>Lead over the runner-up, in points</span>`;
   return html + pending + noRace;
 }

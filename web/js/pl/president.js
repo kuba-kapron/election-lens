@@ -2,7 +2,7 @@
 // colored by who led (Winner) or by how much (Margin); the panel, hover box, legend and lists.
 import { state } from "../state.js";
 import { attr, fmtInt, pct, points, stepOf } from "../format.js";
-import { raceRow } from "../components.js";
+import { raceRow, scaleLegend } from "../components.js";
 import { badgeMarks } from "../map.js";
 import { headline, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
@@ -27,11 +27,16 @@ export function lead(v) {
   const order = v.slice(3).map((x, i) => i).sort((a, b) => v[3 + b] - v[3 + a]);
   return { order, lead: order[0], m: (v[3 + order[0]] - v[3 + order[1]]) / v[2] };
 }
-// the two who went to round 2 (both rounds' lists and the spectrum use them)
-export const finalists = () => election().rounds[1].cands.map(c => election().candidates[c]);
-// signed margin between the two finalists here: + for the first (Trzaskowski)
+// the two who went to round 2 (both rounds' lists and the spectrum use them), left to right as
+// on the political spectrum (decided November 14, 2026, as the US puts Democrats on the left):
+// Trzaskowski on the left, Nawrocki on the right
+const LEFT_TO_RIGHT = ["Trzaskowski", "Nawrocki"];
+const pairIds = () => [...election().rounds[1].cands]
+  .sort((a, b) => LEFT_TO_RIGHT.indexOf(surname(election().candidates[a])) - LEFT_TO_RIGHT.indexOf(surname(election().candidates[b])));
+export const finalists = () => pairIds().map(c => election().candidates[c]);
+// signed margin between the two finalists here: + for the one on the left (Trzaskowski)
 export function spectrumMargin(v, rd = round()) {
-  const [a, b] = election().rounds[1].cands.map(c => rd.cands.indexOf(c));
+  const [a, b] = pairIds().map(c => rd.cands.indexOf(c));
   return v && v[2] ? (v[3 + a] - v[3 + b]) / v[2] : null;
 }
 
@@ -96,15 +101,19 @@ export const presidentView = {
   headline: () => ["How Poland voted, <span class=\"nowrap\">2025 presidential election</span>",
     "Both rounds, from the whole country down to every gmina. Click a voivodeship to see its powiats, and a powiat to see its gminas.",
     "Poland, 2025 presidential election · Election Lens"],
-  // the legend: the leaders' colors (Winner), or the margin steps in each leader's color
+  // the legend: who came first where (Winner: the names, the election is over), or the lead in
+  // points: the two finalists on one diverging scale, anyone else who came first somewhere on a
+  // scale of their own (Mentzen in round 1). Both: the finalists left to right, then the others
+  // by votes
   legend() {
     const leaders = [...new Set(shownPlaces().map(sel => lead(row(sel))?.lead).filter(i => i != null))]
       .sort((a, b) => round().national[3 + b] - round().national[3 + a]).map(i => cand(i));
+    const pair = finalists().filter(c => leaders.includes(c)), rest = leaders.filter(c => !pair.includes(c));
     const box = c => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="${colorOf(c)}"/></svg>`;
-    if (state.cmap !== "margin") return leaders.map(c => `<span class="key">${box(c)}${surname(c)} leads</span>`).join("");
-    const swatch = arr => arr.map(x => `<span style="background:${x}"></span>`).join("");
-    return leaders.map(c => `<span class="key"><span class="ramp">${swatch(rampOf(c))}</span>${surname(c)}</span>`).join("")
-      + `<span>Lead over the runner-up; steps at ${BINS.map(x => x * 100).join(", ")} points</span>`;
+    if (state.cmap !== "margin") return [...pair, ...rest].map(c => `<span class="key" title="Most votes">${box(c)}${surname(c)}</span>`).join("");
+    const side = c => ({ label: surname(c), ramp: rampOf(c) });
+    return (pair.length === 2 ? scaleLegend(pair.map(side), BINS) : pair.map(c => scaleLegend([side(c)], BINS)).join(""))
+      + rest.map(c => scaleLegend([side(c)], BINS)).join("") + `<span>Lead over the runner-up, in points</span>`;
   },
   // the races card: the places at the map's level inside the selection (or one level below it);
   // long names are cut with "…", the full name and the places above it on hover

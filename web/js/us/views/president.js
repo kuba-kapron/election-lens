@@ -4,7 +4,7 @@ import { data, path, stateById, years } from "../data.js";
 import { WIN_MARK, fmtInt, pct, possessive } from "../../format.js";
 import { SINGLE, byCount, ec, evOf, flippedFrom, margin, prevYear, record, shift, signedMargin, stateOf, wonBy } from "../rules.js";
 import { BINS, categorical, colors, countyFill, countyFlippedFrom, stateFill } from "../colors.js";
-import { raceRow } from "../../components.js";
+import { raceRow, scaleLegend } from "../../components.js";
 import { candRow, countyName, evRow, fullName, headline, leanLabel, mlabel, noDataReason, partyTag, personCell, placeName, popSection } from "../components.js";
 import { badgeMarks } from "../../map.js";
 import { countyPaths, countyTarget, statePaths, withNewConnecticut } from "../map.js";
@@ -116,20 +116,13 @@ export const presidentView = {
       if (p) items.push(["url(#flip-dem)", `Flipped to Democratic since ${p}`], ["url(#flip-gop)", `Flipped to Republican since ${p}`]);
       return items.map(([f, t]) => `<span class="key">${box(f)}${t}</span>`).join("");
     }
-    const b = BINS[state.mode];
-    const swatch = arr => arr.map(c => `<span style="background:${c}"></span>`).join("");
-    const ends = state.mode === "margin"
-      ? ["Republican +50", "Democratic +50"]
-      : ["Toward Republicans", "Toward Democrats"];
-    const note = state.mode === "margin"
-      ? `Steps at ${b.map(x => x * 100).join(", ")} points`
-      : prevYear(state.year) ? `Change in margin since ${prevYear(state.year)}; steps at ${b.map(x => x * 100).join(", ")} points` : "No earlier election to compare with 2000";
-    // Shift view reads like the arrows: Democrats on the left, Republicans on the right
-    const ramp = state.mode === "shift"
-      ? swatch([...colors.dem].reverse()) + swatch(colors.gop)
-      : swatch([...colors.gop].reverse()) + swatch(colors.dem);
-    const [left, right] = state.mode === "shift" ? [ends[1], ends[0]] : ends;
-    return `<span>${left}</span><span class="ramp">${ramp}</span><span>${right}</span><span>${note}</span>`;
+    // one diverging scale with its steps in points, Democrats on the left as everywhere on the page
+    const sides = state.mode === "shift"
+      ? [{ label: "Toward Democrats", ramp: colors.dem }, { label: "Toward Republicans", ramp: colors.gop }]
+      : [{ label: "Democratic", ramp: colors.dem }, { label: "Republican", ramp: colors.gop }];
+    const note = state.mode === "margin" ? "Lead over the runner-up, in points"
+      : prevYear(state.year) ? `Change in margin since ${prevYear(state.year)}, in points` : "No earlier election to compare with 2000";
+    return scaleLegend(sides, BINS[state.mode]) + `<span>${note}</span>`;
   },
   // the races card: states, or every county when the map is by county (decided November 14,
   // 2026), or a state's counties

@@ -121,3 +121,29 @@ export function barChart(bars, aria, fill) {
   return `<svg class="history" viewBox="0 0 ${w} ${h}" role="img" aria-label="${attr(aria)}">
     <line class="zero" x1="0" x2="${w}" y1="${mid}" y2="${mid}"/>${out}</svg>`;
 }
+
+// A color scale for a map legend (decided November 14, 2026), with the steps' numbers under the
+// colors. Two sides make one diverging scale, the first side's widest lead on the left, 0 in the
+// middle ("50 30 15 5 0 5 15 30 50"); one side makes a short scale from 0 (a third candidate).
+// sides: [{ label, ramp: [5 colors, closest first] }], bins: the step edges as shares (0.05, ...)
+export function scaleLegend(sides, bins) {
+  const pts = bins.map(b => Math.round(b * 100));
+  const [a, b] = sides, two = !!b;
+  const colors = two ? [...a.ramp].reverse().concat(b.ramp) : a.ramp;
+  const ticks = two ? [...pts].reverse().concat([0], pts) : pts;
+  // a tick on each edge between two colors: edge i is i swatches from the left
+  const at = i => `<span class="tick" style="left:${(i / colors.length) * 100}%">${ticks[i - 1]}</span>`;
+  const scale = `<span class="scale"><span class="ramp">${colors.map(c => `<span style="background:${c}"></span>`).join("")}</span>`
+    + `<span class="ticks">${ticks.map((_, i) => at(i + 1)).join("")}</span></span>`;
+  return `<span class="scale-key">${two ? `<span>${a.label}</span>${scale}<span>${b.label}</span>` : `${scale}<span>${a.label}</span>`}</span>`;
+}
+
+// The same scale for three or more sides (a multi-party election, decided November 14, 2026): one
+// row per side, its name and its shades from 0, in aligned columns, the steps' numbers once under
+// the last row. A country picks it where no two sides dominate (scaleLegend otherwise).
+export function scaleRows(sides, bins) {
+  const pts = bins.map(b => Math.round(b * 100)), n = sides[0].ramp.length;
+  const ticks = `<span class="ticks">${pts.map((p, i) => `<span class="tick" style="left:${((i + 1) / n) * 100}%">${p}</span>`).join("")}</span>`;
+  const row = (s, last) => `<span class="name">${s.label}</span><span class="scale"><span class="ramp">${s.ramp.map(c => `<span style="background:${c}"></span>`).join("")}</span>${last ? ticks : ""}</span>`;
+  return `<span class="scale-rows">${sides.map((s, i) => row(s, i === sides.length - 1)).join("")}</span>`;
+}
