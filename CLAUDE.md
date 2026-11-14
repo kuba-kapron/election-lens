@@ -16,8 +16,13 @@ US presidential results 2000–2024 on one static page (`web/`):
   tonight called races solid, leads in one light shade; Margin = shaded by margin; Shift =
   change in margin since the previous election, with optional **Arrows** (left = toward
   Democrats, right = toward Republicans, length = size of shift, constant screen size when
-  zoomed). Winner colors states only (the county map shows the margin). Maine and Nebraska
-  show a badge with the second candidate's district electoral votes in split years.
+  zoomed). Winner colors every level (decided November 14, 2026, as on Poland's map): counties
+  solid by their winner too, presidential counties striped when they flipped since the previous
+  election (Senate and governor counties solid only: their races are years apart), tonight's
+  counties in the light "leading" shade (counties are never called). In States view a selected
+  state opens into its counties in the same colors while the other states stay one solid shape.
+  Maine and Nebraska show a badge with the second candidate's district electoral votes in split
+  years.
 - Country panels: electoral votes (president) or one totals bar per office (Senate, House,
   governors; also a state's House delegation): logos and big counts of certain seats, ▲ gained
   ▼ lost (green/red), Democrats from the left, Republicans from the right, light = leading,
@@ -61,8 +66,9 @@ US presidential results 2000–2024 on one static page (`web/`):
 - Panel headlines: the office in small capitals above the place ("U.S. SENATE" over
   "Georgia", "GOVERNOR" over "Fulton County, GA"), year and update time in the grey line.
 - Under the map and panel, two cards (decided November 9, 2026): **Races** lists every race at
-  the map's level (country: states, races or all 435 districts; a state: its counties or
-  districts; at the lowest level, the level above with this place marked), sortable
+  the map's level (country: states, races or all 435 districts, or every county when the map is
+  by county, decided November 14, 2026; a state: its counties or districts; at the lowest level,
+  the level above with this place marked), sortable
   A–Z | Closest | D → R (each reverses on a second click), first 40 rows with Show all and a
   filter on longer lists. **History** shows the same race at the same level in every election:
   one shared bar chart and rows (tonight included as counted so far; district numbers on

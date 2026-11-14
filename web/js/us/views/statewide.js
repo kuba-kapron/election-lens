@@ -4,7 +4,7 @@ import { state } from "../../state.js";
 import { LIVE_YEAR, counties, data, extra, liveFile, path, stateById } from "../data.js";
 import { possessive } from "../../format.js";
 import { SINGLE, byStateSeat, countyLean, isLive, lean, liveHouseTally, liveRaces, pastGains, pastMark, raceLean, roundOf, sYear, senateBalance, senateControl, senatePopular, senateRace, senateRaces, senateSecured, stateOf, tieBreaker } from "../rules.js";
-import { colors, leanColor, raceFill } from "../colors.js";
+import { colors, countyRaceFill, raceFill } from "../colors.js";
 import { raceRow } from "../../components.js";
 import { CAUCUS_NAME, SENATE_POP_NOTE, countyName, flipLine, headline, leanLabel, liveWhen, personCell, placeName, popSection, seatLabel, seatSpan, senateNeed, tugBar, wonLeadParts } from "../components.js";
 import { badgeMarks } from "../../map.js";
@@ -13,7 +13,7 @@ import { liveTip, raceTip } from "../tooltip.js";
 import { flipNote, raceLegend } from "../legend.js";
 import { countyBody, raceBody } from "../panel.js";
 import { liveCountyBody, liveRaceBody } from "../live.js";
-import { byName, countyItem, marginBar, popBar, raceItem, seatBar, withLive } from "../cards.js";
+import { byName, countyItem, countyLabel, marginBar, popBar, raceItem, seatBar, withLive } from "../cards.js";
 
 export const statewideView = {
   districts: false,
@@ -24,7 +24,7 @@ export const statewideView = {
     countyPaths().attr("fill", f => {
       const r = senateRace(f.properties.st), l = countyLean(r, f.properties.id);
       // live: a county of a followed state with no votes yet is "not counted yet", not "no race"
-      return isLive() && r && !l ? colors.pending : leanColor(l);
+      return isLive() && r && !l ? colors.pending : countyRaceFill(l);
     });
     statePaths().attr("fill", f => raceFill(senateRace(f.properties.st)));
   },
@@ -94,6 +94,14 @@ export const statewideView = {
   // the races card: every race, or a race's counties
   list(sel) {
     const y = String(state.year), st = stateOf(sel);
+    // the map by county: every county of this year's races (a state's regular race when it has two)
+    if (sel.type === "nation" && state.level === "counties") {
+      const items = Object.keys(data.states).flatMap(s => {
+        const r = senateRace(s);
+        return Object.keys(r?.counties || {}).filter(f => data.counties[f]).map(f => countyItem(r, f, `${countyLabel(f)}, ${data.states[s].abbr}`));
+      });
+      return items.length ? { title: "Counties", items: items.sort((a, b) => byName(a.fips, b.fips)), cls: "places" } : null;
+    }
     if (sel.type === "nation") {
       const rs = [...sYear()].sort(byStateSeat);
       const here = stateOf(state.sel);

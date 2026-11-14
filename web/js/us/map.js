@@ -122,7 +122,10 @@ export function drawSelection() {
   gDistricts.selectAll("path.district")
     .classed("dim", d => !!st && d.properties.st !== st)
     .classed("pickable", d => d.properties.st === st && !atLarge(st));
+  // States view: only the selected state's counties show; the other states stay one solid shape
+  const byState = state.level === "states" && !view().districts;
   gCounties.selectAll("path.county")
+    .style("display", d => (byState && d.properties.st !== st ? "none" : null))
     .classed("dim", d => !!st && d.properties.st !== st)
     // only counties a click would pick get a county outline on hover
     .classed("pickable", d => d.properties.st === st && !SINGLE.has(st));

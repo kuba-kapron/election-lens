@@ -1,8 +1,7 @@
 // Colors read from the CSS, and the color of each place or race on the map.
 import { state } from "../state.js";
-import { view } from "../country.js";
 import { stepOf } from "../format.js";
-import { counted, flippedFrom, isLive, margin, pickup, raceLean, record, runoffOf, seatParty, shift, shownRound, stateWinner } from "./rules.js";
+import { counted, flippedFrom, isLive, margin, pickup, prevYear, raceLean, record, runoffOf, seatParty, shift, shownRound, stateWinner } from "./rules.js";
 
 // colors (read from CSS so dark mode follows)
 export let colors;
@@ -34,8 +33,24 @@ export function value(id, y) {
   const sel = { type: "county", id };
   return state.mode === "margin" ? margin(record(sel, y)) : shift(sel, y);
 }
-// president map, Winner: states solid for a hold, striped for a flip (states only; counties show the margin)
-export const categorical = () => state.cmap === "winner" && state.level === "states" && state.mode === "margin";
+// president map, Winner (decided November 14, 2026: at every level, as on Poland's map): states and
+// counties solid for a hold, striped for a flip since the previous election
+export const categorical = () => state.cmap === "winner" && state.mode === "margin";
+export function countyFill(id, y) {
+  if (!categorical()) return color(value(id, y));
+  const w = countyWinner(id, y);
+  if (!w) return colors.nodata;
+  return countyFlippedFrom(id, y) ? `url(#flip-${w})` : colors[w + "Solid"];
+}
+export function countyWinner(id, y) {
+  const m = margin(record({ type: "county", id }, y));
+  return m == null ? null : m >= 0 ? "dem" : "gop";
+}
+// the party that held the county at the previous election, when it changed (null: no earlier result)
+export function countyFlippedFrom(id, y) {
+  const p = prevYear(y), now = countyWinner(id, y), before = p && countyWinner(id, p);
+  return before && now && before !== now ? before : null;
+}
 export function stateFill(st, y) {
   if (!categorical()) return color(stateValue(st, y));
   const w = stateWinner(st, y);
@@ -71,8 +86,13 @@ export function seatFill(r) {
   const w = ckey(r.cands[0].caucus);
   return r.held && r.held !== r.cands[0].caucus ? `url(#flip-${w})` : colors[w + "Solid"];
 }
-export const congressCategorical = () => !isLive() && state.cmap === "winner" &&
-  (view().districts || (state.level === "states" && state.sel.type === "nation"));
+// Senate, House and governors, Winner: at every level and with a state selected (decided November
+// 14, 2026), past years (tonight has its own rules: liveFill)
+export const congressCategorical = () => !isLive() && state.cmap === "winner";
+// a county's figures in a Senate or governor race: Winner = the leader's color (tonight a light
+// shade: counties are never called), Margin = shaded by the lead
+export const countyRaceFill = l => (!l ? colors.nodata : state.cmap !== "winner" ? leanColor(l)
+  : isLive() ? colors[ckey(l.caucus)][1] : colors[ckey(l.caucus) + "Solid"]);
 
 // a race's color on the map: tonight's rules, or a past year's
 export const raceFill = r => (isLive() ? liveFill(r) : pastFill(r));

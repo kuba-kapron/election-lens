@@ -3,7 +3,7 @@ import { state } from "../../state.js";
 import { data, path, stateById, years } from "../data.js";
 import { WIN_MARK, fmtInt, pct, possessive } from "../../format.js";
 import { SINGLE, byCount, ec, evOf, flippedFrom, margin, prevYear, record, shift, signedMargin, stateOf, wonBy } from "../rules.js";
-import { BINS, categorical, color, colors, stateFill, value } from "../colors.js";
+import { BINS, categorical, colors, countyFill, countyFlippedFrom, stateFill } from "../colors.js";
 import { raceRow } from "../../components.js";
 import { candRow, countyName, evRow, fullName, headline, leanLabel, mlabel, noDataReason, partyTag, personCell, placeName, popSection } from "../components.js";
 import { badgeMarks } from "../../map.js";
@@ -17,7 +17,7 @@ export const presidentView = {
   target: f => countyTarget(f),
   drawShapes() {
     const y = String(state.year);
-    countyPaths().attr("fill", f => color(value(f.properties.id, y)));
+    countyPaths().attr("fill", f => countyFill(f.properties.id, y));
     statePaths().attr("fill", f => stateFill(f.properties.st, y));
   },
   // the hover box: votes and margin, or the shift since the last election
@@ -52,7 +52,7 @@ export const presidentView = {
     const label = target.type === "state"
       ? `${st.name} <span class="ev">${evOf(target.id, y)} electoral votes</span>`
       : `${countyName(id)}, ${st.abbr}`;
-    const from = target.type === "state" && categorical() ? flippedFrom(target.id, state.year) : null;
+    const from = !categorical() ? null : target.type === "state" ? flippedFrom(target.id, state.year) : countyFlippedFrom(id, state.year);
     const split = target.type === "state" && ec(state.year).states[target.id].every(n => n > 0)
       ? (() => { const [ed, er] = ec(state.year).states[target.id]; return `<span class="flip">Split: ${c.gop} ${er}, ${c.dem} ${ed} electoral votes</span>`; })()
       : "";
@@ -109,7 +109,7 @@ export const presidentView = {
     "Election Lens"],
   // the legend: party colors and flips (Winner), or the margin or shift steps
   legend() {
-    if (categorical() && state.sel.type === "nation") {
+    if (categorical()) {
       const y = state.year, p = prevYear(y);
       const box = fill => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="${fill}"/></svg>`;
       const items = [[colors.demSolid, "Democratic"], [colors.gopSolid, "Republican"]];
@@ -131,7 +131,8 @@ export const presidentView = {
     const [left, right] = state.mode === "shift" ? [ends[1], ends[0]] : ends;
     return `<span>${left}</span><span class="ramp">${ramp}</span><span>${right}</span><span>${note}</span>`;
   },
-  // the races card: states, or a state's counties
+  // the races card: states, or every county when the map is by county (decided November 14,
+  // 2026), or a state's counties
   list(sel) {
     const y = String(state.year), st = stateOf(sel);
     const c = data.candidates[y];
@@ -141,6 +142,10 @@ export const presidentView = {
       const p = m >= 0 ? "dem" : "gop", l = { caucus: p === "dem" ? "D" : "R", m: Math.abs(m) };
       return { m: signedMargin(l), html: raceRow(go, label, personCell({ name: fullName(c[p]), last: c[p], party: l.caucus }), "", leanLabel(l)) };
     };
+    if (sel.type === "nation" && state.level === "counties") {
+      const fs = Object.keys(data.counties).filter(f => data.counties[f].r[y]).sort(byName);
+      return { title: "Counties", items: fs.map(f => row({ type: "county", id: f }, `${countyLabel(f)}, ${data.states[f.slice(0, 2)].abbr}`, `data-go="county:${f}"`)).filter(Boolean), cls: "places" };
+    }
     if (sel.type === "nation") {
       const sts = Object.keys(data.states).sort((a, b) => data.states[a].abbr.localeCompare(data.states[b].abbr));
       return { title: "States", items: sts.map(s => row({ type: "state", id: s }, data.states[s].abbr, `data-go="state:${s}"`)).filter(Boolean) };
@@ -177,7 +182,7 @@ export const presidentView = {
   // the state shows how many the second candidate won, in that candidate's color
   badges() {
     const y = String(state.year);
-    const show = categorical() && state.sel.type === "nation";
+    const show = categorical() && state.level === "states" && state.sel.type === "nation";
     const splits = show
       ? Object.entries(ec(y).states).filter(([, [d, r]]) => d && r).map(([st, [d, r]]) => {
           const minor = d < r ? "dem" : "gop";

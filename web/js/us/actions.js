@@ -55,15 +55,15 @@ export function syncToggles() {
   const roundsHere = !isLive() && v.roundRaces().some(r => r.rounds?.length > 1);
   document.getElementById("round-toggle").hidden = !roundsHere;
   document.querySelectorAll("[data-round]").forEach(b => b.setAttribute("aria-checked", String((b.dataset.round === "november") === !!state.firstRound)));
-  const shown = state.mode === "shift" ? "shift" : state.level === "counties" ? "margin" : state.cmap;
+  const shown = state.mode === "shift" ? "shift" : state.cmap;
   document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.mode === shown)));
   document.querySelectorAll("[data-level]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.level === state.level)));
   // Senate and House show the margin only (no Shift yet); the House map is by district
   document.querySelector("[data-mode]").parentElement.hidden = !pres;
   document.getElementById("level-toggle").hidden = v.districts;
   document.querySelectorAll("[data-cmap]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.cmap === state.cmap)));
-  // Winner | Margin: Senate, House and governor maps of races (not county figures)
-  document.getElementById("cmap-toggle").hidden = pres || (!v.districts && state.level === "counties");
+  // Winner | Margin: Senate, House and governor maps, at every level
+  document.getElementById("cmap-toggle").hidden = pres;
   arrowsBtn.hidden = !pres || state.mode !== "shift";
   // footer: only the sources of what is on screen (plus the lines every view needs)
   const src = isLive() ? "live" : state.office;
@@ -83,13 +83,12 @@ export function setMode(m) {
   else {
     state.mode = "margin";
     state.cmap = m;
-    if (m === "winner" && state.level === "counties") state.level = "states"; // Winner colors states
   }
   render({ toggles: true, map: true, panel: true, hash: true });
 }
 export function setLevel(l) {
   state.level = l;
-  render({ toggles: true, map: true, hash: true });
+  render({ toggles: true, map: true, panel: true, hash: true });  // the Races card follows the level
 }
 export function setCmap(c) {
   state.cmap = c;

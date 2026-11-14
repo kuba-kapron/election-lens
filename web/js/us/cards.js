@@ -31,12 +31,12 @@ export function raceItem(r, label, go, cur) {
     html: raceRow(`${go}${cur ? ' aria-current="true"' : ""}`, label, x.who, x.status, x.lean) };
 }
 // one county of a race: its leader and margin; tonight also the share counted
-export function countyItem(r, fips) {
+export function countyItem(r, fips, label = countyLabel(fips)) {
   const n = r.cands.length, v = r.counties[fips], l = v && v[n + 1] ? countyLean(r, fips) : null, cp = r.county_pct?.[fips];
   const who = l ? personCell(r.cands[l.lead]) : `<span class="muted">${t("noVotesYet")}</span>`;
   const status = isLive() && l && cp != null ? `<span class="muted">${Math.round(cp)}%</span>` : "";
   return { m: l ? signedMargin(l) : null, group: l ? 0 : 1, fips,
-    html: raceRow(`data-go="county:${fips}"`, countyLabel(fips), who, status, l ? leanLabel(l) : "") };
+    html: raceRow(`data-go="county:${fips}"`, label, who, status, l ? leanLabel(l) : "") };
 }
 export const countyLabel = f => (data.counties[f]?.name ?? f).replace(/ (County|Parish)$/, "");
 export const byName = (a, b) => (data.counties[a]?.name ?? a).localeCompare(data.counties[b]?.name ?? b);
