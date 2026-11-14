@@ -659,6 +659,8 @@ img.party { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: 
 .list-more { display: block; margin: 10px auto 0; padding: 6px 14px; font-size: 14px; background: var(--surface);
   border: 1px solid var(--rule); border-radius: 999px; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .list-more[aria-expanded="true"] { position: sticky; bottom: 16px; }
+/* the panel's "All 13 candidates": the same pill, staying under the list */
+.cand-more, .cand-more[aria-expanded="true"] { position: static; margin-top: 12px; box-shadow: none; }
 .list-none { margin: 8px 0 0; }
 .races .race-list { columns: 260px 4; column-gap: 32px; }
 .races .race-list li { break-inside: avoid; }

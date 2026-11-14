@@ -7,5 +7,6 @@
 export const state = { office: "president", year: 2024, mode: "margin", level: "states", cmap: "winner", arrows: false,
   seat: "regular", round: null, sel: { type: "nation" } };
 // per-visit view settings used by several parts of the page: the History card's chart (seats or
-// popular vote, null = as the map shows) and the race lists' order (remembered per browser)
-export const ui = { histMode: null, raceSort: "az" };
+// popular vote, null = as the map shows), the race lists' order (remembered per browser) and
+// whether the panel lists every candidate (kept while browsing, not in the link)
+export const ui = { histMode: null, raceSort: "az", allCands: false };

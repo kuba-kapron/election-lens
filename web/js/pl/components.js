@@ -14,7 +14,7 @@ const initials = name => name.split(" ").map(w => w[0]).join("").slice(0, 2).toU
 // winner: true (✓, bold), or the round they advanced to ("second round": →, bold, as in the US)
 export function personRow(c, votes, total, winner, ahead = 0, paint = colorOf(c)) {
   const share = total ? votes / total : 0;
-  const pic = c.name === "Others" ? circle(paint, "") : circle(paint, initials(c.name));
+  const pic = circle(paint, initials(c.name));
   const mark = typeof winner === "string" ? ` ${advancedMark(winner)}` : winner ? ` ${WIN_MARK}` : "";
   return candRowHtml({ pic, label: c.name, mark, big: pct(share), winner: !!winner,
     bar: shareBar(share, paint), small: `${fmtInt(votes)} votes${ahead > 0 ? ` · <span class="lead" title="Margin over the runner-up">+${fmtInt(ahead)}</span>` : ""}` });

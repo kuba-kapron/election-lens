@@ -4,7 +4,7 @@ import { data, path, stateById, years } from "../data.js";
 import { WIN_MARK, fmtInt, pct, possessive } from "../../format.js";
 import { SINGLE, byCount, ec, evOf, flippedFrom, margin, prevYear, record, shift, signedMargin, stateOf, wonBy } from "../rules.js";
 import { BINS, categorical, colors, countyFill, countyFlippedFrom, stateFill } from "../colors.js";
-import { raceRow, scaleLegend } from "../../components.js";
+import { othersRow, raceRow, scaleLegend } from "../../components.js";
 import { candRow, countyName, evRow, fullName, headline, leanLabel, mlabel, noDataReason, partyTag, personCell, placeName, popSection } from "../components.js";
 import { badgeMarks } from "../../map.js";
 import { countyPaths, countyTarget, statePaths, withNewConnecticut } from "../map.js";
@@ -89,7 +89,7 @@ export const presidentView = {
         ${byCount(v[0], v[1]).map(p => p === "dem"
           ? candRow(fullName(c.dem) + partyTag("D"), v[0], v[2], colors.demSolid, won === "dem", c.dem, v[0] - v[1])
           : candRow(fullName(c.gop) + partyTag("R"), v[1], v[2], colors.gopSolid, won === "gop", c.gop, v[1] - v[0])).join("")}
-        ${other > 0 ? candRow("Others", other, v[2], "var(--muted)") : ""}
+        ${other > 0 ? othersRow(other, v[2]) : ""}
       </div>
       <p class="note">${facts.join(" · ")}</p>`;
       const note = data.notes?.[`${s.id}-${y}`];

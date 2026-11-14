@@ -1,8 +1,9 @@
 // HTML pieces every country's page uses: candidate rows, bars, portraits, race-list rows, names
 // that shorten to fit, the country's flag.
 import { t } from "./texts.js";
+import { ui } from "./state.js";
 import { country } from "./country.js";
-import { attr } from "./format.js";
+import { attr, fmtInt, pct } from "./format.js";
 
 // the country in view: its flag in the panel's corner and at the start of the breadcrumb
 export const flagBox = () => `<span class="flag-box"><span class="flag-frame"><img class="flag" src="${country.flag}" alt=""></span></span>`;
@@ -17,6 +18,13 @@ export function failed(err) {
 export function candRowHtml({ pic, label, mark = "", big, bar = "", small, winner = false }) {
   return `<div class="cand-row${winner ? " is-winner" : ""}">${pic}<div class="cand-main"><span class="name">${label}${mark}</span><span class="pct">${big}</span>
     ${bar ? `${bar}\n      ` : ""}<span class="votes">${small}</span></div></div>`;
+}
+// everyone not listed, as one row: no portrait (it is not a person), the space kept so the name
+// and bar line up with the candidates above
+export function othersRow(votes, total) {
+  const share = total ? votes / total : 0;
+  return candRowHtml({ pic: `<span class="avatar empty" aria-hidden="true"></span>`, label: t("others"), big: pct(share),
+    bar: shareBar(share, "var(--muted)"), small: `${fmtInt(votes)} votes` });
 }
 export const shareBar = (share, fill, cls = "", extra = "") => `<div class="bar${cls}"><span style="width:${share * 100}%;background:${fill}"></span>${extra}</div>`;
 
@@ -146,4 +154,18 @@ export function scaleRows(sides, bins) {
   const ticks = `<span class="ticks">${pts.map((p, i) => `<span class="tick" style="left:${((i + 1) / n) * 100}%">${p}</span>`).join("")}</span>`;
   const row = (s, last) => `<span class="name">${s.label}</span><span class="scale"><span class="ramp">${s.ramp.map(c => `<span style="background:${c}"></span>`).join("")}</span>${last ? ticks : ""}</span>`;
   return `<span class="scale-rows">${sides.map((s, i) => row(s, i === sides.length - 1)).join("")}</span>`;
+}
+
+// The panel's candidates (decided November 14, 2026): everyone with at least 2% (always the top
+// two), the rest as "Others"; every candidate when the viewer asked for all. order: the
+// candidates' indices, most votes first. Returns the indices to show and the button under the
+// list ("" when nobody is folded into Others). Candidates with no votes in this round (out
+// before a runoff or a ranked-choice round) are not counted
+export function panelCands(order, votes, total) {
+  const short = order.filter((i, k) => k < 2 || (total && votes[i] / total >= 0.02));
+  order = order.filter((i, k) => k < 2 || votes[i] > 0);
+  if (short.length === order.length) return { shown: short, more: "" };
+  const all = ui.allCands;
+  const more = `<button type="button" class="quiet list-more cand-more" data-all-cands aria-expanded="${all}">${all ? t("fewerCands") : t("allCands", order.length)}</button>`;
+  return { shown: all ? order : short, more };
 }

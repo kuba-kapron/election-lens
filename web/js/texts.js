@@ -22,6 +22,8 @@ const TEXTS = {
     closest: "Closest first", widest: "Widest first",
     filter: "Filter", filterList: what => `Filter ${what}`, noMatches: "No matches.",
     showAll: n => `Show all ${n}`, showFewer: "Show fewer",
+    // the panel's candidate list
+    allCands: n => `All ${n} candidates`, fewerCands: "Fewer candidates", others: "Others",
     noVotesYet: "No votes yet", chart: "Chart", popularVote: "Popular vote",
     // the marks after a winner's name, for screen readers
     srWinner: "winner", srWon: "won",

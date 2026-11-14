@@ -4,7 +4,7 @@ import { congressPhotos, data, extra, liveFile, partyIcons, peoplePhotos, photos
 import { WIN_MARK, advancedMark, attr, clock, fmtInt, ordinal, pct, points, possessive } from "../format.js";
 import { advancedOf, counted, gains, isCalled, isClosed, isLive, isNewSeat, pickup, runoffOf } from "./rules.js";
 import { candFill, ckey, colors } from "./colors.js";
-import { candRowHtml, circle, fitName, flagBox, shareBar } from "../components.js";
+import { candRowHtml, circle, fitName, flagBox, othersRow, panelCands, shareBar } from "../components.js";
 
 export const countyName = id => data.counties[id]?.name ?? "Unknown";
 export function mlabel(m) {
@@ -142,17 +142,18 @@ export function personRow(c, votes, total, winner, lead = 0) {
   const share = total ? votes / total : 0;
   return candRowHtml({ ...row, big: pct(share), bar: shareBar(share, fill), small: `${fmtInt(votes)} votes${marginText(lead)}${factText}` });
 }
-// candidates with at least 2% (and always the top two), then everyone else as "Others".
-// winner: the winner's index; or { advanced: Set of indices, to: "runoff" } for an earlier round
+// candidates with at least 2% (and always the top two), then everyone else as "Others", and the
+// button for every candidate (panelCands). winner: the winner's index; or { advanced: Set of
+// indices, to: "runoff" } for an earlier round
 export function peopleRows(cands, votes, total, other, winner) {
   const order = votes.map((v, i) => i).sort((a, b) => votes[b] - votes[a]);
-  const shown = order.filter((i, k) => k < 2 || (total && votes[i] / total >= 0.02));
+  const { shown, more } = panelCands(order, votes, total);
   const rest = total - shown.reduce((a, i) => a + votes[i], 0);
   const lead = order.length > 1 ? votes[order[0]] - votes[order[1]] : 0;
   const mark = i => (winner?.advanced ? (winner.advanced.has(i) ? winner.to : false) : i === winner);
   let html = shown.map((i, k) => personRow(cands[i], votes[i], total, mark(i), k === 0 ? lead : 0)).join("");
-  if (rest > 0) html += candRow("Others", rest, total, "var(--muted)");
-  return html;
+  if (rest > 0) html += othersRow(rest, total);
+  return html + more;
 }
 // totals bar input, per party: seats won only ("12 won"), or won and leading tonight
 export const wonParts = (won, ps) => Object.fromEntries(ps.map(p => [p, { solid: won[p], lead: 0, lines: [`${won[p]} won`] }]));

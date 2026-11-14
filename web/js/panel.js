@@ -88,6 +88,14 @@ export function drawPanelBody() {
   country.beforePanel?.();
   panel.innerHTML = view().panel();
   bindSeatTabs();
+  // every candidate, or back to those with 2% or more
+  panel.querySelector("[data-all-cands]")?.addEventListener("click", () => {
+    ui.allCands = !ui.allCands;
+    drawPanelBody();
+    splitPanel();
+    fitNames();
+    panel.querySelector("[data-all-cands]")?.focus();
+  });
   country.afterPanel?.();
 }
 

@@ -2,7 +2,7 @@
 // colored by who led (Winner) or by how much (Margin); the panel, hover box, legend and lists.
 import { state } from "../state.js";
 import { attr, fmtInt, pct, points, stepOf } from "../format.js";
-import { raceRow, scaleLegend } from "../components.js";
+import { othersRow, panelCands, raceRow, scaleLegend } from "../components.js";
 import { badgeMarks } from "../map.js";
 import { headline, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
@@ -73,21 +73,22 @@ export const presidentView = {
     const deeper = depth(target) < depth(state.sel) + 1 || target.type === "gmina" ? "" : hintFor(target);
     return `<strong>${placeName(target)}</strong><span class="tip-rows">${rows}</span>${leanSpan(v)}${deeper}`;
   },
-  // the panel: everyone with at least 2% (and the top two), then Others; turnout in the grey line
+  // the panel: everyone with at least 2% (and the top two), then Others, or every candidate
+  // (panelCands); turnout in the grey line
   panel() {
     const s = state.sel, rd = round(), v = row(s), n = roundIndex() + 1;
     const where = s.type === "nation" ? "Whole country, abroad and ships included" : parentName(s);
     let html = headline(s, `${YEAR} · Round ${n}${where ? ` · ${where}` : ""}`);
     if (!v) return html + `<p class="empty">No results for this place.</p>`;
     const l = lead(v), total = v[2];
-    const shown = l.order.filter((i, k) => k < 2 || v[3 + i] / total >= 0.02);
+    const { shown, more } = panelCands(l.order, v.slice(3), total);
     const rest = total - shown.reduce((a, i) => a + v[3 + i], 0);
     // the whole country: the winner (✓) after the last round, those who advanced (→) after round 1
     const final = n === election().rounds.length && s.type === "nation";
     const next = s.type === "nation" && !final ? election().rounds[n].cands : [];
     const mark = (i, k) => (next.includes(rd.cands[i]) ? "second round" : final && k === 0);
     const rowsHtml = shown.map((i, k) => personRow(cand(i), v[3 + i], total, mark(i, k), k === 0 ? v[3 + l.order[0]] - v[3 + l.order[1]] : 0)).join("")
-      + (rest > 0 ? personRow({ name: "Others" }, rest, total, false, 0, "var(--muted)") : "");
+      + (rest > 0 ? othersRow(rest, total) : "") + more;
     const facts = [`${fmtInt(total)} valid votes`, `turnout ${pct(v[1] / v[0])}`];
     html += `<div class="cand">${rowsHtml}</div><p class="note">${facts.join(" · ")}</p>`;
     if (s.type === "nation" && n === 1) html += `<p class="note">No one won more than half the votes: the top two went to round 2 on June 1.</p>`;
