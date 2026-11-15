@@ -3,7 +3,7 @@ __pycache__/
 .DS_Store
 node_modules/
 .venv/
-photos/
+/photos/
 data/live/
 web/data/us/live/
 data/check/

@@ -1,10 +1,10 @@
 // HTML pieces shared by the panel and the cards: names, candidate rows, totals bars.
 import { state } from "../state.js";
 import { congressPhotos, data, extra, liveFile, partyIcons, peoplePhotos, photos } from "./data.js";
-import { WIN_MARK, advancedMark, attr, clock, fmtInt, ordinal, pct, points, possessive } from "../format.js";
+import { WIN_MARK, advancedMark, clock, fmtInt, ordinal, pct, points, possessive } from "../format.js";
 import { advancedOf, counted, gains, isCalled, isClosed, isLive, isNewSeat, pickup, runoffOf } from "./rules.js";
 import { candFill, ckey, colors } from "./colors.js";
-import { candRowHtml, circle, fitName, flagBox, othersRow, panelCands, shareBar } from "../components.js";
+import { candRowHtml, circle, drawPhotoCredits, fitName, flagBox, othersRow, panelCands, photoAttrs, shareBar } from "../components.js";
 
 export const countyName = id => data.counties[id]?.name ?? "Unknown";
 export function mlabel(m) {
@@ -101,23 +101,8 @@ export const flipLine = r => (r?.held && !advancedOf(r) && r.held !== r.cands[0]
 export const SENATE_POP_NOTE = "Adds up the November votes in this year's Senate races only: about a third of the states, and some races had no Democrat or no Republican. States with two races count twice.";
 
 
-// Commons photo credits: the license deed linked (Creative Commons asks for it); shown in the
-// footer only for the photos on screen, and as hover text on each portrait
-export function licenseLink(lic) {
-  const m = lic.match(/^CC (BY(?:-SA)?) ([\d.]+)$/i);
-  return /^public domain$/i.test(lic) ? "public domain"
-    : m ? `<a href="https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/">${lic}</a>`
-    : /^CC0/i.test(lic) ? `<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>` : lic;
-}
-export function drawPhotoCredits() {
-  const el = document.getElementById("photo-credits");
-  const keys = [...new Set([...document.querySelectorAll("[data-photo]")].map(n => n.dataset.photo))].filter(k => peoplePhotos[k]);
-  el.hidden = !keys.length;
-  el.innerHTML = keys.length ? "Candidate photos from Wikimedia Commons: " + keys.map(k => {
-    const c = peoplePhotos[k];
-    return `<a href="${c.page}">${c.name}</a> by ${c.author} (${licenseLink(c.license)})`;
-  }).join("; ") + "." : "";
-}
+// Commons photo credits: shared with every country (web/js/components.js)
+export const usPhotoCredits = () => drawPhotoCredits(peoplePhotos);
 // Senate, House and governor candidates: the official portrait for anyone who has served in
 // Congress (img/congress/<Congress ID>.jpg), else an approved Commons photo, else initials
 export function initialsAvatar(c, fill) {
@@ -126,7 +111,7 @@ export function initialsAvatar(c, fill) {
   const pp = !congressPhotos.has(c.bio) && peoplePhotos[c.photo];
   const img = congressPhotos.has(c.bio) ? `<img src="/img/congress/${c.bio}.jpg" alt="" loading="lazy">`
     : pp ? `<img src="/img/people/${c.photo}.jpg" alt="" loading="lazy">` : "";
-  const credit = pp ? ` data-photo="${c.photo}" title="${attr(`Photo: ${pp.author}, ${/^public domain$/i.test(pp.license) ? "public domain" : pp.license}`)}"` : "";
+  const credit = pp ? photoAttrs(c.photo, pp) : "";
   return circle(fill, ini.toUpperCase(), img, credit);
 }
 // winner: true (✓, bold), or the round they advanced to ("runoff", "final round": →, bold)

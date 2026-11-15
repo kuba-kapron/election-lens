@@ -2,11 +2,14 @@
 // presidential results, both rounds (pipeline/pl/; web/data/pl/). Loaded with this module.
 import { site } from "../site.js";
 
-const [geo, loaded] = await Promise.all([
+const [geo, loaded, people] = await Promise.all([
   d3.json(`${site.data}/geo-2025.json`),
   d3.json(`${site.data}/president.json`),
+  d3.json("/img/people/pl/people.json").catch(() => ({})),  // candidate photos and their credits
 ]);
 export const results = loaded;
+// approved Commons photos (pipeline/pl/photos/), by key: the last name in plain letters
+export const photos = people;
 
 // the levels, from the country down: a place's level is the length of its TERYT code
 // (voivodeship 2 digits, powiat 4, gmina 6)

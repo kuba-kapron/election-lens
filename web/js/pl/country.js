@@ -3,13 +3,13 @@
 // Loading this module loads Poland's data (pl/data.js).
 import { site } from "../site.js";
 import { state } from "../state.js";
-import { flagBox } from "../components.js";
+import { drawPhotoCredits, flagBox } from "../components.js";
 import { gPlaces } from "../map.js";
 import { render, select } from "../actions.js";
 import { drawPlaces, initPlaces, placeScale } from "../places.js";
 import { presidentView, roundIndex } from "./president.js";
 import { colorOf, colors, readColors } from "./colors.js";
-import { H, LEVELS, TYPE_OF_LEVEL, W, path, projection, shapeById, shapes, typeOfId } from "./data.js";
+import { H, LEVELS, TYPE_OF_LEVEL, W, path, photos, projection, shapeById, shapes, typeOfId } from "./data.js";
 import { CITY_EN, placeName } from "./names.js";
 import { readHash, writeHash } from "./hash.js";
 import { drawSelection, listPlaces, parentOf, plLayers, zoomTarget } from "./map.js";
@@ -94,6 +94,8 @@ export default {
   hasList: sel => listPlaces(sel).length > 0,
   parentOf,
   barFill: () => colors.other,
+  // the footer credits the photos on screen
+  afterCards: () => drawPhotoCredits(photos),
   finder: {
     label: "Find a place",
     listLabel: "Places",

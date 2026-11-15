@@ -94,6 +94,7 @@ export function drawPanelBody() {
     drawPanelBody();
     splitPanel();
     fitNames();
+    country.afterCards?.();  // the footer credits the photos now on screen
     panel.querySelector("[data-all-cands]")?.focus();
   });
   country.afterPanel?.();

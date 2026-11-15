@@ -23,12 +23,10 @@ Official portraits of members of Congress (Senate and House candidates) are down
 pipeline/us/photos/fetch_portraits.py into photos/congress/<Congress ID>.jpg; this script shrinks them
 the same way into web/img/congress/<ID>.jpg and lists them in web/img/congress/congress.json.
 
-Candidate photos from Wikimedia Commons (approved by the owner, downloaded by
-pipeline/common/fetch_commons_photos.py into photos/people/<state>-<last name>.jpg with their credits
-in photos/people/credits.json) are shrunk the same way into web/img/people/, and the credits
-are listed in web/img/people/people.json for the page's footer.
+Candidate photos from Wikimedia Commons (approved by the owner, every country) are shrunk by
+pipeline/common/build_commons_photos.py, which this script runs too.
 
-Party icons work the same way: put them in photos/parties/, named by the party code the data
+Party icons: put them in photos/parties/, named by the party code the data
 uses (D, R, L, G, I), as .svg or any of the picture formats above. SVGs are copied as they
 are; pictures are fitted into a 128 x 128 square (transparency kept) and saved as .webp. The
 icons go to web/img/parties/ and their list to web/img/parties/parties.json. A party without
@@ -43,31 +41,21 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from pipeline.common.build_commons_photos import SIZE, square
+from pipeline.common.build_commons_photos import main as commons_photos
+
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / "photos"
 OUT = ROOT / "web" / "img" / "candidates"
-PEOPLE_SRC = SRC / "people"
-PEOPLE_OUT = ROOT / "web" / "img" / "people"
 CONGRESS_SRC = SRC / "congress"
 CONGRESS_OUT = ROOT / "web" / "img" / "congress"
 BIOGUIDE = re.compile(r"^[A-Z]\d{6}$")
 PARTY_SRC = SRC / "parties"
 PARTY_OUT = ROOT / "web" / "img" / "parties"
 PARTY = re.compile(r"^[A-Z]$")
-SIZE = 128  # pixels; the portrait is shown at 36 px, so this is sharp on high-density screens
 NAME = re.compile(r"^[a-z]+(-\d{4})*$")  # original: trump, trump-2024, trump-2016-2020
 PORTRAIT = re.compile(r"^[a-z]+(-\d{4})?$")  # portrait: trump, trump-2024
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-
-
-def square(im: Image.Image) -> Image.Image:
-    """Crop to a square. Tall pictures keep their upper part, where the face usually is."""
-    w, h = im.size
-    if h > w:
-        top = int((h - w) * 0.1)
-        return im.crop((0, top, w, top + w))
-    left = (w - h) // 2
-    return im.crop((left, 0, left + h, h))
 
 
 def congress_portraits() -> None:
@@ -87,24 +75,6 @@ def congress_portraits() -> None:
     (CONGRESS_OUT / "congress.json").write_text(json.dumps(available) + "\n")
     print(f"Made {made} new Congress portraits; {len(available)} in total listed in "
           f"{(CONGRESS_OUT / 'congress.json').relative_to(ROOT)}")
-
-
-def people_photos() -> None:
-    """Shrink approved Commons photos from photos/people/ and list them with their credits."""
-    PEOPLE_OUT.mkdir(parents=True, exist_ok=True)
-    credits_path = PEOPLE_SRC / "credits.json"
-    credits = json.loads(credits_path.read_text()) if credits_path.exists() else {}
-    listed = {}
-    for key, credit in sorted(credits.items()):
-        src = PEOPLE_SRC / f"{key}.jpg"
-        if not src.exists():
-            continue
-        with Image.open(src) as im:
-            im = square(ImageOps.exif_transpose(im).convert("RGB")).resize((SIZE, SIZE), Image.LANCZOS)
-            im.save(PEOPLE_OUT / src.name, "JPEG", quality=85, optimize=True, progressive=True)
-        listed[key] = credit
-    (PEOPLE_OUT / "people.json").write_text(json.dumps(listed, indent=2, ensure_ascii=False) + "\n")
-    print(f"{len(listed)} Commons photos with credits listed in {(PEOPLE_OUT / 'people.json').relative_to(ROOT)}")
 
 
 def party_icons() -> list[str]:
@@ -181,7 +151,7 @@ def main() -> int:
     print(f"Made {len(made)} new portraits; {len(available)} in total listed in "
           f"{(OUT / 'photos.json').relative_to(ROOT)}")
     congress_portraits()
-    people_photos()
+    commons_photos()
     problems += party_icons()
     for p in problems:
         print("  skipped " + p)

@@ -7,7 +7,7 @@ import { H, LIVE_YEAR, W, curYears, data, ensureData, liveFile, loadLive, path, 
 import { SINGLE, atLarge, isLive, stateOf } from "./rules.js";
 import { ckey, colors, readColors } from "./colors.js";
 import { flagBox } from "../components.js";
-import { COUNTRY, countyName, districtName, drawPhotoCredits, liveTag } from "./components.js";
+import { COUNTRY, countyName, districtName, liveTag, usPhotoCredits } from "./components.js";
 import { drawArrows, drawSelection, sizeStripes, usBeforeDraw, usLayers, usZoom } from "./map.js";
 import { drawLiveSources } from "./live.js";
 import { fillTrail } from "./trail.js";
@@ -99,7 +99,7 @@ export default {
   // tonight: the footer's sources before the panel, the race chart after it
   beforePanel: () => { if (isLive()) drawLiveSources(); },
   afterPanel: () => { if (isLive()) fillTrail(); },
-  afterCards: drawPhotoCredits,
+  afterCards: usPhotoCredits,
   // race lists: the two ends of the spectrum (signed margins: + Democratic)
   spectrum: ["Most Democratic first", "Most Republican first"],
   // History bars: up and blue for Democrats, down and red for Republicans

@@ -1,0 +1,81 @@
+{
+  "bartoszewicz": {
+    "name": "Artur Bartoszewicz",
+    "author": "Polskie Radio RDC (Radio Dla Ciebie)",
+    "license": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Artur_Bartoszewicz_2025_HQ_%28cropped%29.jpg"
+  },
+  "biejat": {
+    "name": "Magdalena Biejat",
+    "author": "Klub Lewicy",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Magdalena_Biejat-5_%28cropped%29.jpg"
+  },
+  "braun": {
+    "name": "Grzegorz Braun",
+    "author": "© European Union 2024 - Source : EP",
+    "license": "European Parliament",
+    "page": "https://commons.wikimedia.org/wiki/File:Grzegorz_Braun_MEP_%282024%29.jpg",
+    "source": "https://multimedia.europarl.europa.eu/en/photo/polish-meps-official-portraits-10th-parliamentary-term_20240624_BRAUN_Grzegorz_PL_004"
+  },
+  "holownia": {
+    "name": "Szymon Hołownia",
+    "author": "Adrian Grycuk",
+    "license": "CC BY-SA 3.0 pl",
+    "page": "https://commons.wikimedia.org/wiki/File:Szymon_Ho%C5%82ownia_2022.jpg"
+  },
+  "jakubiak": {
+    "name": "Marek Jakubiak",
+    "author": "Adrian Grycuk",
+    "license": "CC BY-SA 3.0 pl",
+    "page": "https://commons.wikimedia.org/wiki/File:Marek_Jakubiak_Sejm_2016.JPG"
+  },
+  "maciak": {
+    "name": "Maciej Maciak",
+    "author": "portal wloclawek",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Maciej_Maciak_%28cropped%29.jpg"
+  },
+  "mentzen": {
+    "name": "Sławomir Mentzen",
+    "author": "CzarneckiRadek",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:S%C5%82awomir_Mentzen_2_%28cropped%29.jpg"
+  },
+  "nawrocki": {
+    "name": "Karol Nawrocki",
+    "author": "Daina LE LARDIC",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Karol_Nawrocki_i_Roberta_Metsola_%282026%29_%28cropped_%26_flipped%29.jpg"
+  },
+  "senyszyn": {
+    "name": "Joanna Senyszyn",
+    "author": "Foto-AG Gymnasium Melle",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Senyszyn%2C_Joanna-2405.jpg"
+  },
+  "stanowski": {
+    "name": "Krzysztof Stanowski",
+    "author": "Monika Szafrańska (Klub Lewicy)",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Krzysztof_Stanowski_i_Magdalena_Biejat_-_23.03.25_%2854405349059%29_01_%28Stanowski_cropped%29.jpg"
+  },
+  "trzaskowski": {
+    "name": "Rafał Trzaskowski",
+    "author": "Adrian Tync",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Rafal_Trzaskowski_2020_Bytom.jpg"
+  },
+  "woch": {
+    "name": "Marek Woch",
+    "author": "Ogólnopolska Federacja „BEZPARTYJNI I SAMORZĄDOWCY”",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Marek_Woch.jpg"
+  },
+  "zandberg": {
+    "name": "Adrian Zandberg",
+    "author": "Adrian Grycuk",
+    "license": "CC BY-SA 3.0 pl",
+    "page": "https://commons.wikimedia.org/wiki/File:Adrian_Zandberg_Sejm_2020.jpg"
+  }
+}

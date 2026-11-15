@@ -169,3 +169,25 @@ export function panelCands(order, votes, total) {
   const more = `<button type="button" class="quiet list-more cand-more" data-all-cands aria-expanded="${all}">${all ? t("fewerCands") : t("allCands", order.length)}</button>`;
   return { shown: all ? order : short, more };
 }
+
+// Commons photo credits (every country): the license deed linked (Creative Commons asks for it,
+// "CC BY-SA 3.0 pl" to its Polish version); shown in the footer only for the photos on screen,
+// and as hover text on each portrait. A European Parliament photo links to its page on the EP's
+// site (its terms ask for the complete item's URL) and keeps its credit as written
+export function licenseLink(lic) {
+  const m = lic.match(/^CC (BY(?:-SA)?) ([\d.]+)(?: ([a-z]{2}))?$/i);
+  return /^public domain$/i.test(lic) ? "public domain"
+    : m ? `<a href="https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/${m[3] ? `${m[3].toLowerCase()}/` : ""}">${lic}</a>`
+    : /^CC0/i.test(lic) ? `<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>` : lic;
+}
+const creditHtml = c => (c.source ? `<a href="${c.source}">${c.name}</a>, ${c.author}`
+  : `<a href="${c.page}">${c.name}</a> by ${c.author} (${licenseLink(c.license)})`);
+// photos: { key: credit } from the country's people.json; portraits carry data-photo="key"
+export function drawPhotoCredits(photos) {
+  const el = document.getElementById("photo-credits");
+  const keys = [...new Set([...document.querySelectorAll("[data-photo]")].map(n => n.dataset.photo))].filter(k => photos[k]);
+  el.hidden = !keys.length;
+  el.innerHTML = keys.length ? t("photoCredits") + keys.map(k => creditHtml(photos[k])).join("; ") + "." : "";
+}
+// a portrait's hover text and footer key
+export const photoAttrs = (key, c) => ` data-photo="${key}" title="${attr(`Photo: ${c.author}${c.source ? "" : `, ${/^public domain$/i.test(c.license) ? "public domain" : c.license}`}`)}"`;

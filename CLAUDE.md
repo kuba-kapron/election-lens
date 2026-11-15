@@ -90,7 +90,13 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   common/fetch.py                polite fetching: every request goes through it
   common/xlsx.py                 Excel reader (stdlib only)
   common/trail.py                race charts through the night (no country rules)
+  common/commons.py              Wikipedia and Commons for candidate photos (any country): infobox
+                                 photo, license and author, the person's Commons category, review sheet
   common/fetch_commons_photos.py download Commons photos the owner approved, with credits
+                                 (--country pl; braun=3 picks one of a person's numbered choices)
+  common/build_commons_photos.py approved Commons photos, every country -> web/img/people/ (pl/ ...)
+                                 + people.json (credits); ADJUST: own square or brightness for a
+                                 photo the usual square misses
   us/                            everything specific to the United States (pl/ for Poland later)
   us/states.py                   state codes, county code fixes (norm_fips)
   us/president/fetch_data.sh     raw sources -> data/raw/ (gitignored)
@@ -109,7 +115,8 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   us/governor/fetch_governor.sh  MEDSL precinct returns 2018, 2022, 2024 -> data/raw/governor/
   us/governor/build_governor.py  -> web/data/us/governor.json (statewide governor results per year)
   us/photos/build_photos.py      photos/ originals -> web/img/candidates/*.jpg + photos.json;
-                                 photos/parties/D.svg etc. -> web/img/parties/ + parties.json (Pillow)
+                                 Congress portraits; photos/parties/D.svg etc. -> web/img/parties/ +
+                                 parties.json (Pillow); then runs common/build_commons_photos.py
   us/photos/fetch_portraits.py   official portraits of candidates who served -> photos/congress/
   us/photos/find_commons_photos.py  Wikimedia Commons photos for US candidates: review sheet (see Live)
   us/live/                       election night, see "Live results" below
@@ -126,6 +133,9 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   pl/president/fetch_data.sh     PKW's 2025 files (stations, both rounds) -> data/raw/pl/president/2025/
   pl/president/build_results.py  -> web/data/pl/president.json: both rounds by gmina, powiat,
                                  voivodeship, country; checked against PKW's gmina table and totals
+  pl/photos/find_commons_photos.py  candidate photos: Polish Wikipedia first, then English -> review
+                                 sheet data/raw/people/pl/review.html; then common/fetch_commons_photos.py
+                                 --country pl and common/build_commons_photos.py
   publish.sh                     upload web/ to Cloudflare Pages (wrangler in package.json; --loop)
 web/index.html, style.css    the page; plain JS + D3 v7, no build step
 web/js/                      the page's code as ES modules (split from one app.js on November 12,
@@ -282,7 +292,12 @@ Rules agreed with the owner:
   Commons: `find_commons_photos.py` (Wikipedia article infobox -> Commons file page, free
   licenses only: public domain, CC0, CC BY, CC BY-SA) writes a review sheet; only photos the
   owner approves are fetched (`fetch_commons_photos.py`) and credited in the footer (author,
-  license with link). Wikimedia's APIs (/w/, /api/) are closed to scripts by robots.txt and
+  license with link). Also accepted since November 14, 2026: the European Parliament's own photos
+  (official MEP portraits; its legal notice allows reuse with "© European Union, [year] – Source:
+  EP" and, for a crop, the complete item's URL: the footer links to the photo's page on the EP's
+  site, read from the Commons page's Source). When an article's photo is not free, the person's
+  Commons category (and its yearly subcategories) is searched and the free photos are listed as
+  numbered choices. Wikimedia's APIs (/w/, /api/) are closed to scripts by robots.txt and
   its search and image servers rate-limit scripts: go slowly (one request every few seconds).
 - Senate balance on the 2026 Senate panel: the 65 seats not up (class 1, filled in 2024; class 3,
   filled in 2022, minus the FL/OH specials) are counted by who holds them now, from the
@@ -388,7 +403,10 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   Mentzen, brown Braun, yellow Hołownia, maroon Zandberg, red Biejat, grey others). Not yet:
   Town names (added November 14, 2026): all 1,026 towns from PRNG, the largest first as you zoom in
   (the shared label code, places.js); every voivodeship capital always named (both seats in
-  Kuyavian-Pomeranian and Lubusz); Warsaw with a star. Not yet: candidate photos, party labels (Trzaskowski is a PO member per PKW; Nawrocki ran as an
+  Kuyavian-Pomeranian and Lubusz); Warsaw with a star. Candidate photos (November 14, 2026): all 13 from Commons,
+  approved by the owner (Braun's is his EP portrait; Trzaskowski, Mentzen, Woch, Maciak and
+  Stanowski have their own square, Maciak brightened). Panel: "All 13 candidates" under Others
+  (shared with the US panels). Not yet: party labels (Trzaskowski is a PO member per PKW; Nawrocki ran as an
   independent backed by PiS, which needs a source before it is shown), Polish translation.
 - Results: PKW's polling-station counts (32,143 per round) summed to gmina, powiat and
   voivodeship; national totals are PKW's official candidate totals. Three military stations abroad

@@ -1,12 +1,17 @@
-"""Download the candidate photos the owner approved from the review sheet made by
-pipeline/us/photos/find_commons_photos.py (all 14 free-licensed photos were approved on November 3, 2026).
+"""Download the candidate photos the owner approved from a review sheet made by a country's
+find_commons_photos.py (pipeline/us/photos/, pipeline/pl/photos/; all 14 US photos were approved
+on November 3, 2026).
 
-    uv run -m pipeline.common.fetch_commons_photos            # every photo marked "needs your approval"
-    uv run -m pipeline.common.fetch_commons_photos nc-cooper  # only these keys
+    uv run -m pipeline.common.fetch_commons_photos                 # US: every photo marked "needs your approval"
+    uv run -m pipeline.common.fetch_commons_photos nc-cooper       # only these keys
+    uv run -m pipeline.common.fetch_commons_photos --country pl    # Poland
+    uv run -m pipeline.common.fetch_commons_photos --country pl braun=7   # one of a person's numbered choices
 
-Saves each photo (Commons' 960-pixel version) to photos/people/<key>.jpg (not committed)
-and its credit (author, license, Commons page) to photos/people/credits.json. Then run
-pipeline/us/photos/build_photos.py, which shrinks them into web/img/people/ for the page.
+A person with numbered choices (their article's photo was not free) is downloaded only when one
+choice is named. Saves each photo (Commons' 960-pixel version) to photos/people/<key>.jpg
+(Poland: photos/people/pl/) (not committed) and its credit (author, license, Commons page) to
+credits.json there. Then run pipeline/common/build_commons_photos.py, which shrinks them into
+web/img/people/ for the page.
 """
 
 import json
@@ -17,21 +22,32 @@ from pathlib import Path
 from pipeline.common import fetch as F
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "data" / "raw" / "people" / "candidates.json"
-OUT = ROOT / "photos" / "people"
 
 
 def main():
-    wanted = set(sys.argv[1:])
-    found = json.loads(SRC.read_text())
-    OUT.mkdir(parents=True, exist_ok=True)
-    credits_path = OUT / "credits.json"
+    args = sys.argv[1:]
+    country = ""
+    if "--country" in args:
+        i = args.index("--country")
+        country = args[i + 1] if args[i + 1] != "us" else ""
+        del args[i:i + 2]
+    src = ROOT / "data" / "raw" / "people" / country / "candidates.json"
+    out = ROOT / "photos" / "people" / country
+    choice = dict(a.split("=") for a in args if "=" in a)
+    wanted = {a.split("=")[0] for a in args}
+    found = json.loads(src.read_text())
+    out.mkdir(parents=True, exist_ok=True)
+    credits_path = out / "credits.json"
     credits = json.loads(credits_path.read_text()) if credits_path.exists() else {}
     for r in found:
         if not r["status"].startswith("free") or (wanted and r["key"] not in wanted):
             continue
+        if "alt" in r and choice.get(r["key"]) != str(r["alt"]):
+            continue  # one of several choices: only the one the owner named
         credit = {"name": r["name"], "author": r["author"], "license": r["license"], "page": r["page"]}
-        photo = OUT / f"{r['key']}.jpg"
+        if r["license"].lower() == "european parliament" and r.get("source"):
+            credit["source"] = r["source"]  # the EP's terms ask for the complete item's URL: link there
+        photo = out / f"{r['key']}.jpg"
         if not photo.exists():
             time.sleep(5)  # Wikimedia's image server limits scripts: go slowly
             try:
@@ -43,7 +59,7 @@ def main():
             print(f"  {r['key']:16} {len(data) // 1024:4} KB  {r['license']}, {r['author']}")
         credits[r["key"]] = credit
         credits_path.write_text(json.dumps(credits, indent=2, ensure_ascii=False) + "\n")  # saved as we go
-    print(f"{len(credits)} photos with credits in {credits_path.relative_to(ROOT)}; now run pipeline/us/photos/build_photos.py")
+    print(f"{len(credits)} photos with credits in {credits_path.relative_to(ROOT)}; now run pipeline/common/build_commons_photos.py")
     return 0
 
 
