@@ -65,6 +65,17 @@ def _allowed(url):
     return _robots[base].can_fetch(USER_AGENT, url)
 
 
+def _bot_check(data):
+    """A bot-check page instead of the content: a captcha or challenge widget, or a short page
+    that talks about a captcha. A long page that only names one in its settings is content
+    (Wikipedia's pages carry "wgConfirmEditCaptchaNeededForGenericEdit", seen November 14, 2026)."""
+    head = data[:20000].lower()
+    if b"<html" not in data[:2000].lower():
+        return False
+    widget = (b'class="h-captcha"', b'class="g-recaptcha"', b"cf-turnstile", b"challenge-platform", b"challenge-form")
+    return any(w in head for w in widget) or (b"captcha" in head and len(data) < 30000)
+
+
 def _plain(data, url):
     """Unpack gzip-compressed responses (some sites send them compressed regardless)."""
     if data[:2] == b"\x1f\x8b" and not url.endswith(".gz"):
@@ -152,7 +163,7 @@ def fetch(url, min_interval=MIN_INTERVAL):
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=TIMEOUT) as r:
             data = _plain(r.read(), url)
-            if b"captcha" in data[:20000].lower() and b"<html" in data[:2000].lower():
+            if _bot_check(data):
                 # a bot-check page, not results: treat it as a refusal, never try to get past it
                 hs["fails"] = BLOCK_AFTER
                 raise Refused(f"{host}: answered with a bot check (captcha); left alone")
