@@ -40,11 +40,12 @@ export function drawPanel() {
     listView.open = racesEl.querySelector(".race-list").classList.toggle("open");
     e.target.setAttribute("aria-expanded", listView.open);
     e.target.textContent = listView.open ? t("showFewer") : t("showAll", e.target.dataset.n);
+    fitNames();  // hidden rows were measured as empty: fit the names now on screen
     // collapsing from far down the list: bring the card's top back into view
     if (!listView.open && racesEl.getBoundingClientRect().top < 0) racesEl.scrollIntoView({ block: "start" });
   });
   const sf = racesEl.querySelector(".list-search");
-  sf?.addEventListener("input", () => { listView.q = sf.value; filterList(); });
+  sf?.addEventListener("input", () => { listView.q = sf.value; filterList(); fitNames(); });
   if (sf && typing) { sf.focus(); sf.setSelectionRange(sf.value.length, sf.value.length); }
   filterList();
   racesEl.querySelector("select[data-sort]")?.addEventListener("change", e => {
