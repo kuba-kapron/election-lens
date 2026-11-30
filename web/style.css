@@ -60,7 +60,7 @@
     --nodata: #252c34;
     --pl-trzaskowski: #f0893a;
     --pl-nawrocki: #5b8ad6;
-    --pl-mentzen: #4f65bc; /* the darkest navy that stays visible: 3.4:1 on the page, 3.0:1 on the cards */
+    --pl-mentzen: #c3cdea; /* pale steel blue: light mode's navy is the darkest blue, here the palest, so it stays apart from Nawrocki's blue */
     --pl-braun: #b88a62;
     --pl-holownia: #e6c13a;
     --pl-zandberg: #cf6aa6;
@@ -91,7 +91,7 @@
   --nodata: #252c34;
   --pl-trzaskowski: #f0893a;
   --pl-nawrocki: #5b8ad6;
-  --pl-mentzen: #4f65bc; /* the darkest navy that stays visible: 3.4:1 on the page, 3.0:1 on the cards */
+  --pl-mentzen: #c3cdea; /* pale steel blue: light mode's navy is the darkest blue, here the palest, so it stays apart from Nawrocki's blue */
   --pl-braun: #b88a62;
   --pl-holownia: #e6c13a;
   --pl-zandberg: #cf6aa6;
