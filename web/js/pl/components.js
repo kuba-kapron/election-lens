@@ -1,7 +1,7 @@
 // Poland's panel pieces: the headline over a place, and candidate rows (the candidate's photo,
 // else initials in their color).
 import { WIN_MARK, advancedMark, fmtInt, pct } from "../format.js";
-import { candRowHtml, circle, fitName, flagBox, photoAttrs, shareBar } from "../components.js";
+import { candRowHtml, circle, fitName, flagBox, photoAttrs, shareBar, whoCell } from "../components.js";
 import { site } from "../site.js";
 import { t } from "../texts.js";
 import { colorOf } from "./colors.js";
@@ -37,5 +37,5 @@ export function personRow(c, votes, total, winner, ahead = 0, paint = colorOf(c)
   return candRowHtml({ pic, label: `${c.name}${partyTag(c)}`, mark, big: pct(share), winner: !!winner,
     bar: shareBar(share, paint), small: `${fmtInt(votes)} votes${ahead > 0 ? ` · <span class="lead" title="Margin over the runner-up">+${fmtInt(ahead)}</span>` : ""}` });
 }
-// a list row's name: the full name, shortening to fit, then the party
-export const personCell = c => `${fitName(c)}${partyTag(c)}`;
+// a list row's name: the full name, shortening to fit, and the party in its own column
+export const personCell = c => whoCell(fitName(c), c.party?.abbr, c.party && partyTitle(c.party));

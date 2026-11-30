@@ -57,11 +57,17 @@ export function fitNames() {
     }
     return right > box.left + el.clientWidth + 0.01;
   };
+  // each list's party column: as wide as its widest label on screen, the same in every row
+  for (const ul of document.querySelectorAll(".race-list:has(.party-col)")) {
+    ul.style.setProperty("--party-w", "auto");
+    const w = Math.max(0, ...[...ul.querySelectorAll(".party-col")].map(c => c.getBoundingClientRect().width));
+    ul.style.setProperty("--party-w", `${Math.ceil(w)}px`);
+  }
   // groups of names that take the same step (both party names in a bar; one person in a row).
   // Every group is set to a form, then all are measured: a long list costs a few layouts, not one per row
   let groups = [
     ...[...document.querySelectorAll(".tug-head")].map(h => ({ names: [...h.querySelectorAll(".pname")], box: n => n })),
-    ...[...document.querySelectorAll(".who .fit")].map(n => ({ names: [n], box: m => m.closest(".who-line, .who") })),
+    ...[...document.querySelectorAll(".who .fit")].map(n => ({ names: [n], box: m => m })),
   ].filter(g => g.names.length);
   for (let i = 0; groups.length; i++) {
     groups.forEach(g => g.names.forEach(n => show(n, i)));
@@ -96,6 +102,10 @@ export function fitName(c) {
 
 export const notesList = notes => (notes && notes.length ? `<ul class="notes">${notes.map(n => `<li>${n}</li>`).join("")}</ul>` : "");
 
+// a person in a race list: the name, shortening to fit (fitName), then their party in a column
+// of its own, the same width in every row (one winner per place; seats shared out need another list)
+export const whoCell = (name, party = "", title = "") =>
+  `<span class="who-cell">${name}<span class="party-col"${title ? ` title="${attr(title)}"` : ""}>${party}</span></span>`;
 // One row of a race list, the same columns everywhere: label | name (shortens to fit) |
 // status (✓ called, or the share counted while leading; empty for past years) | margin.
 // attrs: the button's data attributes; null for a row that is not a link

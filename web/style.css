@@ -679,6 +679,11 @@ h1 {
 .race-list .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* a runoff: the two people on their own lines */
 .race-list .who-line { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* name, then the party in a column of its own: as wide as the list's widest label (fitNames sets
+   --party-w), so the parties line up down the list; only the name shortens */
+.race-list .who-cell { display: flex; gap: 8px; min-width: 0; }
+.race-list .who-cell .fit { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.race-list .party-col { flex: none; width: var(--party-w, auto); color: var(--muted); white-space: nowrap; }
 .race-list .what { color: var(--muted); }
 /* the place in view, in a list of the level above it */
 .race-list [aria-current="true"] .who, .race-list [aria-current="true"] .what { font-weight: 700; color: var(--ink); }

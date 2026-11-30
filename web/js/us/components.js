@@ -4,7 +4,7 @@ import { congressPhotos, data, extra, liveFile, partyIcons, peoplePhotos, photos
 import { WIN_MARK, advancedMark, clock, fmtInt, ordinal, pct, points, possessive } from "../format.js";
 import { advancedOf, counted, gains, isCalled, isClosed, isLive, isNewSeat, pickup, runoffOf } from "./rules.js";
 import { candFill, ckey, colors } from "./colors.js";
-import { candRowHtml, circle, drawPhotoCredits, fitName, flagBox, othersRow, panelCands, photoAttrs, shareBar } from "../components.js";
+import { candRowHtml, circle, drawPhotoCredits, fitName, flagBox, othersRow, panelCands, photoAttrs, shareBar, whoCell } from "../components.js";
 
 export const countyName = id => data.counties[id]?.name ?? "Unknown";
 export function mlabel(m) {
@@ -159,7 +159,7 @@ export function popSection(v, live = false, heading = true, counted = null) {
     ${other > 0 ? `<p class="note">Others: ${pc(other).toFixed(1)}%, ${fmtInt(other)} votes</p>` : ""}
     <p class="note">${fmtInt(v[2])} votes${live ? " counted" : ""}${share}</p></div>`;
 }
-export const personCell = c => `${fitName(c)}${partyTag(c)}`;
+export const personCell = c => whoCell(fitName(c), PARTY_NAME[c.party] ? c.party : "", PARTY_NAME[c.party]);
 // a district's label in a list, marked when it is a new seat with no earlier holder
 export const districtLabel = (id, r) => `${districtName(id, true)}${isNewSeat(r) ? ` <span class="new" title="New seat: no earlier holder">new</span>` : ""}`;
 // seats, the majority first (as in the year ribbon: "53–47 Republicans"); colored by the majority, plain when tied
