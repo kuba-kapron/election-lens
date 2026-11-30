@@ -137,6 +137,8 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   common/zip_members.py          download single files out of a large zip on a server (range requests)
   pl/build_geo.sh <year>         -> web/data/pl/geo-<year>.json: gminas (Warsaw as its 18 districts,
                                  as PKW reports it), powiats, voivodeships; ids = PKW's TERYT codes
+                                 (2025, 2020: 2020 from PRG's 2020 gmina layer alone, 63 MB read out
+                                 of the zip with common/zip_members.py; Warsaw's districts from 2025)
   pl/build_places.sh             town names -> web/data/pl/places.json: every town in the register
                                  of geographic names (PRNG, GUGiK; data/raw/pl/prng/, 21 MB), sized
                                  by residents in PKW's register (only to rank names)
@@ -411,8 +413,10 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   shows the next level inside it while the rest of the map keeps its level. Warsaw's gminas are its
   18 districts; a city with powiat rights (Kraków) is its own lowest level. Panel: candidates with
   2% or more and the top two, then Others; turnout = valid ballots / eligible voters. No History
-  card yet (one election). Colors per candidate (orange Trzaskowski, blue Nawrocki, dark navy
-  Mentzen, brown Braun, yellow Hołownia, maroon Zandberg, red Biejat, grey others). Not yet:
+  card yet. Colors per candidate (orange Trzaskowski, blue Nawrocki, dark navy
+  Mentzen, brown Braun, yellow Hołownia, maroon Zandberg, red Biejat, green Kosiniak-Kamysz, grey
+  others); 2020's candidates of the same party share its color (Duda PiS blue, Bosak Konfederacja
+  navy, Biedroń Lewica red: SAME in web/js/pl/colors.js). Not yet:
   Town names (added November 14, 2026): all 1,026 towns from PRNG, the largest first as you zoom in
   (the shared label code, places.js); every voivodeship capital always named (both seats in
   Kuyavian-Pomeranian and Lubusz); Warsaw with a star. Candidate photos (November 14, 2026): all 13 from Commons,
@@ -427,12 +431,16 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   voivodeship; national totals are PKW's official candidate totals. Three military stations abroad
   (Irbil, Baghdad, At Tiri) have no figures in the station files: their votes are in the national
   totals only (the build checks the gap stays tiny). Abroad and ships: national total only.
-- 2020 results (built November 30, 2026, not on the page yet): the same build, PKW's 2020 files
+- 2020 (built November 30, 2026; year ribbon 2020 | 2025, #year=2020): the same build, PKW's 2020 files
   (27,229 stations; four military stations abroad with "-" in every column; postal votes inside
   each station's count). Every 2020 gmina code is on the 2025 map; Szczawa (120713) and Grabówka
   (200216) were split off on January 1, 2025 (Dz.U. 2024 poz. 1453, 1454), so their 2020 votes
-  are in Kamienica and Supraśl. Duda ran as an
-  independent backed by PiS (BACKED, two sources).
+  are in Kamienica and Supraśl. Duda ran as an independent backed by PiS (BACKED, two sources).
+  Each election on its own borders (decided November 30, 2026): geo-2020.json, loaded when 2020 is
+  opened (useMap in web/js/pl/data.js). Borders moved between 2020 and 2025 in about 8,200 ha (27
+  gminas changed by more than 100 ha; Kleszczów to Bełchatów 2,067 ha, Redzikowo to Słupsk 956 ha).
+  Still to do: Shift 2020 to 2025 (on 2025's map, Szczawa joined to Kamienica and Grabówka to
+  Supraśl, a note naming them and the moved gminas), the History card, 2020's candidate photos.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

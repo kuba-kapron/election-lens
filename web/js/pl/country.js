@@ -1,5 +1,5 @@
-// Poland for the shared page (see web/js/country.js for what each part does): the 2025
-// presidential election, both rounds, by voivodeship, powiat and gmina (Warsaw by district).
+// Poland for the shared page (see web/js/country.js for what each part does): the 2020 and 2025
+// presidential elections, both rounds, by voivodeship, powiat and gmina (Warsaw by district).
 // Loading this module loads Poland's data (pl/data.js).
 import { site } from "../site.js";
 import { state } from "../state.js";
@@ -8,9 +8,9 @@ import { drawPhotoCredits, flagBox } from "../components.js";
 import { gPlaces } from "../map.js";
 import { render, select } from "../actions.js";
 import { drawPlaces, initPlaces, placeScale } from "../places.js";
-import { presidentView, roundIndex, shading } from "./president.js";
+import { presidentView, roundIndex, shading, year } from "./president.js";
 import { colorOf, colors, readColors } from "./colors.js";
-import { H, LEVELS, TYPE_OF_LEVEL, W, path, photos, projection, shapeById, shapes, typeOfId } from "./data.js";
+import { H, LEVELS, TYPE_OF_LEVEL, W, path, photos, projection, shapeById, shapes, typeOfId, useMap } from "./data.js";
 import { CITY_EN, placeName } from "./names.js";
 import { readHash, writeHash } from "./hash.js";
 import { drawSelection, listPlaces, parentOf, plLayers, zoomTarget } from "./map.js";
@@ -18,8 +18,8 @@ import { drawSelection, listPlaces, parentOf, plLayers, zoomTarget } from "./map
 // the map tools Poland adds (the US ones are hidden): Round 1 | Round 2, Winner | Margin, the level
 const TOOLS = `
   <div class="mode" role="radiogroup" aria-label="Round" id="pl-round">
-    <button type="button" role="radio" data-pl-round="0" title="May 18: thirteen candidates">Round 1</button>
-    <button type="button" role="radio" data-pl-round="1" title="June 1: the top two">Round 2</button>
+    <button type="button" role="radio" data-pl-round="0">Round 1</button>
+    <button type="button" role="radio" data-pl-round="1">Round 2</button>
   </div>
   <div class="mode" role="radiogroup" aria-label="Color the map by" id="pl-color">
     <button type="button" role="radio" data-pl-color="winner" title="Who got the most votes">Winner</button>
@@ -30,18 +30,25 @@ const TOOLS = `
     <button type="button" role="radio" data-pl-level="powiats">Powiats</button>
     <button type="button" role="radio" data-pl-level="gminas">Gminas</button>
   </div>`;
-const SOURCES = `<p data-pl>Results: <a href="https://prezydent2025.pkw.gov.pl/prezydent2025/pl/dane_w_arkuszach">National Electoral Commission (PKW)</a>, every polling station's count, summed here; national totals are PKW's official ones. Votes cast abroad and on ships count in the national result only.</p>
-  <p data-pl>Borders: <a href="https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic-prg/">Państwowy Rejestr Granic</a> (GUGiK), 2025.</p>`;
+const SOURCES = `<p data-pl>Results: National Electoral Commission (PKW), <a href="https://prezydent20200628.pkw.gov.pl/prezydent20200628/pl/dane_w_arkuszach">2020</a> and <a href="https://prezydent2025.pkw.gov.pl/prezydent2025/pl/dane_w_arkuszach">2025</a>, every polling station's count, summed here; national totals are PKW's official ones. Votes cast abroad and on ships count in the national result only.</p>
+  <p data-pl>Borders: <a href="https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic-prg/">Państwowy Rejestr Granic</a> (GUGiK), each election on that year's borders.</p>`;
 
 export default {
   name: "Poland",
   flag: "/img/flags/pl.svg",
   W, H, path,
   view: () => presidentView,
-  years: () => [2025],
-  setYear: () => render({ toggles: true, headline: true, years: true, map: true, panel: true, hash: true }),
+  years: () => [2020, 2025],
+  // another year: its map first (borders moved between elections); a place it does not have
+  // (Szczawa in 2020) gives way to the place above it
+  async setYear(y) {
+    state.year = y;
+    await useMap(y);
+    while (state.sel.type !== "nation" && !shapeById.has(state.sel.id)) state.sel = parentOf(state.sel);
+    render({ toggles: true, headline: true, years: true, map: true, panel: true, hash: true });
+  },
   async start() {
-    readHash();
+    await readHash();
     initPlaces();
     // the map tools, the race buttons (President only) and the footer's sources
     document.querySelector(".map-tools").insertAdjacentHTML("afterbegin", TOOLS);
@@ -59,8 +66,8 @@ export default {
     }));
     document.querySelectorAll(".colophon p:not([data-t])").forEach(p => { p.hidden = true; });
     document.querySelector(".colophon").insertAdjacentHTML("afterbegin", SOURCES);
-    window.addEventListener("hashchange", () => {
-      readHash();
+    window.addEventListener("hashchange", async () => {
+      await readHash();
       render({ toggles: true, headline: true, years: true, map: true });
       select(state.sel, true);
     });
@@ -119,6 +126,9 @@ export default {
     });
     const on = (sel, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-checked", String(val(b))));
     on("[data-pl-round]", b => +b.dataset.plRound === roundIndex());
+    // each round's date and field on hover: "June 28: 11 candidates"
+    const rounds = presidentView.rounds();
+    document.querySelectorAll("[data-pl-round]").forEach(b => { b.title = rounds[+b.dataset.plRound]; });
     on("[data-pl-color]", b => b.dataset.plColor === state.cmap);
     // the second coloring: Margin where two candidates took nearly every vote, else Share
     const share = shading() === "share", second = document.querySelector('[data-pl-color="margin"]');

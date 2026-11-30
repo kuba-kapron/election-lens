@@ -10,7 +10,7 @@ export function readColors() {
   const dark = cs.getPropertyValue("color-scheme").trim() === "dark";
   const stops = dark ? [0.4, 0.55, 0.7, 0.85, 1] : [0.22, 0.42, 0.62, 0.82, 1];
   colors = { neutral, nodata: v("--nodata"), other: v("--muted"), cand: {}, ramp: {} };
-  for (const key of ["trzaskowski", "nawrocki", "mentzen", "braun", "holownia", "zandberg", "biejat"]) {
+  for (const key of ["trzaskowski", "nawrocki", "mentzen", "braun", "holownia", "zandberg", "biejat", "kosiniak-kamysz"]) {
     const c = v(`--pl-${key}`);
     colors.cand[key] = c;
     colors.ramp[key] = stops.map(k => d3.interpolateLab(neutral, c)(k));
@@ -19,7 +19,9 @@ export function readColors() {
   colors.ramp.other = stops.map(k => d3.interpolateLab(neutral, o)(k));
 }
 readColors();
+// candidates who ran for the same party as one above take that party's color (2020)
+const SAME = { duda: "nawrocki", bosak: "mentzen", biedron: "biejat" };  // PiS, Konfederacja, Lewica
 // a candidate's key: the surname without Polish letters ("Hołownia" -> "holownia")
-const key = c => fold(c.name.split(" ").pop()).replace("ł", "l");
+const key = c => { const k = fold(c.name.split(" ").pop()).replace("ł", "l"); return SAME[k] ?? k; };
 export const colorOf = c => colors.cand[key(c)] ?? colors.other;
 export const rampOf = c => colors.ramp[key(c)] ?? colors.ramp.other;

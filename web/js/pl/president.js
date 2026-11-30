@@ -1,4 +1,4 @@
-// Poland's presidential election (2025, two rounds): the map by voivodeship, powiat or gmina,
+// Poland's presidential elections (2020 and 2025, two rounds each): the map by voivodeship, powiat or gmina,
 // colored by who led (Winner) or how strongly (Margin or Share, see shading); the panel, hover
 // box, legend and lists.
 import { state } from "../state.js";
@@ -13,8 +13,11 @@ import { layer, listPlaces, shownPlaces, targetOf } from "./map.js";
 
 export const BINS = [0.05, 0.15, 0.3, 0.5];  // lead over the runner-up, as in the US Margin map
 export const SHARE_BINS = [0.3, 0.4, 0.5, 0.6];  // the winner's share of the vote
-export const YEAR = "2025";
-const election = () => results.elections[YEAR];
+// the election in view (state.year; 2020 or 2025)
+export const year = () => (String(state.year) in results.elections ? String(state.year) : "2025");
+const election = () => results.elections[year()];
+// "June 1", from a round's date
+const monthDay = iso => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 // the round in view: state.round is its index (null = the deciding one, round 2)
 export const roundIndex = () => (state.round ?? election().rounds.length - 1);
 export const round = () => election().rounds[roundIndex()];
@@ -43,7 +46,7 @@ export function lead(v) {
 // the two who went to round 2 (both rounds' lists and the spectrum use them), left to right as
 // on the political spectrum (decided November 14, 2026, as the US puts Democrats on the left):
 // Trzaskowski on the left, Nawrocki on the right
-const LEFT_TO_RIGHT = ["Trzaskowski", "Nawrocki"];
+const LEFT_TO_RIGHT = ["Trzaskowski", "Nawrocki", "Duda"];  // Duda: round 2 of 2020
 const pairIds = () => [...election().rounds[1].cands]
   .sort((a, b) => LEFT_TO_RIGHT.indexOf(surname(election().candidates[a])) - LEFT_TO_RIGHT.indexOf(surname(election().candidates[b])));
 export const finalists = () => pairIds().map(c => election().candidates[c]);
@@ -92,7 +95,7 @@ export const presidentView = {
   panel() {
     const s = state.sel, rd = round(), v = row(s), n = roundIndex() + 1;
     const where = s.type === "nation" ? "Whole country, abroad and ships included" : parentName(s);
-    let html = headline(s, `${YEAR} · Round ${n}${where ? ` · ${where}` : ""}`);
+    let html = headline(s, `${year()} · Round ${n}${where ? ` · ${where}` : ""}`);
     if (!v) return html + `<p class="empty">No results for this place.</p>`;
     const l = lead(v), total = v[2];
     const { shown, more } = panelCands(l.order, v.slice(3), total);
@@ -105,20 +108,22 @@ export const presidentView = {
       + (rest > 0 ? othersRow(rest, total) : "") + more;
     const facts = [`${fmtInt(total)} valid votes`, `turnout ${pct(v[1] / v[0])}`];
     html += `<div class="cand">${rowsHtml}</div><p class="note">${facts.join(" · ")}</p>`;
-    if (s.type === "nation" && n === 1) html += `<p class="note">No one won more than half the votes: the top two went to round 2 on June 1.</p>`;
+    if (s.type === "nation" && n === 1) html += `<p class="note">No one won more than half the votes: the top two went to round 2 on ${monthDay(election().rounds[1].date)}.</p>`;
     if (s.type === "nation") html += `<p class="note">Abroad: ${fmtInt(rd.abroad[2])} valid votes; ships: ${fmtInt(rd.ships[2])}. They count in the national result only.</p>`;
     return html;
   },
-  // the year ribbon: the winner of the deciding round
-  yearResult() {
-    const rd = election().rounds[election().rounds.length - 1], v = rd.national, l = lead(v), c = cand(l.lead, rd);
-    return { party: c.name, text: `${YEAR}: ${c.name} won round 2, ${pct(v[3 + l.lead] / v[2])}` };
+  // the year ribbon: the winner of each year's deciding round
+  yearResult(y) {
+    const e = results.elections[y], rd = e.rounds[e.rounds.length - 1], v = rd.national, l = lead(v), c = e.candidates[rd.cands[l.lead]];
+    return { party: c.name, text: `${y}: ${c.name} won round 2, ${pct(v[3 + l.lead] / v[2])}` };
   },
   roundRaces: () => [],
+  // the round buttons' hover text: "June 28: 11 candidates", "July 12: the top two"
+  rounds: () => election().rounds.map((rd, i) => `${monthDay(rd.date)}: ${i ? "the top two" : `${rd.cands.length} candidates`}`),
   redrawOnSelect: true,
-  headline: () => ["How Poland voted, <span class=\"nowrap\">2025 presidential election</span>",
+  headline: () => [`How Poland voted, <span class="nowrap">${year()} presidential election</span>`,
     "Both rounds, from the whole country down to every gmina. Click a voivodeship to see its powiats, and a powiat to see its gminas.",
-    "Poland, 2025 presidential election · Election Lens"],
+    `Poland, ${year()} presidential election · Election Lens`],
   // the legend: who came first where (Winner: the names, the election is over); the lead in
   // points: the two finalists on one diverging scale, anyone else who came first somewhere on a
   // scale of their own; or the winner's share: one row per candidate who came first somewhere

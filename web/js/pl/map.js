@@ -4,17 +4,26 @@
 // a powiat its gminas; the places around it stay at the level they had.
 import { state } from "../state.js";
 import { mapHandlers, selPath } from "../map.js";
-import { LEVELS, TYPE_OF_LEVEL, depth, gminaCount, outline, path, shapeById, shapes, typeOfId, voivLines } from "./data.js";
+import { LEVELS, TYPE_OF_LEVEL, depth, gminaCount, mapYear, outline, path, shapeById, shapes, typeOfId, voivLines } from "./data.js";
 
 export const groups = {};
+let lines, edge;
 export function plLayers(g, before) {
   for (const l of LEVELS) groups[l] = g.insert("g", before).attr("class", `pl-${l}`);
-  g.insert("path", before).attr("class", "states").attr("d", path(voivLines));
-  g.insert("path", before).attr("class", "states").attr("d", path(outline)).style("stroke", "none");
+  lines = g.insert("path", before).attr("class", "states");
+  edge = g.insert("path", before).attr("class", "states").style("stroke", "none");
 }
-// a level's shapes, made once
-export const layer = l => groups[l].selectAll("path.county").data(shapes[l], f => f.properties.id)
-  .join(enter => enter.append("path").attr("class", "county").attr("d", path).call(mapHandlers));
+// a level's shapes, drawn again only when the year in view has other borders (data.js useMap)
+const drawn = {};
+export function layer(l) {
+  const sel = groups[l].selectAll("path.county");
+  if (drawn[l] === mapYear) return sel;
+  drawn[l] = mapYear;
+  if (l === LEVELS[0]) { lines.attr("d", path(voivLines)); edge.attr("d", path(outline)); }
+  return sel.data(shapes[l], f => f.properties.id)
+    .join(enter => enter.append("path").attr("class", "county").call(mapHandlers))
+    .attr("d", path);
+}
 
 // how many leading code groups (voivodeship, powiat, gmina) a place shares with the selection
 const shared = (id, sel) => {
