@@ -1,8 +1,9 @@
 // Poland's presidential election (2025, two rounds): the map by voivodeship, powiat or gmina,
-// colored by who led (Winner) or by how much (Margin); the panel, hover box, legend and lists.
+// colored by who led (Winner) or how strongly (Margin or Share, see shading); the panel, hover
+// box, legend and lists.
 import { state } from "../state.js";
 import { attr, fmtInt, pct, points, stepOf } from "../format.js";
-import { othersRow, panelCands, raceRow, scaleLegend } from "../components.js";
+import { othersRow, panelCands, raceRow, scaleLegend, scaleRows } from "../components.js";
 import { badgeMarks } from "../map.js";
 import { headline, partyTag, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
@@ -11,11 +12,23 @@ import { WARSAW, hintFor, parentName, placeName, shortName, sortName, surname } 
 import { layer, listPlaces, shownPlaces, targetOf } from "./map.js";
 
 export const BINS = [0.05, 0.15, 0.3, 0.5];  // lead over the runner-up, as in the US Margin map
+export const SHARE_BINS = [0.3, 0.4, 0.5, 0.6];  // the winner's share of the vote
 export const YEAR = "2025";
 const election = () => results.elections[YEAR];
 // the round in view: state.round is its index (null = the deciding one, round 2)
 export const roundIndex = () => (state.round ?? election().rounds.length - 1);
 export const round = () => election().rounds[roundIndex()];
+// How the second coloring shades a place, the same across the map (decided November 30, 2026):
+// by the lead over the runner-up where two candidates took nearly every vote ("margin"), else by
+// the winner's share of the vote ("share": round 1, the top two had 61%). The top two's national
+// share decides; SHADE_BY sets a round by hand where that rule picks wrong
+export const TWO_SIDES = 0.9;
+const SHADE_BY = {};  // round index -> "margin" | "share"
+export function shading(i = roundIndex()) {
+  if (SHADE_BY[i]) return SHADE_BY[i];
+  const v = election().rounds[i].national, [a, b = 0] = v.slice(3).sort((x, y) => y - x);
+  return (a + b) / v[2] >= TWO_SIDES ? "margin" : "share";
+}
 // a place's row in the round: [eligible voters, valid ballots, valid votes, votes per candidate]
 export function row(sel, rd = round()) {
   return sel.type === "nation" ? rd.national : rd[LEVEL_OF_TYPE[sel.type]]?.[sel.id];
@@ -43,8 +56,9 @@ export function spectrumMargin(v, rd = round()) {
 export function fill(sel) {
   const l = lead(row(sel));
   if (!l) return colors.nodata;
-  const c = cand(l.lead);
-  return state.cmap === "margin" ? rampOf(c)[stepOf(l.m, BINS)] : colorOf(c);
+  const c = cand(l.lead), v = row(sel);
+  if (state.cmap !== "margin") return colorOf(c);
+  return shading() === "share" ? rampOf(c)[stepOf(v[3 + l.lead] / v[2], SHARE_BINS)] : rampOf(c)[stepOf(l.m, BINS)];
 }
 // "N+12.3" in the leader's color
 export function leanSpan(v) {
@@ -105,10 +119,10 @@ export const presidentView = {
   headline: () => ["How Poland voted, <span class=\"nowrap\">2025 presidential election</span>",
     "Both rounds, from the whole country down to every gmina. Click a voivodeship to see its powiats, and a powiat to see its gminas.",
     "Poland, 2025 presidential election · Election Lens"],
-  // the legend: who came first where (Winner: the names, the election is over), or the lead in
+  // the legend: who came first where (Winner: the names, the election is over); the lead in
   // points: the two finalists on one diverging scale, anyone else who came first somewhere on a
-  // scale of their own (Mentzen in round 1). Both: the finalists left to right, then the others
-  // by votes
+  // scale of their own; or the winner's share: one row per candidate who came first somewhere
+  // (scaleRows). All: the finalists left to right, then the others by votes
   legend() {
     const leaders = [...new Set(shownPlaces().map(sel => lead(row(sel))?.lead).filter(i => i != null))]
       .sort((a, b) => round().national[3 + b] - round().national[3 + a]).map(i => cand(i));
@@ -116,6 +130,7 @@ export const presidentView = {
     const box = c => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="${colorOf(c)}"/></svg>`;
     if (state.cmap !== "margin") return [...pair, ...rest].map(c => `<span class="key" title="Most votes">${box(c)}${surname(c)}</span>`).join("");
     const side = c => ({ label: surname(c), ramp: rampOf(c) });
+    if (shading() === "share") return scaleRows([...pair, ...rest].map(side), SHARE_BINS) + `<span>The winner's share of the vote, %</span>`;
     return (pair.length === 2 ? scaleLegend(pair.map(side), BINS) : pair.map(c => scaleLegend([side(c)], BINS)).join(""))
       + rest.map(c => scaleLegend([side(c)], BINS)).join("") + `<span>Lead over the runner-up, in points</span>`;
   },

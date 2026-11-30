@@ -3,11 +3,12 @@
 import { state } from "../state.js";
 import { LEVELS, shapeById, typeOfId } from "./data.js";
 import { hasGminas } from "./map.js";
+import { shading } from "./president.js";
 
 export function writeHash() {
   const p = new URLSearchParams();
   if (state.round === 0) p.set("round", "1");
-  if (state.cmap === "margin") p.set("color", "margin");
+  if (state.cmap === "margin") p.set("color", shading() === "share" ? "share" : "margin");
   if (state.level !== "gminas") p.set("map", state.level);
   if (state.sel.type !== "nation") p.set("place", state.sel.id);
   history.replaceState(null, "", location.pathname + location.search + (p.size ? "#" + p.toString() : ""));
@@ -17,7 +18,7 @@ export function readHash() {
   state.office = "president";
   state.year = 2025;
   state.round = p.get("round") === "1" ? 0 : null;
-  state.cmap = p.get("color") === "margin" ? "margin" : "winner";
+  state.cmap = ["margin", "share"].includes(p.get("color")) ? "margin" : "winner";  // the second coloring, whichever this round uses
   state.level = LEVELS.includes(p.get("map")) ? p.get("map") : "gminas";
   const id = p.get("place");
   // a city that is its own powiat (Kraków) opens as the powiat: its one gmina is the same place

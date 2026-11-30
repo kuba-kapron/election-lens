@@ -3,11 +3,12 @@
 // Loading this module loads Poland's data (pl/data.js).
 import { site } from "../site.js";
 import { state } from "../state.js";
+import { t } from "../texts.js";
 import { drawPhotoCredits, flagBox } from "../components.js";
 import { gPlaces } from "../map.js";
 import { render, select } from "../actions.js";
 import { drawPlaces, initPlaces, placeScale } from "../places.js";
-import { presidentView, roundIndex } from "./president.js";
+import { presidentView, roundIndex, shading } from "./president.js";
 import { colorOf, colors, readColors } from "./colors.js";
 import { H, LEVELS, TYPE_OF_LEVEL, W, path, photos, projection, shapeById, shapes, typeOfId } from "./data.js";
 import { CITY_EN, placeName } from "./names.js";
@@ -119,6 +120,10 @@ export default {
     const on = (sel, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-checked", String(val(b))));
     on("[data-pl-round]", b => +b.dataset.plRound === roundIndex());
     on("[data-pl-color]", b => b.dataset.plColor === state.cmap);
+    // the second coloring: Margin where two candidates took nearly every vote, else Share
+    const share = shading() === "share", second = document.querySelector('[data-pl-color="margin"]');
+    second.textContent = t(share ? "share" : "margin");
+    second.title = share ? "Who got the most votes, and what share of them" : "Who led and by how much";
     on("[data-pl-level]", b => b.dataset.plLevel === state.level);
   },
   writeHash,

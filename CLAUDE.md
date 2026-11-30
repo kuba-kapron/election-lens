@@ -26,9 +26,12 @@ US presidential results 2000–2024 on one static page (`web/`):
   scale with the steps' numbers under the colors (50 30 15 5 0 5 15 30 50; Shift 20 10 5 2 0 ...),
   a name at each end, left to right as on the political spectrum (Democrats left; Poland:
   Trzaskowski left, Nawrocki right, also in the Races card's sorting); a third side (independents, Poland's Mentzen) gets a short scale of its own
-  (scaleLegend in web/js/components.js). Where no two sides dominate (parliamentary elections with
-  several parties winning places), scaleRows: one row per party, the numbers once under the last
-  row (built and tried on Poland's round 1, not used yet). Winner legends of past elections name the parties or
+  (scaleLegend in web/js/components.js). Where no two sides dominate, the map shows Share instead
+  of Margin (decided November 30, 2026): each place in its winner's color, shaded by the winner's
+  share (30 40 50 60%), the same for the whole map; Margin when the top two have 90% or more of
+  the national vote, else Share, with a per-election override (Poland: shading() in
+  web/js/pl/president.js; round 1 is Share, round 2 Margin). Its legend is scaleRows: one row per
+  candidate or party who won somewhere, the numbers once under the last row. Winner legends of past elections name the parties or
   candidates, not "leads".
 - Country panels: electoral votes (president) or one totals bar per office (Senate, House,
   governors; also a state's House delegation): logos and big counts of certain seats, ▲ gained
@@ -401,7 +404,7 @@ since November 13, 2026 (web/data/us/, later web/data/pl/; the page picks it fro
 COUNTRIES in web/js/site.js); web/img/ is still shared.
 
 Poland, 2025 presidential election (data and page built November 13, 2026; /en/poland/):
-- Page: Round 1 | Round 2 (default 2), Winner | Margin, Voivodeships | Powiats | Gminas (default
+- Page: Round 1 | Round 2 (default 2), Winner | Margin (Share in round 1), Voivodeships | Powiats | Gminas (default
   gminas). A click opens one level deeper: voivodeship, then powiat, then gmina; the selected place
   shows the next level inside it while the rest of the map keeps its level. Warsaw's gminas are its
   18 districts; a city with powiat rights (Kraków) is its own lowest level. Panel: candidates with

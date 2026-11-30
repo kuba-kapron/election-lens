@@ -13,7 +13,7 @@ const TEXTS = {
     race: "Race", darkMode: "Dark mode", toLight: "Switch to light mode", toDark: "Switch to dark mode",
     electionYear: "Election year", earlier: "Earlier election", later: "Later election",
     map: "Map", mapShows: "Map shows", colorBy: "Color races by", whereMap: "Where the map is",
-    winner: "Winner", margin: "Margin", shift: "Shift",
+    winner: "Winner", margin: "Margin", shift: "Shift", share: "Share",
     resetView: "Reset view", resetViewTitle: "Back to the view of the place you picked",
     races: "Races", earlierElections: "Earlier elections",
     license: "Election Lens is open source under the AGPL-3.0 license.",
