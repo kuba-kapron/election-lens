@@ -17,6 +17,8 @@ Output (stdlib only):
                                       "voivodeships": {id: row}, "powiats": {...}, "gminas": {...},
                                       "abroad": row, "ships": row}, ...],
                           "candidates": [{"name", "full", "ballot", "committee", "party"}]}},
+   (party: {"abbr", "pl", "en", "backed"} or null: the party the candidate is a member of, as
+   declared to PKW, else the party that backed them, backed: true; see PARTIES and BACKED)
    "names": {"voivodeships": {id: name}, "powiats": {...}, "gminas": {...}}}
   row = [eligible voters, valid ballots, valid votes, votes for each of the round's candidates]
   ids are TERYT codes as in web/data/pl/geo-2025.json: voivodeship 2 digits, powiat 4, gmina 6.
@@ -38,6 +40,34 @@ VALID = "Liczba głosów ważnych oddanych łącznie"
 MISSING = {"Irbil", "At Tiri", "Bagdad"}
 # at most this share of a candidate's votes may be outside the stations' sum (those stations)
 MISSING_MAX = 0.0001
+MEMBER = "członek partii politycznej: "  # PKW's membership column; else "nie należy do partii politycznej"
+# every party a candidate belongs to or was backed by: PKW's name -> (abbreviation, English name),
+# both from English Wikipedia (decided November 30, 2026: Polish abbreviations, names translated,
+# as Wikipedia does). Names as the candidates ran in 2025: PO became Civic Coalition (KO) and FdR
+# Free Republicans (WR) in October 2025
+PARTIES = {
+    "Platforma Obywatelska RP": ("PO", "Civic Platform"),                          # en.wikipedia.org/wiki/Civic_Platform
+    "Prawo i Sprawiedliwość": ("PiS", "Law and Justice"),                           # en.wikipedia.org/wiki/Law_and_Justice
+    "Nowa Lewica": ("NL", "New Left"),                                              # en.wikipedia.org/wiki/New_Left_(Poland)
+    "Konfederacja Wolność i Niepodległość": ("KWiN", "Confederation Liberty and Independence"),  # en.wikipedia.org/wiki/Confederation_Liberty_and_Independence
+    "Konfederacja Korony Polskiej": ("KKP", "Confederation of the Polish Crown"),   # en.wikipedia.org/wiki/Confederation_of_the_Polish_Crown
+    "Polska 2050 Szymona Hołowni": ("PL2050", "Poland 2050"),                       # en.wikipedia.org/wiki/Poland_2050
+    "Razem": ("Razem", "Together Party"),                                           # en.wikipedia.org/wiki/Left_Together
+    "Federacja dla Rzeczypospolitej": ("FdR", "Federation for the Republic"),       # en.wikipedia.org/wiki/Federation_for_the_Republic ("formerly")
+    "Bezpartyjni Samorządowcy - Łączy nas Polska": ("BS", "Nonpartisan Local Government Activists"),  # en.wikipedia.org/wiki/Nonpartisan_Local_Government_Activists
+}
+# candidates who are not party members (PKW) but ran with a party's backing, which PKW does not
+# record: two sources each
+BACKED = {
+    # pis.org.pl/rada-polityczna-prawa-i-sprawiedliwosci/ (the Political Council's unanimous
+    # support, November 30, 2024); bankier.pl, from PAP, November 24, 2024: "Karol Nawrocki
+    # będzie kandydatem na urząd prezydenta RP, którego poprze Prawo i Sprawiedliwość"
+    "Karol Nawrocki": "Prawo i Sprawiedliwość",
+    # tvn24.pl, December 15, 2024: chosen by the National Council of Nowa Lewica (she left Razem
+    # in October 2024 and joined no party); lewica.org.pl/polityk/magdalena-biejat/: "Kandydatka
+    # Lewicy w wyborach prezydenckich"
+    "Magdalena Biejat": "Nowa Lewica",
+}
 
 
 def read(name):
@@ -50,6 +80,21 @@ def col(row, start):
     keys = [k for k in row if k.startswith(start)]
     assert len(keys) == 1, (start, keys)
     return keys[0]
+
+
+def party_of(name, membership):
+    """The candidate's party for the page: membership as declared to PKW, else BACKED, else None."""
+    if membership.startswith(MEMBER):
+        assert name not in BACKED, f"{name} is a party member now: remove them from BACKED"
+        party, backed = membership[len(MEMBER):], False
+    elif name in BACKED:
+        party, backed = BACKED[name], True
+    else:
+        assert membership == "nie należy do partii politycznej", membership
+        return None
+    assert party in PARTIES, f"add {party!r} to PARTIES"
+    abbr, en = PARTIES[party]
+    return {"abbr": abbr, "pl": party, "en": en, "backed": backed}
 
 
 def person(full):
@@ -72,7 +117,7 @@ def main():
             if surname not in index:
                 index[surname] = len(candidates)
                 candidates.append({"name": name, "full": k["Nazwisko i imiona"], "ballot": int(k["Numer na karcie do głosowania"]),
-                                   "committee": k["Nazwa komitetu"], "party": k["Przynależność do partii"]})
+                                   "committee": k["Nazwa komitetu"], "party": party_of(name, k["Przynależność do partii"])})
             cands.append(index[surname])
         stations = read(f"protokoly_po_obwodach{suffix}")
         first = stations[0]

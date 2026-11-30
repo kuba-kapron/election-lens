@@ -663,6 +663,8 @@ img.party { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: 
 .cand-more, .cand-more[aria-expanded="true"] { position: static; margin-top: 12px; box-shadow: none; }
 .list-none { margin: 8px 0 0; }
 .races .race-list { columns: 260px 4; column-gap: 32px; }
+/* Poland's places: long names ("bieruńsko-lędziński") and a party after the winner's name */
+.races .race-list.wide { columns: 300px 4; }
 .races .race-list li { break-inside: avoid; }
 /* history card with a chart: the chart, then the list beside it (under it on phones) */
 .hist-body { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 16px 40px; align-items: start; }

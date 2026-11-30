@@ -406,8 +406,11 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   Kuyavian-Pomeranian and Lubusz); Warsaw with a star. Candidate photos (November 14, 2026): all 13 from Commons,
   approved by the owner (Braun's is his EP portrait; Trzaskowski, Mentzen, Woch, Maciak and
   Stanowski have their own square, Maciak brightened). Panel: "All 13 candidates" under Others
-  (shared with the US panels). Not yet: party labels (Trzaskowski is a PO member per PKW; Nawrocki ran as an
-  independent backed by PiS, which needs a source before it is shown), Polish translation.
+  (shared with the US panels). Party labels (November 30, 2026): "(PO)" after the name in the panel, the hover box and
+  the Races card, the full name on hover (English on /en/, Polish on /pl/). Membership as declared to PKW; a party that backed an
+  independent (Nawrocki: PiS, Biejat: NL) from BACKED in build_results.py, two sources each;
+  abbreviations and English names from English Wikipedia (PARTIES), the names the candidates ran
+  under in 2025 (PO and FdR were renamed in October 2025). Not yet: Polish translation.
 - Results: PKW's polling-station counts (32,143 per round) summed to gmina, powiat and
   voivodeship; national totals are PKW's official candidate totals. Three military stations abroad
   (Irbil, Baghdad, At Tiri) have no figures in the station files: their votes are in the national

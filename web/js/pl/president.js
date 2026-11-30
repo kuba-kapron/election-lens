@@ -4,7 +4,7 @@ import { state } from "../state.js";
 import { attr, fmtInt, pct, points, stepOf } from "../format.js";
 import { othersRow, panelCands, raceRow, scaleLegend } from "../components.js";
 import { badgeMarks } from "../map.js";
-import { headline, personCell, personRow } from "./components.js";
+import { headline, partyTag, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, results } from "./data.js";
 import { WARSAW, hintFor, parentName, placeName, shortName, sortName, surname } from "./names.js";
@@ -61,13 +61,13 @@ export const presidentView = {
   drawShapes() {
     for (const l of LEVELS) layer(l).attr("fill", f => fill({ type: TYPE_OF_LEVEL[l], id: f.properties.id }));
   },
-  // the hover box: the place, the top two with their shares, the lead
+  // the hover box: the place, the top two (with their parties) and their shares, the lead
   tip(f, target) {
     const v = row(target), l = lead(v);
     if (!l) return `<strong>${placeName(target)}</strong><span class="tip-note">No results</span>`;
     const rows = l.order.slice(0, 2).map(i => {
       const c = cand(i), share = v[3 + i] / v[2], w = i === l.lead ? " is-winner" : "";
-      return `<span class="tip-name${w}">${surname(c)}</span><span class="tip-pct${w}">${pct(share)}</span>
+      return `<span class="tip-name${w}">${surname(c)}${partyTag(c)}</span><span class="tip-pct${w}">${pct(share)}</span>
       <span class="tip-bar"><span style="width:${share * 100}%;background:${colorOf(c)}"></span></span>`;
     }).join("");
     const deeper = depth(target) < depth(state.sel) + 1 || target.type === "gmina" ? "" : hintFor(target);
@@ -134,7 +134,7 @@ export const presidentView = {
     }).filter(Boolean);
     const kind = here.some(p => p.type === "gmina") ? "Gminas" : here[0].type === "powiat" ? "Powiats" : "Voivodeships";
     const title = sel.type === "nation" ? kind : sel.id === WARSAW ? "Districts in Warsaw" : `${kind} in ${placeName(sel)}`;
-    return { title, items, cls: "places" };
+    return { title, items, cls: "places wide" };
   },
   // race lists: Trzaskowski's best places first, or Nawrocki's
   spectrum: () => finalists().map(c => `${surname(c)}'s best first`),

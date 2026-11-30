@@ -2,6 +2,8 @@
 // else initials in their color).
 import { WIN_MARK, advancedMark, fmtInt, pct } from "../format.js";
 import { candRowHtml, circle, fitName, flagBox, photoAttrs, shareBar } from "../components.js";
+import { site } from "../site.js";
+import { t } from "../texts.js";
 import { colorOf } from "./colors.js";
 import { photos } from "./data.js";
 import { placeName } from "./names.js";
@@ -19,14 +21,21 @@ function portrait(c, paint) {
   const key = photoKey(c.name), p = photos[key];
   return circle(paint, initials(c.name), p ? `<img src="/img/people/pl/${key}.jpg" alt="" loading="lazy">` : "", p ? photoAttrs(key, p) : "");
 }
+// the party after a candidate's name, "(PO)", its full name on hover in the page's language: a
+// member's party, or the party that backed an independent (web/data/pl/president.json)
+const partyTitle = p => {
+  const name = site.lang === "pl" ? p.pl : p.en;
+  return p.backed ? t("backedBy", name) : name;
+};
+export const partyTag = c => (c.party ? ` <span class="party-tag" title="${partyTitle(c.party)}">(${c.party.abbr})</span>` : "");
 // one candidate: portrait | name | share, the bar, then votes (and the lead on the leader's row);
 // winner: true (✓, bold), or the round they advanced to ("second round": →, bold, as in the US)
 export function personRow(c, votes, total, winner, ahead = 0, paint = colorOf(c)) {
   const share = total ? votes / total : 0;
   const pic = portrait(c, paint);
   const mark = typeof winner === "string" ? ` ${advancedMark(winner)}` : winner ? ` ${WIN_MARK}` : "";
-  return candRowHtml({ pic, label: c.name, mark, big: pct(share), winner: !!winner,
+  return candRowHtml({ pic, label: `${c.name}${partyTag(c)}`, mark, big: pct(share), winner: !!winner,
     bar: shareBar(share, paint), small: `${fmtInt(votes)} votes${ahead > 0 ? ` · <span class="lead" title="Margin over the runner-up">+${fmtInt(ahead)}</span>` : ""}` });
 }
-// a list row's name: the full name, shortening to fit
-export const personCell = c => fitName(c);
+// a list row's name: the full name, shortening to fit, then the party
+export const personCell = c => `${fitName(c)}${partyTag(c)}`;
