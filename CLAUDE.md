@@ -36,6 +36,8 @@ US presidential results 2000–2024 on one static page (`web/`):
   a mark at control (or half); then a "Popular vote" section with the same layout.
 - Side panel: results with candidate portraits (or initials), full names, winner checkmark
   and bold, margin history chart. Tooltips with share bars (Margin) or a compact shift line.
+- Party after a name: "(D)", "(PO)" with the full name on hover, no icon (decided November 30,
+  2026: party icons only where they stand for a whole party, in totals bars and party rows).
 - Light/dark toggle (follows the system until clicked, then remembered in localStorage).
 - Navigation is race first, then year (decided November 10, 2026): the races (President |
   Senate | House | Governor) are the site navigation in the top bar (own row on phones); the

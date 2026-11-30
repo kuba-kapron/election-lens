@@ -601,9 +601,8 @@ h1 {
 
 .won { display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--ink); }
 .won .check { width: 15px; height: 15px; }
-/* party icon after a name, the size of the text */
+/* the party after a name, "(D)" */
 .party-tag { white-space: nowrap; }
-img.party { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-left: 4px; }
 .tip .won .check { width: 13px; height: 13px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cand-row .votes { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
@@ -698,8 +697,6 @@ img.party { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: 
 .race-list:not(:has(.status:not(:empty))) .status { display: none; }
 .race-list .status { white-space: nowrap; text-align: center; }
 .race-list .mg { text-align: right; }
-/* race lists are tight: the party letter only, no icon */
-.race-list .party-tag img { display: none; }
 .race-list .prev-row { display: grid; grid-template-columns: var(--race-cols); gap: 8px; padding: 6px 0; }
 .seat-bar .need { left: calc(var(--need) * 100%); }
 

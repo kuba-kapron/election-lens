@@ -68,14 +68,13 @@ export function candRow(label, votes, total, fill, winner = false, last = null, 
 
 export const CAUCUS_NAME = { D: "Democrats", R: "Republicans", I: "Independents" };
 export const SHORT_NAME = { D: "Dems", R: "GOP", I: "Others" };
-// Party after a name: the letter, "(D)", then its icon from img/parties/ when there is one.
-// Takes a party code or a candidate.
+// Party after a name: the letter, "(D)", its name on hover (no icon: icons only stand for a whole
+// party, in the totals bars and party rows). Takes a party code or a candidate.
 export const PARTY_NAME = { D: "Democratic Party", R: "Republican Party", L: "Libertarian Party", G: "Green Party", I: "Independent" };
 export const partyTag = c => {
   const p = typeof c === "string" ? c : c.party;
   if (!PARTY_NAME[p]) return "";
-  const icon = partyIcons[p];
-  return ` <span class="party-tag" title="${PARTY_NAME[p]}">(${p})${icon ? `<img class="party" src="/img/parties/${icon}" alt="">` : ""}</span>`;
+  return ` <span class="party-tag" title="${PARTY_NAME[p]}">(${p})</span>`;
 };
 // Round picture for a whole party (Seats and Popular vote rows): its icon, else its letter
 export const partyAvatar = (p, fill) => partyIcons[p]
