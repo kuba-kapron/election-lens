@@ -14,6 +14,7 @@ const TEXTS = {
     electionYear: "Election year", earlier: "Earlier election", later: "Later election",
     map: "Map", mapShows: "Map shows", colorBy: "Color races by", whereMap: "Where the map is",
     winner: "Winner", margin: "Margin", shift: "Shift",
+    resetView: "Reset view", resetViewTitle: "Back to the view of the place you picked",
     races: "Races", earlierElections: "Earlier elections",
     license: "Election Lens is open source under the AGPL-3.0 license.",
     noData: "The map data could not be loaded. Serve the web folder over HTTP (for example <code>python3 -m http.server</code>) instead of opening the file directly.",

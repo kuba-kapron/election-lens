@@ -4,6 +4,7 @@ import { country, view } from "./country.js";
 import { showTip } from "./tooltip.js";
 import { drawLegend } from "./legend.js";
 import { select } from "./actions.js";
+import { state } from "./state.js";
 
 export const svg = d3.select("#map");
 export const defs = svg.append("defs");
@@ -23,7 +24,7 @@ export const zoom = d3.zoom().scaleExtent([1, 32])
     country.onZoom?.(e.transform.k);
     if (e.sourceEvent) hideTip();
   })
-  .on("end", () => country.onZoomEnd?.());
+  .on("end", () => { country.onZoomEnd?.(); syncReset(); });
 // once the country is known: the map's size, and its layers under the overlays above
 export function initMap() {
   const { W, H } = country;
@@ -33,17 +34,25 @@ export function initMap() {
   svg.call(zoom).on("dblclick.zoom", null);
 }
 
-// fill = share of the map the shape should take up (a county gets less, so its neighbors stay visible)
-export function zoomTo(feature, fill = 0.85) {
-  if (!feature) {
-    svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
-    return;
-  }
+// the view that shows a shape (none: the whole map); fill = share of the map the shape should
+// take up (a county gets less, so its neighbors stay visible)
+function fitView(feature, fill = 0.85) {
+  if (!feature) return d3.zoomIdentity;
   const { W, H, path } = country;
   const [[x0, y0], [x1, y1]] = path.bounds(feature);
   const k = Math.max(1, Math.min(32, fill / Math.max((x1 - x0) / W, (y1 - y0) / H)));
-  const t = d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
-  svg.transition().duration(700).call(zoom.transform, t);
+  return d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+}
+export function zoomTo(feature, fill) {
+  svg.transition().duration(feature ? 700 : 600).call(zoom.transform, fitView(feature, fill));
+}
+// "Reset view": shown once the map was zoomed or dragged away from the view of the place in
+// view, back to that view (the breadcrumbs go up a level instead)
+const reset = document.getElementById("map-reset");
+reset.addEventListener("click", () => zoomTo(...country.zoomTarget(state.sel)));
+export function syncReset() {
+  const now = d3.zoomTransform(svg.node()), fit = fitView(...country.zoomTarget(state.sel));
+  reset.hidden = Math.abs(now.k / fit.k - 1) < 0.01 && Math.hypot(now.x - fit.x, now.y - fit.y) < 1;
 }
 
 export const tip = document.getElementById("tip");

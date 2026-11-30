@@ -41,6 +41,8 @@ US presidential results 2000–2024 on one static page (`web/`):
   the Races and History lists the party has a column of its own (whoCell in web/js/components.js),
   as wide as the list's widest label; only the name shortens. Built for one winner per place: a
   list of seats shared out (Poland's Sejm) will need a card of its own.
+- Reset view (November 30, 2026): a button over the map's top right corner once it was zoomed or
+  dragged away from the view of the place in view; back to that view (breadcrumbs go up a level).
 - Light/dark toggle (follows the system until clicked, then remembered in localStorage).
 - Navigation is race first, then year (decided November 10, 2026): the races (President |
   Senate | House | Governor) are the site navigation in the top bar (own row on phones); the

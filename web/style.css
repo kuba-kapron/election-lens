@@ -411,6 +411,10 @@ h1 {
 .chip svg { width: 14px; height: 14px; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .chip[hidden] { display: none; }
+/* "Reset view" over the map's top right corner, once the map was moved */
+.map-box { position: relative; }
+.map-reset { position: absolute; top: 8px; right: 8px; cursor: pointer; }
+.map-reset:hover { color: var(--ink); border-color: var(--muted); }
 
 .quiet {
   background: none;

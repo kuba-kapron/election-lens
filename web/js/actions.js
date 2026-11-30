@@ -1,7 +1,7 @@
 // Changing what is on screen and redrawing it (the US map tools and race switching: us/actions.js).
 import { state } from "./state.js";
 import { country, view } from "./country.js";
-import { drawMap, drawMapExtras, zoomTo } from "./map.js";
+import { drawMap, drawMapExtras, syncReset, zoomTo } from "./map.js";
 import { drawYears } from "./nav.js";
 import { drawCrumbs, drawPanel, panel } from "./panel.js";
 import { syncFinder } from "./finder.js";
@@ -20,6 +20,7 @@ export function select(sel, zoomIt = false) {
   country.beforeSelect?.(sel);
   state.sel = sel;
   if (zoomIt || sel.type === "nation") zoomTo(...country.zoomTarget(sel));
+  else syncReset();  // the map stays where it is: maybe away from this place's view now
   syncFinder();
   drawCrumbs();
   if (view().redrawOnSelect) drawMap();
