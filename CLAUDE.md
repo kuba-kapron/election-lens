@@ -140,9 +140,11 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   pl/build_places.sh             town names -> web/data/pl/places.json: every town in the register
                                  of geographic names (PRNG, GUGiK; data/raw/pl/prng/, 21 MB), sized
                                  by residents in PKW's register (only to rank names)
-  pl/president/fetch_data.sh     PKW's 2025 files (stations, both rounds) -> data/raw/pl/president/2025/
-  pl/president/build_results.py  -> web/data/pl/president.json: both rounds by gmina, powiat,
-                                 voivodeship, country; checked against PKW's gmina table and totals
+  pl/president/fetch_data.sh <year>  PKW's files (stations, both rounds; 2025 or 2020)
+                                 -> data/raw/pl/president/<year>/
+  pl/president/build_results.py  -> web/data/pl/president.json: 2020 and 2025, both rounds by gmina,
+                                 powiat, voivodeship, country; checked against PKW's gmina table and
+                                 totals (ELECTIONS: where each year's files keep what)
   pl/photos/find_commons_photos.py  candidate photos: Polish Wikipedia first, then English -> review
                                  sheet data/raw/people/pl/review.html; then common/fetch_commons_photos.py
                                  --country pl and common/build_commons_photos.py
@@ -425,6 +427,12 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   voivodeship; national totals are PKW's official candidate totals. Three military stations abroad
   (Irbil, Baghdad, At Tiri) have no figures in the station files: their votes are in the national
   totals only (the build checks the gap stays tiny). Abroad and ships: national total only.
+- 2020 results (built November 30, 2026, not on the page yet): the same build, PKW's 2020 files
+  (27,229 stations; four military stations abroad with "-" in every column; postal votes inside
+  each station's count). Every 2020 gmina code is on the 2025 map; Szczawa (120713) and Grabówka
+  (200216) were split off on January 1, 2025 (Dz.U. 2024 poz. 1453, 1454), so their 2020 votes
+  are in Kamienica and Supraśl. Duda ran as an
+  independent backed by PiS (BACKED, two sources).
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and
