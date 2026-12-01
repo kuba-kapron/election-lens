@@ -47,20 +47,56 @@ export function lead(v) {
 // on the political spectrum (decided November 14, 2026, as the US puts Democrats on the left):
 // Trzaskowski on the left, Nawrocki on the right
 const LEFT_TO_RIGHT = ["Trzaskowski", "Nawrocki", "Duda"];  // Duda: round 2 of 2020
-const pairIds = () => [...election().rounds[1].cands]
-  .sort((a, b) => LEFT_TO_RIGHT.indexOf(surname(election().candidates[a])) - LEFT_TO_RIGHT.indexOf(surname(election().candidates[b])));
-export const finalists = () => pairIds().map(c => election().candidates[c]);
+const pairOf = e => [...e.rounds[1].cands]
+  .sort((a, b) => LEFT_TO_RIGHT.indexOf(surname(e.candidates[a])) - LEFT_TO_RIGHT.indexOf(surname(e.candidates[b])));
+const pairIds = () => pairOf(election());
+export const finalists = (e = election()) => pairOf(e).map(c => e.candidates[c]);
 // signed margin between the two finalists here: + for the one on the left (Trzaskowski)
-export function spectrumMargin(v, rd = round()) {
-  const [a, b] = pairIds().map(c => rd.cands.indexOf(c));
+export function spectrumMargin(v, rd = round(), e = election()) {
+  const [a, b] = pairOf(e).map(c => rd.cands.indexOf(c));
   return v && v[2] ? (v[3 + a] - v[3 + b]) / v[2] : null;
 }
+
+// Shift (decided November 30, 2026): round 2 against the previous election's round 2, the change
+// in the finalists' margin (+ toward Trzaskowski, on the left), on the map of the later year.
+// Gminas split off since are joined to the gmina they came from, on both sides
+export const SHIFT_BINS = [0.02, 0.05, 0.1, 0.2];  // as the US Shift map
+const PREV = { 2025: "2020" };
+// split off on January 1, 2025 (Dz.U. 2024 poz. 1453, 1454): Szczawa from Kamienica, Grabówka from Supraśl
+const JOINED = { "120713": "120705", "200216": "200209" };
+export const hasShift = () => roundIndex() === 1 && PREV[year()] != null;
+// the coloring in view: Shift only where there is one (else Margin), so a link keeps working
+export const cmap = () => (state.cmap === "shift" && !hasShift() ? "margin" : state.cmap);
+// a place's round-2 row in an election, a split-off gmina joined to the one it came from
+function joinedRow(e, sel) {
+  const rd = e.rounds[1];
+  if (sel.type === "nation") return rd.national;
+  const lv = rd[LEVEL_OF_TYPE[sel.type]], id = sel.type === "gmina" ? JOINED[sel.id] ?? sel.id : sel.id;
+  const child = sel.type === "gmina" && Object.keys(JOINED).find(k => JOINED[k] === id);
+  const v = lv[id], w = child && lv[child];
+  return v && w ? v.map((x, i) => x + w[i]) : v;
+}
+export const joinedWith = sel => (sel.type !== "gmina" ? null : JOINED[sel.id] ?? Object.keys(JOINED).find(k => JOINED[k] === sel.id) ?? null);
+// the margins before and now, and the shift: + toward Trzaskowski; null without both
+export function shiftOf(sel) {
+  const p = PREV[year()];
+  if (!p) return null;
+  const now = election(), before = results.elections[p];
+  const m1 = spectrumMargin(joinedRow(now, sel), now.rounds[1], now), m0 = spectrumMargin(joinedRow(before, sel), before.rounds[1], before);
+  return m1 == null || m0 == null ? null : { before: m0, now: m1, shift: m1 - m0, prev: p };
+}
+// "T+3.1" for a signed finalists' margin in an election
+const pairLabel = (m, e) => { const [a, b] = finalists(e); return `${surname(m >= 0 ? a : b)[0]}+${points(Math.abs(m) * 100)}`; };
 
 export function fill(sel) {
   const l = lead(row(sel));
   if (!l) return colors.nodata;
   const c = cand(l.lead), v = row(sel);
-  if (state.cmap !== "margin") return colorOf(c);
+  if (cmap() === "shift") {
+    const s = shiftOf(sel), [a, b] = finalists();
+    return !s ? colors.nodata : s.shift >= 0 ? rampOf(a)[stepOf(s.shift, SHIFT_BINS)] : rampOf(b)[stepOf(-s.shift, SHIFT_BINS)];
+  }
+  if (cmap() !== "margin") return colorOf(c);
   return shading() === "share" ? rampOf(c)[stepOf(v[3 + l.lead] / v[2], SHARE_BINS)] : rampOf(c)[stepOf(l.m, BINS)];
 }
 // "N+12.3" in the leader's color
@@ -88,6 +124,14 @@ export const presidentView = {
       <span class="tip-bar"><span style="width:${share * 100}%;background:${colorOf(c)}"></span></span>`;
     }).join("");
     const deeper = depth(target) < depth(state.sel) + 1 || target.type === "gmina" ? "" : hintFor(target);
+    if (cmap() === "shift") {
+      // the shift, then the margins before and now (as the US hover box)
+      const s = shiftOf(target), e0 = results.elections[s?.prev], [a, b] = finalists(), j = joinedWith(target);
+      const line = !s ? `<span class="tip-note">No earlier result to compare</span>`
+        : `<span class="tip-shift mg" style="color:${colorOf(s.shift >= 0 ? a : b)}">${surname(s.shift >= 0 ? a : b)[0]} +${points(Math.abs(s.shift) * 100)}</span>
+          <span class="tip-note">${s.prev} ${pairLabel(s.before, e0)} → ${year()} ${pairLabel(s.now, election())}${j ? ` · with ${placeName({ type: "gmina", id: j })}` : ""}</span>`;
+      return `<strong>${placeName(target)}</strong>${line}${deeper}`;
+    }
     return `<strong>${placeName(target)}</strong><span class="tip-rows">${rows}</span>${leanSpan(v)}${deeper}`;
   },
   // the panel: everyone with at least 2% (and the top two), then Others, or every candidate
@@ -107,6 +151,8 @@ export const presidentView = {
     const rowsHtml = shown.map((i, k) => personRow(cand(i), v[3 + i], total, mark(i, k), k === 0 ? v[3 + l.order[0]] - v[3 + l.order[1]] : 0)).join("")
       + (rest > 0 ? othersRow(rest, total) : "") + more;
     const facts = [`${fmtInt(total)} valid votes`, `turnout ${pct(v[1] / v[0])}`];
+    const sh = hasShift() && shiftOf(s);
+    if (sh) facts.push(`Shift: ${points(Math.abs(sh.shift) * 100)} points toward ${surname(finalists()[sh.shift >= 0 ? 0 : 1])} since ${sh.prev}${joinedWith(s) ? ` (with ${placeName({ type: "gmina", id: joinedWith(s) })})` : ""}`);
     html += `<div class="cand">${rowsHtml}</div><p class="note">${facts.join(" · ")}</p>`;
     if (s.type === "nation" && n === 1) html += `<p class="note">No one won more than half the votes: the top two went to round 2 on ${monthDay(election().rounds[1].date)}.</p>`;
     if (s.type === "nation") html += `<p class="note">Abroad: ${fmtInt(rd.abroad[2])} valid votes; ships: ${fmtInt(rd.ships[2])}. They count in the national result only.</p>`;
@@ -133,7 +179,13 @@ export const presidentView = {
       .sort((a, b) => round().national[3 + b] - round().national[3 + a]).map(i => cand(i));
     const pair = finalists().filter(c => leaders.includes(c)), rest = leaders.filter(c => !pair.includes(c));
     const box = c => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="${colorOf(c)}"/></svg>`;
-    if (state.cmap !== "margin") return [...pair, ...rest].map(c => `<span class="key" title="Most votes">${box(c)}${surname(c)}</span>`).join("");
+    if (cmap() === "shift") {
+      const [a, b] = finalists(), [a0, b0] = finalists(results.elections[PREV[year()]]);
+      return scaleLegend([{ label: `Toward ${surname(a)}`, ramp: rampOf(a) }, { label: `Toward ${surname(b)}`, ramp: rampOf(b) }], SHIFT_BINS)
+        + `<span>Change in the margin since ${PREV[year()]} (${surname(a0)} against ${surname(b0)}), in points</span>`
+        + `<span class="legend-note">Szczawa is shown with Kamienica and Grabówka with Supraśl: they were split off in 2025. A few other gminas changed borders between the two elections (most of all Kleszczów and Bełchatów, Redzikowo and Słupsk), so there the two years cover slightly different areas.</span>`;
+    }
+    if (cmap() !== "margin") return [...pair, ...rest].map(c => `<span class="key" title="Most votes">${box(c)}${surname(c)}</span>`).join("");
     const side = c => ({ label: surname(c), ramp: rampOf(c) });
     if (shading() === "share") return scaleRows([...pair, ...rest].map(side), SHARE_BINS) + `<span>The winner's share of the vote, %</span>`;
     return (pair.length === 2 ? scaleLegend(pair.map(side), BINS) : pair.map(c => scaleLegend([side(c)], BINS)).join(""))
@@ -160,7 +212,24 @@ export const presidentView = {
   spectrum: () => finalists().map(c => `${surname(c)}'s best first`),
   mapSeats: () => false,
   seatsLabel: "",
-  // one election so far: no History card yet
-  history: () => ({ title: "", pts: [] }),
+  // History: the round in view at this place in every election, the winner and lead in the rows,
+  // the bars the finalists' margin (up for Trzaskowski, down for the PiS-backed candidate). Each
+  // year on its own borders: a gmina split off later (Szczawa) has its later years only
+  history() {
+    const s = state.sel, n = roundIndex() + 1, ys = Object.keys(results.elections).sort();
+    const title = `${s.type === "nation" ? "Poland" : placeName(s)}, round ${n}, ${ys[0]}–${ys[ys.length - 1]}`;
+    const pts = [];
+    for (const y of ys) {
+      const e = results.elections[y], rd = e.rounds[roundIndex()], v = row(s, rd), l = lead(v);
+      if (!l) continue;
+      const c = e.candidates[rd.cands[l.lead]], m = spectrumMargin(v, rd, e);
+      pts.push({ y: +y, who: personCell(c), lean: `<span class="mg" style="color:${colorOf(c)}">${surname(c)[0]}+${points(l.m * 100)}</span>`,
+        m, text: pairLabel(m, e) });
+    }
+    // a split: the newer gmina was part of the older one before 2025; the older one was larger
+    const j = joinedWith(s), other = j && placeName({ type: "gmina", id: j });
+    const note = !j ? "" : JOINED[s.id] ? `Part of ${other} until 2025.` : `Larger before 2025, when ${other} was split off.`;
+    return { title, pts, note };
+  },
   badges: () => badgeMarks([]),
 };

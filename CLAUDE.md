@@ -412,8 +412,7 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   gminas). A click opens one level deeper: voivodeship, then powiat, then gmina; the selected place
   shows the next level inside it while the rest of the map keeps its level. Warsaw's gminas are its
   18 districts; a city with powiat rights (Kraków) is its own lowest level. Panel: candidates with
-  2% or more and the top two, then Others; turnout = valid ballots / eligible voters. No History
-  card yet. Colors per candidate (orange Trzaskowski, blue Nawrocki, dark navy
+  2% or more and the top two, then Others; turnout = valid ballots / eligible voters. Colors per candidate (orange Trzaskowski, blue Nawrocki, dark navy
   Mentzen, brown Braun, yellow Hołownia, maroon Zandberg, red Biejat, green Kosiniak-Kamysz, grey
   others); 2020's candidates of the same party share its color (Duda PiS blue, Bosak Konfederacja
   navy, Biedroń Lewica red: SAME in web/js/pl/colors.js). Not yet:
@@ -439,8 +438,13 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   Each election on its own borders (decided November 30, 2026): geo-2020.json, loaded when 2020 is
   opened (useMap in web/js/pl/data.js). Borders moved between 2020 and 2025 in about 8,200 ha (27
   gminas changed by more than 100 ha; Kleszczów to Bełchatów 2,067 ha, Redzikowo to Słupsk 956 ha).
-  Still to do: Shift 2020 to 2025 (on 2025's map, Szczawa joined to Kamienica and Grabówka to
-  Supraśl, a note naming them and the moved gminas), the History card, 2020's candidate photos.
+  Shift (round 2 of 2025 against round 2 of 2020; Winner | Margin | Shift, #color=shift): the
+  change in the finalists' margin, Trzaskowski left, on 2025's map; Szczawa joined to Kamienica
+  and Grabówka to Supraśl on both sides (JOINED in web/js/pl/president.js), the legend note names
+  them and the gminas whose borders moved. Arrows (#arrows=on) as on the US map, left toward
+  Trzaskowski, longer per point by voivodeship than by gmina (drawArrows in web/js/pl/map.js). History card: the round in view at the place in every
+  election (rows: winner and lead; bars: the finalists' margin), each year on its own borders, a
+  note on the split gminas. Still to do: 2020's candidate photos.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

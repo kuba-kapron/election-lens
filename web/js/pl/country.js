@@ -5,15 +5,15 @@ import { site } from "../site.js";
 import { state } from "../state.js";
 import { t } from "../texts.js";
 import { drawPhotoCredits, flagBox } from "../components.js";
-import { gPlaces } from "../map.js";
+import { gArrows, gPlaces } from "../map.js";
 import { render, select } from "../actions.js";
 import { drawPlaces, initPlaces, placeScale } from "../places.js";
-import { presidentView, roundIndex, shading, year } from "./president.js";
+import { cmap, finalists, hasShift, presidentView, roundIndex, shading, year } from "./president.js";
 import { colorOf, colors, readColors } from "./colors.js";
 import { H, LEVELS, TYPE_OF_LEVEL, W, path, photos, projection, shapeById, shapes, typeOfId, useMap } from "./data.js";
 import { CITY_EN, placeName } from "./names.js";
 import { readHash, writeHash } from "./hash.js";
-import { drawSelection, listPlaces, parentOf, plLayers, zoomTarget } from "./map.js";
+import { drawArrows, drawSelection, listPlaces, parentOf, plLayers, zoomTarget } from "./map.js";
 
 // the map tools Poland adds (the US ones are hidden): Round 1 | Round 2, Winner | Margin, the level
 const TOOLS = `
@@ -24,6 +24,7 @@ const TOOLS = `
   <div class="mode" role="radiogroup" aria-label="Color the map by" id="pl-color">
     <button type="button" role="radio" data-pl-color="winner" title="Who got the most votes">Winner</button>
     <button type="button" role="radio" data-pl-color="margin" title="Who led and by how much">Margin</button>
+    <button type="button" role="radio" data-pl-color="shift" title="How far the margin moved since the previous election" hidden>Shift</button>
   </div>
   <div class="mode" role="radiogroup" aria-label="Map by" id="pl-level">
     <button type="button" role="radio" data-pl-level="voivodeships">Voivodeships</button>
@@ -60,6 +61,13 @@ export default {
       state.cmap = b.dataset.plColor;
       render({ toggles: true, map: true, hash: true });
     }));
+    // Arrows (Shift only): the shared button, moved next to Winner | Margin | Shift
+    const arrows = document.getElementById("arrows");
+    document.getElementById("pl-color").after(arrows);
+    arrows.addEventListener("click", () => {
+      state.arrows = !state.arrows;
+      render({ toggles: true, map: true, hash: true });
+    });
     document.querySelectorAll("[data-pl-level]").forEach(b => b.addEventListener("click", () => {
       state.level = b.dataset.plLevel;
       render({ toggles: true, map: true, panel: true, hash: true });  // the Races card follows the level
@@ -74,8 +82,9 @@ export default {
   },
   yearFill: r => colorOf({ name: r.party }),
   mapLayers: plLayers,
-  // city names keep their screen size while zooming
-  onZoom: k => gPlaces.style("--inv", placeScale() / k),
+  // city names and shift arrows keep their screen size while zooming
+  onZoom: k => { gPlaces.style("--inv", placeScale() / k); gArrows.style("--inv", 1 / k); },
+  drawArrows,
   onZoomEnd: drawPlaces,
   // town names: every town in the register of geographic names (pipeline/pl/build_places.sh),
   // sized by residents; Warsaw with a star, voivodeship capitals with a ring (always named); English names
@@ -101,7 +110,8 @@ export default {
   },
   hasList: sel => listPlaces(sel).length > 0,
   parentOf,
-  barFill: () => colors.other,
+  // History bars: up (+) in the left finalist's color, down in the right one's
+  barFill: m => colorOf(finalists()[m >= 0 ? 0 : 1]),
   // the footer credits the photos on screen
   afterCards: () => drawPhotoCredits(photos),
   finder: {
@@ -118,7 +128,7 @@ export default {
   },
   syncToggles() {
     // the US tools stay hidden; Poland's show the round, the coloring and the level
-    for (const el of [document.querySelector("[data-mode]").parentElement, document.getElementById("arrows"),
+    for (const el of [document.querySelector("[data-mode]").parentElement,
       document.getElementById("level-toggle"), document.getElementById("cmap-toggle"), document.getElementById("round-toggle")]) el.hidden = true;
     document.querySelectorAll("[data-office]").forEach(b => {
       b.hidden = b.dataset.office !== "president";
@@ -129,7 +139,12 @@ export default {
     // each round's date and field on hover: "June 28: 11 candidates"
     const rounds = presidentView.rounds();
     document.querySelectorAll("[data-pl-round]").forEach(b => { b.title = rounds[+b.dataset.plRound]; });
-    on("[data-pl-color]", b => b.dataset.plColor === state.cmap);
+    on("[data-pl-color]", b => b.dataset.plColor === cmap());
+    document.querySelector('[data-pl-color="shift"]').hidden = !hasShift();  // round 2 of 2025: 2020 before it
+    const arrows = document.getElementById("arrows");
+    arrows.hidden = cmap() !== "shift";
+    arrows.setAttribute("aria-pressed", String(!!state.arrows));
+    arrows.title = "Show the shift as arrows: left toward Trzaskowski, right toward Nawrocki";
     // the second coloring: Margin where two candidates took nearly every vote, else Share
     const share = shading() === "share", second = document.querySelector('[data-pl-color="margin"]');
     second.textContent = t(share ? "share" : "margin");

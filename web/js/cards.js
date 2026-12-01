@@ -76,7 +76,8 @@ export function racesCard() {
 export const histRow = (y, seat, label, who, lean, cur = y === state.year) =>
   raceRow(`data-hist="${y}"${seat ? ` data-hist-seat="${seat}"` : ""}${cur ? ' aria-current="true"' : ""}`, label, who, "", lean);
 // The history card: the view gives { title, pts, note } (pts: one per election, oldest first,
-// each a row (year | who | lean) and a bar (m: signed value, text: its label)), or its own HTML.
+// each a row (year | who | lean) and a bar (m: signed value, text: its label); note: a line under
+// the rows, or the card's text when there are none), or its own HTML.
 // Country views chart seats under the Winner map and the popular-vote margin under Margin, like
 // the year ribbon; the rows keep the seats
 export function historyCard() {
@@ -96,7 +97,7 @@ export function historyCard() {
   // a chart once there are two elections to compare; country charts switch between seats (or
   // electoral votes) and the popular-vote margin, starting from what the map shows
   const chart = pts.length > 1 ? barChart(pts, title, country.barFill) : "";
-  const sw = chart && s.type === "nation" ? `<div class="mode" role="radiogroup" aria-label="${t("chart")}">${[["seats", v.seatsLabel], ["pop", t("popularVote")]].map(([k, label]) =>
+  const sw = chart && s.type === "nation" && v.seatsLabel ? `<div class="mode" role="radiogroup" aria-label="${t("chart")}">${[["seats", v.seatsLabel], ["pop", t("popularVote")]].map(([k, label]) =>
     `<button type="button" role="radio" aria-checked="${(k === "seats") === seatsChart}" data-hist-mode="${k}">${label}</button>`).join("")}</div>` : "";
-  return `<div class="races-head"><h3>${title}</h3>${sw}</div>${chart ? `<div class="hist-body">${chart}${list}</div>` : list}`;
+  return `<div class="races-head"><h3>${title}</h3>${sw}</div>${chart ? `<div class="hist-body">${chart}${list}</div>` : list}${note ? `<p class="note">${note}</p>` : ""}`;
 }

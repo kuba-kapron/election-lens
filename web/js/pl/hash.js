@@ -1,15 +1,18 @@
-// Shareable links for Poland: #year=2020&round=1&color=margin&map=powiats&place=1465
+// Shareable links for Poland: #year=2020&round=1&color=margin&map=powiats&place=1465 (color: margin,
+// share or shift)
 // Defaults (2025, round 2, Winner, gminas, the whole country) are left out.
 import { state } from "../state.js";
 import { LEVELS, MAP_OF_YEAR, shapeById, typeOfId, useMap } from "./data.js";
 import { hasGminas } from "./map.js";
-import { shading } from "./president.js";
+import { cmap, shading } from "./president.js";
 
 export function writeHash() {
   const p = new URLSearchParams();
   if (state.year !== 2025) p.set("year", state.year);
   if (state.round === 0) p.set("round", "1");
-  if (state.cmap === "margin") p.set("color", shading() === "share" ? "share" : "margin");
+  if (cmap() === "margin") p.set("color", shading() === "share" ? "share" : "margin");
+  if (cmap() === "shift") p.set("color", "shift");
+  if (cmap() === "shift" && state.arrows) p.set("arrows", "on");
   if (state.level !== "gminas") p.set("map", state.level);
   if (state.sel.type !== "nation") p.set("place", state.sel.id);
   history.replaceState(null, "", location.pathname + location.search + (p.size ? "#" + p.toString() : ""));
@@ -21,8 +24,10 @@ export async function readHash() {
   state.year = +p.get("year") in MAP_OF_YEAR ? +p.get("year") : 2025;
   await useMap(state.year);
   state.round = p.get("round") === "1" ? 0 : null;
-  state.cmap = ["margin", "share"].includes(p.get("color")) ? "margin" : "winner";  // the second coloring, whichever this round uses
+  // the second coloring, whichever this round uses; Shift (round 2 of 2025)
+  state.cmap = ["margin", "share"].includes(p.get("color")) ? "margin" : p.get("color") === "shift" ? "shift" : "winner";
   state.level = LEVELS.includes(p.get("map")) ? p.get("map") : "gminas";
+  state.arrows = p.get("arrows") === "on";
   const id = p.get("place");
   // a city that is its own powiat (Kraków) opens as the powiat: its one gmina is the same place
   const sel = id && shapeById.has(id) ? { type: typeOfId(id), id } : { type: "nation" };

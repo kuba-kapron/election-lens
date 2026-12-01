@@ -3,8 +3,10 @@
 // deeper inside it, as a selected US state shows its counties: a voivodeship shows its powiats,
 // a powiat its gminas; the places around it stay at the level they had.
 import { state } from "../state.js";
-import { mapHandlers, selPath } from "../map.js";
+import { gArrows, mapHandlers, selPath } from "../map.js";
 import { LEVELS, TYPE_OF_LEVEL, depth, gminaCount, mapYear, outline, path, shapeById, shapes, typeOfId, voivLines } from "./data.js";
+import { colorOf } from "./colors.js";
+import { cmap, finalists, shiftOf } from "./president.js";
 
 export const groups = {};
 let lines, edge;
@@ -71,6 +73,35 @@ export function drawSelection() {
       .classed("dim", d => s.type !== "nation" && !d.properties.id.startsWith(s.id.slice(0, 2)))
       .classed("pickable", d => s.type !== "nation" && d.properties.id.startsWith(s.id.slice(0, 2)));
   }
+}
+// Shift arrows (as on the US map): one per place on the map, left and up = toward Trzaskowski,
+// right and up = toward the PiS-backed candidate, longer = bigger shift, the same screen size at
+// every zoom. Voivodeships get longer arrows than powiats, powiats than the 2,500 gminas
+export function drawArrows() {
+  const on = cmap() === "shift" && state.arrows;
+  gArrows.style("display", on ? null : "none");
+  d3.select("#map").classed("arrows-on", on);
+  if (!on) { gArrows.selectAll("*").remove(); return; }
+  const [a, b] = finalists();
+  const items = shownPlaces().map(sel => ({ sel, f: shapeById.get(sel.id), v: shiftOf(sel)?.shift }))
+    .filter(d => d.f && d.v != null && Math.abs(d.v) >= 0.001);
+  const deepest = Math.max(...items.map(d => d.sel.id.length / 2));
+  // pixels per point: voivodeships moved a few points at most, gminas up to 20
+  const [perPoint, maxLen] = [[9, 40], [3, 28], [1.2, 22]][deepest - 1];
+  const len = v => Math.min(maxLen, Math.abs(v) * 100 * perPoint);
+  gArrows.classed("fine", deepest === 3);
+  gArrows.selectAll("g.arrow").data(items, d => d.sel.id)
+    .join(enter => { const g = enter.append("g").attr("class", "arrow"); g.append("path"); return g; })
+    .attr("transform", d => { const [x, y] = path.centroid(d.f); return `translate(${x},${y})`; })
+    .select("path")
+    .attr("stroke", d => colorOf(d.v > 0 ? a : b))
+    .attr("d", d => {
+      const L = len(d.v), dir = d.v > 0 ? -1 : 1;  // Trzaskowski left
+      const dx = dir * L * 0.82, dy = -L * 0.57;  // about 35 degrees above level
+      const ux = dx / L, uy = dy / L, h = Math.min(5, 2 + L * 0.15);  // arrowhead
+      const bx = dx - ux * h, by = dy - uy * h, px = -uy * h * 0.6, py = ux * h * 0.6;
+      return `M0,0L${dx},${dy}M${bx + px},${by + py}L${dx},${dy}L${bx - px},${by - py}`;
+    });
 }
 // zoom: a voivodeship fills most of the map, a powiat or gmina less, so its neighbors stay visible
 export function zoomTarget(sel) {
