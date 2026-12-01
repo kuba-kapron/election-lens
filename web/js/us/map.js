@@ -5,7 +5,7 @@ import { view } from "../country.js";
 import { counties, ct2023, nationOutline, path, shapeById, stateById, stateMesh, states } from "./data.js";
 import { SINGLE, atLarge, districtShape, shift, stateOf } from "./rules.js";
 import { colors } from "./colors.js";
-import { defs, gArrows, gPlaces, mapHandlers, selPath, svg } from "../map.js";
+import { arrowScale, defs, gArrows, gPlaces, mapHandlers, selPath, svg } from "../map.js";
 import { placeScale } from "../places.js";
 
 // the county shapes of a year's map (each view picks: see views/)
@@ -42,9 +42,9 @@ export function usLayers(g, before) {
   g.insert("path", before).attr("class", "states").attr("d", path(stateMesh));
   g.insert("path", before).attr("class", "states").attr("d", path(nationOutline)).style("stroke", "none");
 }
-// while zooming: arrows, city names and stripes keep their screen size
+// while zooming: city names and stripes keep their screen size, arrows grow a little
 export function usZoom(k) {
-  gArrows.style("--inv", 1 / k);
+  gArrows.style("--inv", arrowScale(k));
   gPlaces.style("--inv", placeScale() / k);
   sizeStripes(k);
 }

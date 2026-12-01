@@ -15,8 +15,8 @@ US presidential results 2000–2024 on one static page (`web/`):
   Winner | Margin): Winner = states (or seats) solid for a hold, striped for a flip, and
   tonight called races solid, leads in one light shade; Margin = shaded by margin; Shift =
   change in margin since the previous election, with optional **Arrows** (left = toward
-  Democrats, right = toward Republicans, length = size of shift, constant screen size when
-  zoomed). Winner colors every level (decided November 14, 2026, as on Poland's map): counties
+  Democrats, right = toward Republicans, length = size of shift; when zooming they grow with the
+  square root of the zoom, up to 3x, arrowScale in web/js/map.js, decided December 1, 2026). Winner colors every level (decided November 14, 2026, as on Poland's map): counties
   solid by their winner too, presidential counties striped when they flipped since the previous
   election (Senate and governor counties solid only: their races are years apart), tonight's
   counties in the light "leading" shade (counties are never called). In States view a selected

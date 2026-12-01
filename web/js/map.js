@@ -13,8 +13,13 @@ export const hoverPath = g.append("path").attr("class", "hover-state");
 export const selPath = g.append("path").attr("class", "selected");
 // round badges inside places (US: the electoral votes Maine and Nebraska split)
 export const gBadges = g.append("g").attr("class", "ev-badges");
-// shift arrows: drawn in map coordinates, then scaled by 1/zoom so they keep their screen size
+// shift arrows: drawn in map coordinates, then scaled back (arrowScale) so they grow only a little
+// when zooming
 export const gArrows = g.append("g").attr("class", "arrows");
+// the arrows' scale at zoom k (decided December 1, 2026): on screen they grow with the square root
+// of the zoom, up to three times their size (2x at 4x zoom), so they stay readable next to the
+// places they sit in without crowding the whole-country map
+export const arrowScale = k => Math.min(Math.sqrt(k), 3) / k;
 // city names: on top, never catching clicks
 export const gPlaces = g.append("g").attr("class", "places");
 
