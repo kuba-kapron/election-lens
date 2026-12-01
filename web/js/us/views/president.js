@@ -113,7 +113,7 @@ export const presidentView = {
       const y = state.year, p = prevYear(y);
       const box = fill => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="${fill}"/></svg>`;
       const items = [[colors.demSolid, "Democratic"], [colors.gopSolid, "Republican"]];
-      if (p) items.push(["url(#flip-dem)", `Flipped to Democratic since ${p}`], ["url(#flip-gop)", `Flipped to Republican since ${p}`]);
+      if (p) items.push(["url(#flip-dem-key)", `Flipped to Democratic since ${p}`], ["url(#flip-gop-key)", `Flipped to Republican since ${p}`]);
       return items.map(([f, t]) => `<span class="key">${box(f)}${t}</span>`).join("");
     }
     // one diverging scale with its steps in points, Democrats on the left as everywhere on the page

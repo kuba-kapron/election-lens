@@ -5,7 +5,7 @@ import { site } from "../site.js";
 import { state } from "../state.js";
 import { t } from "../texts.js";
 import { drawPhotoCredits, flagBox } from "../components.js";
-import { arrowScale, gArrows, gPlaces } from "../map.js";
+import { arrowScale, gArrows, gPlaces, sizeStripes } from "../map.js";
 import { render, select } from "../actions.js";
 import { drawPlaces, initPlaces, placeScale } from "../places.js";
 import { cmap, finalists, hasShift, presidentView, roundIndex, shading, year } from "./president.js";
@@ -83,7 +83,8 @@ export default {
   yearFill: r => colorOf({ name: r.party }),
   mapLayers: plLayers,
   // city names keep their screen size while zooming, shift arrows grow a little
-  onZoom: k => { gPlaces.style("--inv", placeScale() / k); gArrows.style("--inv", arrowScale(k)); },
+  onZoom: k => { gPlaces.style("--inv", placeScale() / k); gArrows.style("--inv", arrowScale(k)); sizeStripes(k); },
+  onResize: () => sizeStripes(),
   drawArrows,
   onZoomEnd: drawPlaces,
   // town names: every town in the register of geographic names (pipeline/pl/build_places.sh),

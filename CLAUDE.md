@@ -443,7 +443,10 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   change in the finalists' margin, Trzaskowski left, on 2025's map; Szczawa joined to Kamienica
   and Grabówka to Supraśl on both sides (JOINED in web/js/pl/president.js), the legend note names
   them and the gminas whose borders moved. Arrows (#arrows=on) as on the US map, left toward
-  Trzaskowski, longer per point by voivodeship than by gmina (drawArrows in web/js/pl/map.js). History card: the round in view at the place in every
+  Trzaskowski, longer per point by voivodeship than by gmina (drawArrows in web/js/pl/map.js). Flips
+  (December 1, 2026): on the Winner map of round 2 of 2025, a place won by the other side than in
+  2020 is striped (by side: Duda to Nawrocki is a hold; flipOf in web/js/pl/president.js; the
+  stripes are shared, web/js/map.js stripes); the hover box names who won it before. History card: the round in view at the place in every
   election (rows: winner and lead; bars: the finalists' margin), each year on its own borders, a
   note on the split gminas. 2020's candidate photos (December 1, 2026): all 11, approved by the
   owner (Biedroń, Żółtek and Piotrowski are EP portraits; Piotrowski and Tanajno are Commons

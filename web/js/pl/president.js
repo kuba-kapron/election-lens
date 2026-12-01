@@ -4,7 +4,7 @@
 import { state } from "../state.js";
 import { attr, fmtInt, pct, points, stepOf } from "../format.js";
 import { othersRow, panelCands, raceRow, scaleLegend, scaleRows } from "../components.js";
-import { badgeMarks } from "../map.js";
+import { badgeMarks, stripes } from "../map.js";
 import { headline, partyTag, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, results } from "./data.js";
@@ -85,6 +85,20 @@ export function shiftOf(sel) {
   const m1 = spectrumMargin(joinedRow(now, sel), now.rounds[1], now), m0 = spectrumMargin(joinedRow(before, sel), before.rounds[1], before);
   return m1 == null || m0 == null ? null : { before: m0, now: m1, shift: m1 - m0, prev: p };
 }
+// Flips (decided December 1, 2026, as on the US Winner map): in round 2, a place won by the other
+// side than in the previous election's round 2, by side, not by person (Duda in 2020 and Nawrocki
+// in 2025 were both backed by PiS: Duda to Nawrocki is a hold). A gmina split off since is compared
+// with the gmina it was part of. Returns the previous winner, or null (no flip, or nothing to compare)
+export function flipOf(sel) {
+  const p = PREV[year()];
+  if (roundIndex() !== 1 || !p) return null;
+  const before = results.elections[p], m0 = spectrumMargin(joinedRow(before, sel), before.rounds[1], before);
+  const m1 = spectrumMargin(row(sel), round());
+  if (!m0 || !m1 || (m0 > 0) === (m1 > 0)) return null;
+  return { prev: p, was: finalists(before)[m0 > 0 ? 0 : 1] };
+}
+// the legend note on comparing with the previous election's borders (Shift and flips)
+const BORDERS_NOTE = "Szczawa is compared with Kamienica and Grabówka with Supraśl: they were split off in 2025. A few other gminas changed borders between the two elections (most of all Kleszczów and Bełchatów, Redzikowo and Słupsk), so there the two years cover slightly different areas.";
 // "T+3.1" for a signed finalists' margin in an election
 const pairLabel = (m, e) => { const [a, b] = finalists(e); return `${surname(m >= 0 ? a : b)[0]}+${points(Math.abs(m) * 100)}`; };
 
@@ -96,7 +110,7 @@ export function fill(sel) {
     const s = shiftOf(sel), [a, b] = finalists();
     return !s ? colors.nodata : s.shift >= 0 ? rampOf(a)[stepOf(s.shift, SHIFT_BINS)] : rampOf(b)[stepOf(-s.shift, SHIFT_BINS)];
   }
-  if (cmap() !== "margin") return colorOf(c);
+  if (cmap() !== "margin") return flipOf(sel) ? `url(#flip-pl-${finalists().indexOf(c)})` : colorOf(c);
   return shading() === "share" ? rampOf(c)[stepOf(v[3 + l.lead] / v[2], SHARE_BINS)] : rampOf(c)[stepOf(l.m, BINS)];
 }
 // "N+12.3" in the leader's color
@@ -112,6 +126,8 @@ export const presidentView = {
   shift: false,
   target: f => targetOf(f.properties.id),
   drawShapes() {
+    // flip stripes in this theme's colors of the two finalists (left, right)
+    finalists().forEach((c, i) => stripes(`flip-pl-${i}`, rampOf(c)[0], colorOf(c)));
     for (const l of LEVELS) layer(l).attr("fill", f => fill({ type: TYPE_OF_LEVEL[l], id: f.properties.id }));
   },
   // the hover box: the place, the top two (with their parties) and their shares, the lead
@@ -132,7 +148,9 @@ export const presidentView = {
           <span class="tip-note">${s.prev} ${pairLabel(s.before, e0)} → ${year()} ${pairLabel(s.now, election())}${j ? ` · with ${placeName({ type: "gmina", id: j })}` : ""}</span>`;
       return `<strong>${placeName(target)}</strong>${line}${deeper}`;
     }
-    return `<strong>${placeName(target)}</strong><span class="tip-rows">${rows}</span>${leanSpan(v)}${deeper}`;
+    const fl = flipOf(target);
+    const flipped = fl ? `<span class="tip-note">Flipped: ${surname(fl.was)} won here in ${fl.prev}</span>` : "";
+    return `<strong>${placeName(target)}</strong><span class="tip-rows">${rows}</span>${leanSpan(v)}${flipped}${deeper}`;
   },
   // the panel: everyone with at least 2% (and the top two), then Others, or every candidate
   // (panelCands); turnout in the grey line
@@ -183,9 +201,16 @@ export const presidentView = {
       const [a, b] = finalists(), [a0, b0] = finalists(results.elections[PREV[year()]]);
       return scaleLegend([{ label: `Toward ${surname(a)}`, ramp: rampOf(a) }, { label: `Toward ${surname(b)}`, ramp: rampOf(b) }], SHIFT_BINS)
         + `<span>Change in the margin since ${PREV[year()]} (${surname(a0)} against ${surname(b0)}), in points</span>`
-        + `<span class="legend-note">Szczawa is shown with Kamienica and Grabówka with Supraśl: they were split off in 2025. A few other gminas changed borders between the two elections (most of all Kleszczów and Bełchatów, Redzikowo and Słupsk), so there the two years cover slightly different areas.</span>`;
+        + `<span class="legend-note">${BORDERS_NOTE}</span>`;
     }
-    if (cmap() !== "margin") return [...pair, ...rest].map(c => `<span class="key" title="Most votes">${box(c)}${surname(c)}</span>`).join("");
+    if (cmap() !== "margin") {
+      // Winner: the names, then the flips on the map, if any ("Flipped to Trzaskowski since 2020")
+      const keys = [...pair, ...rest].map(c => `<span class="key" title="Most votes">${box(c)}${surname(c)}</span>`);
+      const flips = new Set(shownPlaces().filter(flipOf).map(sel => cand(lead(row(sel)).lead)));
+      const stripe = i => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="url(#flip-pl-${i}-key)"/></svg>`;
+      finalists().forEach((c, i) => flips.has(c) && keys.push(`<span class="key">${stripe(i)}Flipped to ${surname(c)} since ${PREV[year()]}</span>`));
+      return keys.join("") + (flips.size ? `<span class="legend-note">${BORDERS_NOTE}</span>` : "");
+    }
     const side = c => ({ label: surname(c), ramp: rampOf(c) });
     if (shading() === "share") return scaleRows([...pair, ...rest].map(side), SHARE_BINS) + `<span>The winner's share of the vote, %</span>`;
     return (pair.length === 2 ? scaleLegend(pair.map(side), BINS) : pair.map(c => scaleLegend([side(c)], BINS)).join(""))

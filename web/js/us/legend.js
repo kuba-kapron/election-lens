@@ -29,7 +29,7 @@ export function raceLegend({ shown, noRace: hasNoRace, note }) {
     if (live) items.push(key([colors.dem[1], colors.gop[1]].concat(ind ? [colors.ind[1]] : []), "Leading", "Not called yet: ahead in the votes counted so far"));
     const flipped = shown.some(r => live ? pickup(r) : r.held && r.held !== r.cands[0].caucus);
     const star = note(shown, heldOf);
-    if (flipped) items.push(key(["url(#flip-dem)", "url(#flip-gop)"], `${live ? "Pickup" : "Flipped"}${star ? "*" : ""}`,
+    if (flipped) items.push(key(["url(#flip-dem-key)", "url(#flip-gop-key)"], `${live ? "Pickup" : "Flipped"}${star ? "*" : ""}`,
       live ? "Called, and the seat changes party" : "The seat changed party"));
     // tonight: a runoff called between parties; past years: races at their November round
     const pastRunoff = !live && state.firstRound && shown.some(r => r.rounds.length > 1 && pastFill(r) === colors.runoff);

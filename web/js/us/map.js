@@ -5,7 +5,7 @@ import { view } from "../country.js";
 import { counties, ct2023, nationOutline, path, shapeById, stateById, stateMesh, states } from "./data.js";
 import { SINGLE, atLarge, districtShape, shift, stateOf } from "./rules.js";
 import { colors } from "./colors.js";
-import { arrowScale, defs, gArrows, gPlaces, mapHandlers, selPath, svg } from "../map.js";
+import { arrowScale, gArrows, gPlaces, mapHandlers, selPath, sizeStripes, stripes } from "../map.js";
 import { placeScale } from "../places.js";
 
 // the county shapes of a year's map (each view picks: see views/)
@@ -13,25 +13,11 @@ export const visibleShapes = y => view().countyShapes(y);
 // from 2024 Connecticut reports by planning region, not county
 export const withNewConnecticut = y => (y === 2024 ? counties.filter(f => f.properties.st !== "09").concat(ct2023) : counties);
 
+// flip stripes in this theme's party colors (the patterns: web/js/map.js stripes)
 export function drawPatterns() {
-  for (const p of ["dem", "gop", "ind"]) {
-    const pat = defs.selectAll(`pattern#flip-${p}`).data([p]).join(enter => {
-      const e = enter.append("pattern").attr("id", `flip-${p}`).attr("patternUnits", "userSpaceOnUse")
-        .attr("width", 6).attr("height", 6).attr("patternTransform", "rotate(45)");
-      e.append("rect").attr("width", 6).attr("height", 6);
-      e.append("rect").attr("class", "stripe").attr("width", 3).attr("height", 6);
-      return e;
-    });
-    pat.select("rect").attr("fill", colors[p][0]);
-    pat.select("rect.stripe").attr("fill", colors[p + "Solid"]);
-  }
-  sizeStripes();
+  for (const p of ["dem", "gop", "ind"]) stripes(`flip-${p}`, colors[p][0], colors[p + "Solid"]);
 }
-// flip stripes keep one screen size (6px per stripe pair) at every zoom and screen width,
-// like the city names; without this they shrink with the map on phones
-export function sizeStripes(k = d3.zoomTransform(svg.node()).k) {
-  defs.selectAll("pattern").attr("patternTransform", `rotate(45) scale(${placeScale() / k})`);
-}
+export { sizeStripes };
 // the layers under the shared overlays: counties, House districts, states (used when the map is
 // colored by state), then the state lines and the country's outline
 export let gCounties, gDistricts, gStates;

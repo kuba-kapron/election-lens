@@ -5,6 +5,7 @@ import { showTip } from "./tooltip.js";
 import { drawLegend } from "./legend.js";
 import { select } from "./actions.js";
 import { state } from "./state.js";
+import { placeScale } from "./places.js";
 
 export const svg = d3.select("#map");
 export const defs = svg.append("defs");
@@ -16,6 +17,27 @@ export const gBadges = g.append("g").attr("class", "ev-badges");
 // shift arrows: drawn in map coordinates, then scaled back (arrowScale) so they grow only a little
 // when zooming
 export const gArrows = g.append("g").attr("class", "arrows");
+// Flip stripes (a place won by the other side than last time): a pattern of a light base with
+// stripes in the winner's color, url(#id) as a fill. On the map they keep one screen size (6px per
+// stripe pair) at every zoom and screen width, like the city names; without this they shrink with
+// the map. The legend's swatches use a twin, url(#id-key), that is never rescaled
+export function stripes(id, base, stripe) {
+  for (const [pid, key] of [[id, false], [`${id}-key`, true]]) {
+    const pat = defs.selectAll(`pattern#${pid}`).data([pid]).join(enter => {
+      const e = enter.append("pattern").attr("id", pid).classed("key", key).attr("patternUnits", "userSpaceOnUse")
+        .attr("width", 6).attr("height", 6).attr("patternTransform", "rotate(45)");
+      e.append("rect").attr("width", 6).attr("height", 6);
+      e.append("rect").attr("class", "stripe").attr("width", 3).attr("height", 6);
+      return e;
+    });
+    pat.select("rect").attr("fill", base);
+    pat.select("rect.stripe").attr("fill", stripe);
+  }
+  sizeStripes();
+}
+export function sizeStripes(k = d3.zoomTransform(svg.node()).k) {
+  defs.selectAll("pattern:not(.key)").attr("patternTransform", `rotate(45) scale(${placeScale() / k})`);
+}
 // the arrows' scale at zoom k (decided December 1, 2026): on screen they grow with the square root
 // of the zoom, up to three times their size (2x at 4x zoom), so they stay readable next to the
 // places they sit in without crowding the whole-country map
