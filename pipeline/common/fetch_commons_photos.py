@@ -42,8 +42,8 @@ def main():
     for r in found:
         if not r["status"].startswith("free") or (wanted and r["key"] not in wanted):
             continue
-        if "alt" in r and choice.get(r["key"]) != str(r["alt"]):
-            continue  # one of several choices: only the one the owner named
+        if choice.get(r["key"]) != (str(r["alt"]) if "alt" in r else None):
+            continue  # a named choice replaces the article's photo; other choices are not used
         credit = {"name": r["name"], "author": r["author"], "license": r["license"], "page": r["page"]}
         if r["license"].lower() == "european parliament" and r.get("source"):
             credit["source"] = r["source"]  # the EP's terms ask for the complete item's URL: link there

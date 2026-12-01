@@ -105,8 +105,9 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   common/fetch_commons_photos.py download Commons photos the owner approved, with credits
                                  (--country pl; braun=3 picks one of a person's numbered choices)
   common/build_commons_photos.py approved Commons photos, every country -> web/img/people/ (pl/ ...)
-                                 + people.json (credits); ADJUST: own square or brightness for a
-                                 photo the usual square misses
+                                 + people.json (credits); portrait rules (FACE: each photo's hair
+                                 top, chin and eyes; the head fills 75% of the circle, eyes 42% down,
+                                 centered, at least 256 original pixels; decided December 1, 2026)
   us/                            everything specific to the United States (pl/ for Poland later)
   us/states.py                   state codes, county code fixes (norm_fips)
   us/president/fetch_data.sh     raw sources -> data/raw/ (gitignored)
@@ -420,7 +421,7 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   (the shared label code, places.js); every voivodeship capital always named (both seats in
   Kuyavian-Pomeranian and Lubusz); Warsaw with a star. Candidate photos (November 14, 2026): all 13 from Commons,
   approved by the owner (Braun's is his EP portrait; Trzaskowski, Mentzen, Woch, Maciak and
-  Stanowski have their own square, Maciak brightened). Panel: "All 13 candidates" under Others
+  Stanowski, Maciak brightened; every Polish portrait is now cropped by the portrait rules). Panel: "All 13 candidates" under Others
   (shared with the US panels). Party labels (November 30, 2026): "(PO)" after the name in the panel, the hover box and
   the Races card, the full name on hover (English on /en/, Polish on /pl/). Membership as declared to PKW; a party that backed an
   independent (Nawrocki: PiS, Biejat: NL) from BACKED in build_results.py, two sources each;
@@ -444,7 +445,10 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   them and the gminas whose borders moved. Arrows (#arrows=on) as on the US map, left toward
   Trzaskowski, longer per point by voivodeship than by gmina (drawArrows in web/js/pl/map.js). History card: the round in view at the place in every
   election (rows: winner and lead; bars: the finalists' margin), each year on its own borders, a
-  note on the split gminas. Still to do: 2020's candidate photos.
+  note on the split gminas. 2020's candidate photos (December 1, 2026): all 11, approved by the
+  owner (Biedroń, Żółtek and Piotrowski are EP portraits; Piotrowski and Tanajno are Commons
+  category choices 12 and 9). find_commons_photos.py --year 2020 lists only people without an
+  approved photo; named people (--year 2020,2025 braun ...) to replace one.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

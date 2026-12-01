@@ -5,11 +5,24 @@
     "license": "CC BY 3.0",
     "page": "https://commons.wikimedia.org/wiki/File:Artur_Bartoszewicz_2025_HQ_%28cropped%29.jpg"
   },
+  "biedron": {
+    "name": "Robert Biedroń",
+    "author": "European Union 2024 - Source : EP",
+    "license": "European Parliament",
+    "page": "https://commons.wikimedia.org/wiki/File:1718636928282_20190605_BIEDRON_Robert_PL_64.jpg",
+    "source": "https://multimedia.europarl.europa.eu/"
+  },
   "biejat": {
     "name": "Magdalena Biejat",
     "author": "Klub Lewicy",
     "license": "Public domain",
     "page": "https://commons.wikimedia.org/wiki/File:Magdalena_Biejat-5_%28cropped%29.jpg"
+  },
+  "bosak": {
+    "name": "Krzysztof Bosak",
+    "author": "Elekes Andor",
+    "license": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Krzysztof_Bosak.jpg"
   },
   "braun": {
     "name": "Grzegorz Braun",
@@ -17,6 +30,12 @@
     "license": "European Parliament",
     "page": "https://commons.wikimedia.org/wiki/File:Grzegorz_Braun_MEP_%282024%29.jpg",
     "source": "https://multimedia.europarl.europa.eu/en/photo/polish-meps-official-portraits-10th-parliamentary-term_20240624_BRAUN_Grzegorz_PL_004"
+  },
+  "duda": {
+    "name": "Andrzej Duda",
+    "author": "Jakub Szymczuk & Adobe Photoshop",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:President_of_Poland_Andrzej_Duda_%28cropped%29.jpg"
   },
   "holownia": {
     "name": "Szymon Hołownia",
@@ -29,6 +48,12 @@
     "author": "Adrian Grycuk",
     "license": "CC BY-SA 3.0 pl",
     "page": "https://commons.wikimedia.org/wiki/File:Marek_Jakubiak_Sejm_2016.JPG"
+  },
+  "kosiniak-kamysz": {
+    "name": "Władysław Kosiniak-Kamysz",
+    "author": "Krzysztof Niedziela (Verconer)",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:W%C5%82adys%C5%82aw_Kosiniak-Kamysz%2C_Pose%C5%82_na_Sejm_RP%2C_Prezes_Polskiego_Stronnictwa_Ludowego.jpg"
   },
   "maciak": {
     "name": "Maciej Maciak",
@@ -48,6 +73,13 @@
     "license": "CC BY-SA 4.0",
     "page": "https://commons.wikimedia.org/wiki/File:Karol_Nawrocki_i_Roberta_Metsola_%282026%29_%28cropped_%26_flipped%29.jpg"
   },
+  "piotrowski": {
+    "name": "Mirosław Piotrowski",
+    "author": "© European Union - Source : EP",
+    "license": "European Parliament",
+    "page": "https://commons.wikimedia.org/wiki/File:Official_portrait_of_Miros%C5%82aw_Piotrowski.jpg",
+    "source": "https://multimedia.europarl.europa.eu/en/photo/miroslaw-piotrowski-8th-parliamentary-term_20181107_PIOTROWSKI__Miroslaw_PL-414"
+  },
   "senyszyn": {
     "name": "Joanna Senyszyn",
     "author": "Foto-AG Gymnasium Melle",
@@ -60,11 +92,23 @@
     "license": "Public domain",
     "page": "https://commons.wikimedia.org/wiki/File:Krzysztof_Stanowski_i_Magdalena_Biejat_-_23.03.25_%2854405349059%29_01_%28Stanowski_cropped%29.jpg"
   },
+  "tanajno": {
+    "name": "Paweł Tanajno",
+    "author": "Radosław Botev",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Pawe%C5%82_Tanajno_-_Protest_against_anti-pandemic_measures_in_Warsaw_12.09.2020.jpg"
+  },
   "trzaskowski": {
     "name": "Rafał Trzaskowski",
     "author": "Adrian Tync",
     "license": "CC BY-SA 4.0",
     "page": "https://commons.wikimedia.org/wiki/File:Rafal_Trzaskowski_2020_Bytom.jpg"
+  },
+  "witkowski": {
+    "name": "Waldemar Witkowski",
+    "author": "Klub Lewicy",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Waldemar_Witkowski_Portrety_17.09_%281%29_%28cropped%29.jpg"
   },
   "woch": {
     "name": "Marek Woch",
@@ -77,5 +121,12 @@
     "author": "Adrian Grycuk",
     "license": "CC BY-SA 3.0 pl",
     "page": "https://commons.wikimedia.org/wiki/File:Adrian_Zandberg_Sejm_2020.jpg"
+  },
+  "zoltek": {
+    "name": "Stanisław Żółtek",
+    "author": "© European Union 2018 - Source : EP",
+    "license": "European Parliament",
+    "page": "https://commons.wikimedia.org/wiki/File:Stanis%C5%82aw_%C5%BB%C3%B3%C5%82tek_2018_%28cropped%29.jpg",
+    "source": "https://multimedia.europarl.europa.eu/en/photo/plenary-session-debate-on-the-future-of-europe-with-the-polish-prime-minister_20180704_EP-074037A_MDO_131"
   }
 }
