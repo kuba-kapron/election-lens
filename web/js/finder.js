@@ -3,7 +3,8 @@ import { country } from "./country.js";
 import { select } from "./actions.js";
 
 // place finder: type to narrow the list (combobox). Built once the country is known: its
-// finder = { label, listLabel, none(q), items() -> [{ id, name, abbr }], pick(id), current() }
+// finder = { label, listLabel, none(q), items() -> [{ id, name, abbr }], pick(id), current(), stacked }
+// stacked: the second part (abbr) on a line of its own under the name, for long ones (Poland: the powiat)
 export const tools = document.querySelector(".map-tools");
 export const combo = document.createElement("div");
 combo.className = "combo";
@@ -18,6 +19,7 @@ export function initFinder() {
   tools.append(combo);
   finder = combo.querySelector("input");
   listbox = combo.querySelector("ul");
+  listbox.classList.toggle("stacked", !!f.stacked);
   stateList = f.items().sort((a, b) => a.name.localeCompare(b.name));
   bindFinder();
 }
@@ -36,7 +38,7 @@ export function filterStates(q) {
 }
 export function renderOptions() {
   listbox.innerHTML = matches.length
-    ? matches.map((s, i) => `<li role="option" id="opt-${s.id}" data-id="${s.id}" aria-selected="${i === active}">${s.name} <span class="abbr">${s.abbr}</span></li>`).join("")
+    ? matches.map((s, i) => `<li role="option" id="opt-${s.id}" data-id="${s.id}" aria-selected="${i === active}">${country.finder.stacked ? `<span class="name">${s.name}</span>` : s.name} <span class="abbr">${s.abbr}</span></li>`).join("")
     : `<li class="none" role="presentation">${country.finder.none(finder.value.replace(/[<&]/g, ""))}</li>`;
   finder.setAttribute("aria-activedescendant", active >= 0 && matches[active] ? `opt-${matches[active].id}` : "");
   listbox.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });

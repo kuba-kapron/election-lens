@@ -143,6 +143,7 @@ export default {
   afterCards: () => drawPhotoCredits(photos),
   finder: {
     label: "Find a place",
+    stacked: true,  // "Powiat chrzanowski" under "Gmina Babice": too long to share a line
     listLabel: "Places",
     none: q => `No place matches “${q}”`,
     items: () => LEVELS.flatMap(l => shapes[l].map(f => {

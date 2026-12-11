@@ -215,6 +215,10 @@ Python is managed with uv (pinned 3.14).
   George W. Bush keeps the W.); everywhere else uses last names.
 - Default toggle option sits on the left (States | Counties, Electoral College | Popular vote).
 - Segmented controls share one style; the theme toggle is one button with a sliding thumb.
+- Frosted glass (decided December 11, 2026) only on what floats over the map and is not data: the
+  hover box, Reset view, Poland's Combine panel, "Show fewer" while it floats over a list, the Find a place and country drop-down lists (--glass in style.css; solid without blur support or
+  with reduced transparency). Never on the legend, the map tools or the cards: the map's colors are
+  the content.
 - Plain, short UI labels; longer explanations go in `title` hover text or the legend. No
   summary sentences under totals or results: facts go in grey lines ("Called by AP ·
   259,504 votes counted (92%)"); caveats as small notes or an asterisk under the legend.
