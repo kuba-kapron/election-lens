@@ -922,7 +922,9 @@ h1 {
   .years-step { padding: 0 6px; }
   /* phone: the race links get their own row under the wordmark */
   .masthead-row { flex-wrap: wrap; }
-  .site-nav { order: 3; width: 100%; margin: 14px 0 0; gap: 0; justify-content: space-between; }
+  .site-nav { order: 3; width: 100%; margin: 14px 0 0; gap: 0; }
+  /* the races share the row evenly, like the year ribbon (two races in Poland, four in the US) */
+  .site-nav button { flex: 1 1 0; min-width: 0; text-align: left; }
   /* own line under the year; inline-flex so the year's underline does not carry over to it */
   .years .live-stack { display: flex; flex-direction: row; gap: 8px; width: 100%; margin: 9px 0 0; padding: 0; }
   .mode button { padding: 6px 8px; font-size: 13px; }
