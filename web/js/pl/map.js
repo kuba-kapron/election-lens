@@ -4,16 +4,31 @@
 // a powiat its gminas; the places around it stay at the level they had.
 import { state } from "../state.js";
 import { gArrows, mapHandlers, selPath } from "../map.js";
-import { LEVELS, TYPE_OF_LEVEL, depth, gminaCount, mapYear, outline, path, shapeById, shapes, typeOfId, voivLines } from "./data.js";
+import { LEVELS, TYPE_OF_LEVEL, depth, gminaCount, mapYear, outline, path, sen, shapeById, shapes, typeOfId, voivLines } from "./data.js";
 import { colorOf } from "./colors.js";
 import { cmap, finalists, shiftOf } from "./president.js";
 
 export const groups = {};
-let lines, edge;
+let lines, edge, senLines;
+export const senGroups = {};
 export function plLayers(g, before) {
   for (const l of LEVELS) groups[l] = g.insert("g", before).attr("class", `pl-${l}`);
+  // the Senate (senate.js): the gminas and city pieces, then the 100 districts over them
+  for (const l of ["units", "districts"]) senGroups[l] = g.insert("g", before).attr("class", `pl-sen-${l}`).style("display", "none");
   lines = g.insert("path", before).attr("class", "states");
+  senLines = g.insert("path", before).attr("class", "states sen-lines").style("display", "none");
   edge = g.insert("path", before).attr("class", "states").style("stroke", "none");
+}
+// the Senate's layers, drawn again only for another year's districts
+const senDrawn = {};
+export function senLayer(l) {
+  const sel = senGroups[l].selectAll("path.county");
+  if (senDrawn[l] === sen) return sel;
+  senDrawn[l] = sen;
+  senLines.attr("d", path(sen.lines));
+  return sel.data(sen[l], f => f.properties.id)
+    .join(enter => enter.append("path").attr("class", "county").call(mapHandlers))
+    .attr("d", path);
 }
 // a level's shapes, drawn again only when the year in view has other borders (data.js useMap)
 const drawn = {};
@@ -64,6 +79,12 @@ export function listPlaces(sel) {
 export const shownPlaces = () => LEVELS.flatMap(l => shapes[l].filter(f => shown(f.properties.id)).map(f => ({ type: TYPE_OF_LEVEL[l], id: f.properties.id })));
 
 export function drawSelection() {
+  const senateOn = state.office === "senate";
+  for (const l of LEVELS) groups[l].style("display", senateOn ? "none" : null);
+  for (const l in senGroups) senGroups[l].style("display", senateOn ? null : "none");
+  senLines.style("display", senateOn ? null : "none");
+  lines.style("display", senateOn ? "none" : null);
+  if (senateOn) return drawSenateSelection();
   const s = state.sel, f = s.type === "nation" ? null : shapeById.get(s.id);
   selPath.attr("d", f ? path(f) : null);
   for (const l of LEVELS) {
@@ -78,7 +99,7 @@ export function drawSelection() {
 // right and up = toward the PiS-backed candidate, longer = bigger shift, the same screen size at
 // every zoom. Voivodeships get longer arrows than powiats, powiats than the 2,500 gminas
 export function drawArrows() {
-  const on = cmap() === "shift" && state.arrows;
+  const on = state.office !== "senate" && cmap() === "shift" && state.arrows;
   gArrows.style("display", on ? null : "none");
   d3.select("#map").classed("arrows-on", on);
   if (!on) { gArrows.selectAll("*").remove(); return; }
@@ -108,3 +129,32 @@ export function zoomTarget(sel) {
   if (sel.type === "nation") return [null];
   return [shapeById.get(sel.id), { voivodeship: 0.85, powiat: 0.6, gmina: 0.35 }[sel.type]];
 }
+
+// The Senate: the 100 districts, or the gminas (Map by: Gminas); a selected district opens into
+// its gminas while the other districts stay whole, as a selected voivodeship opens into powiats
+export const senDistrictOf = sel => (sel.type === "district" ? sel.id : sel.type === "unit" ? sen.unitDistrict[sel.id] : null);
+export const senShape = sel => (sel.type === "district" ? sen.byId.get(`d${sel.id}`) : sel.type === "unit" ? sen.byId.get(sel.id) : null);
+const senOpen = d => state.level === "gminas" || d === senDistrictOf(state.sel);
+function drawSenateSelection() {
+  const s = state.sel, f = senShape(s), open = senDistrictOf(s);
+  selPath.attr("d", f ? path(f) : null);
+  senLayer("units")
+    .style("display", u => (senOpen(sen.unitDistrict[u.properties.id]) ? null : "none"))
+    .classed("dim", u => open != null && sen.unitDistrict[u.properties.id] !== open)
+    .classed("pickable", u => open != null && sen.unitDistrict[u.properties.id] === open);
+  senLayer("districts")
+    .style("display", d => (senOpen(d.properties.id) ? "none" : null))
+    .classed("dim", d => open != null && d.properties.id !== open)
+    .classed("pickable", () => false);
+}
+// what a click picks: a district, then (inside the selected district) its gmina
+export function senTarget(f) {
+  const id = f.properties.id;
+  if (!sen.unitDistrict[id]) return { type: "district", id };
+  const d = sen.unitDistrict[id];
+  return d === senDistrictOf(state.sel) ? { type: "unit", id } : { type: "district", id: d };
+}
+// the places on the Senate map right now
+export const senShown = () => (state.level === "gminas" ? sen.units.map(f => ({ type: "unit", id: f.properties.id }))
+  : [...sen.districts.filter(f => !senOpen(f.properties.id)).map(f => ({ type: "district", id: f.properties.id })),
+    ...sen.units.filter(f => senOpen(sen.unitDistrict[f.properties.id])).map(f => ({ type: "unit", id: f.properties.id }))]);

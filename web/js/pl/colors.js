@@ -37,3 +37,11 @@ const key = c => { const k = fold(c.name.split(" ").pop()).replace("ł", "l"); r
 export const colorOf = c => colors.cand[key(c)] ?? colors.other;
 export const rampOf = c => colors.ramp[key(c)] ?? colors.ramp.other;
 export const hasColor = c => key(c) in colors.cand;
+// Sejm and Senate committees (December 11, 2026): the colors of the parties behind them, as their
+// presidential candidates (KO orange, PiS blue, Trzecia Droga Hołownia's yellow, Lewica red,
+// Konfederacja navy); Bezpartyjni Samorządowcy the first extra color, the Senate Pact's
+// independents the second; everyone else grey
+const COMMITTEE = { ko: "trzaskowski", pis: "nawrocki", td: "holownia", lewica: "biejat", konf: "mentzen" };
+const EXTRA = { bs: 0, pakt: 1 };
+export const committeeColor = code => (COMMITTEE[code] ? colors.cand[COMMITTEE[code]] : code in EXTRA ? colors.extra[EXTRA[code]] : colors.other);
+export const committeeRamp = code => (COMMITTEE[code] ? colors.ramp[COMMITTEE[code]] : code in EXTRA ? rampFrom(colors.extra[EXTRA[code]]) : colors.ramp.other);

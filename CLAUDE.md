@@ -145,6 +145,11 @@ pipeline/                        run from the repository root: `uv run -m pipeli
                                  by residents in PKW's register (only to rank names)
   pl/president/fetch_data.sh <year>  PKW's files (stations, both rounds; 2025 or 2020)
                                  -> data/raw/pl/president/<year>/
+  pl/sejmsenat/fetch_data.sh <year>  PKW's Sejm and Senate files -> data/raw/pl/sejmsenat/<year>/
+  pl/sejmsenat/build_districts.py -> web/data/pl/districts-<year>.json: Sejm and Senate districts,
+                                 the split cities' pieces (city files in data/raw/pl/cities/)
+  pl/sejmsenat/build_senate.py   -> web/data/pl/senate.json (stdlib only)
+  pl/photos/fetch_party_logos.sh approved party logos (Commons) -> web/img/parties/pl/
   pl/president/build_results.py  -> web/data/pl/president.json: 2020 and 2025, both rounds by gmina,
                                  powiat, voivodeship, country; checked against PKW's gmina table and
                                  totals (ELECTIONS: where each year's files keep what)
@@ -175,8 +180,8 @@ web/js/us/views/             one view per kind of race (president; statewide: Se
                              (views/index.js lists them). The page asks view(); a new office adds
                              a view, a new country its own folder
 web/js/pl/                   Poland (November 13, 2026): country.js, data (map and results; the
-                             map box takes Poland's proportions), president (the view), groups
-                             (round 1's candidate groups), map
+                             map box takes Poland's proportions), president (the view), senate
+                             (the Senate view), groups (round 1's candidate groups), map
                              (voivodeship, powiat, gmina layers; a selected place opens one level
                              deeper), names (English names), colors (candidates, from --pl-* in
                              style.css), components (headline, candidate rows), hash (links)
@@ -467,6 +472,36 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   owner (Biedroń, Żółtek and Piotrowski are EP portraits; Piotrowski and Tanajno are Commons
   category choices 12 and 9). find_commons_photos.py --year 2020 lists only people without an
   approved photo; named people (--year 2020,2025 braun ...) to replace one.
+- Senate 2023 (December 11, 2026; #race=senate; President | Senate in the top bar, the US race
+  buttons reused): 100 districts, one seat each. Map by Districts | Gminas, Winner | Margin; a
+  selected district opens into its gminas. Panel: the seats for the country as two camps (sidesBar in
+  web/js/components.js, laid out like the US totals bar: each camp's logo or initials, big count
+  and name on top; Senate Pact 66 against PiS 34, each camp's parties inside the bar, a mark at 51;
+  the pact's parties in one line under it, by logo), a pact note under each district,
+  a district's candidates (no photos yet). Colors by committee (committeeColor in
+  web/js/pl/colors.js: KO, PiS, TD, Lewica, Konfederacja as their presidential candidates; BS an
+  extra color; others grey). Committee abbreviations and English names from English Wikipedia
+  (COMMITTEES in pipeline/pl/sejmsenat/build_senate.py). Results: PKW's station counts summed, checked
+  against PKW's candidate totals and gmina table; district 44 (central Warsaw) has abroad and ships,
+  two stations there without figures (official totals used). Districts (build_districts.py) from
+  2023's gminas (geo-2023.json, PRG 2023); three cities split between two districts: Wrocław (the
+  city's osiedla, geoportal.wroclaw.pl, no restrictions), Kraków (MSIP Kraków open-data dzielnice),
+  Łódź (PRG's former districts; polling areas 72 and 119 cross them and are drawn from
+  their streets' PRG address points (each spot goes to its nearest address), noted on the map). OpenStreetMap was ruled out: its
+  APIs and Geofabrik's files are closed to scripts by robots.txt. Pakt Senacki (PACT in
+  build_senate.py, two sources: Polish Wikipedia's district table, English Wikipedia): the KO, TD and
+  Lewica candidates and 5 "Pakt Senacki" voters' committees (violet), none in 18, 36, 39, 47;
+  Zając (18, won) and Jackowski (39) backed informally; checked against the table's counts and the
+  66 seats. Races rows have no party column (the lead names the committee). Party logos (December 11,
+  2026, approved by the owner): KO, TD, Lewica, BS from Commons (public-domain text logos,
+  pipeline/pl/photos/fetch_party_logos.sh -> web/img/parties/pl/, README there), each in the same square
+  white tile (KO's heart cut from its logo; Lewica's square logo, Lewica2019.jpg CC0, redrawn as SVG
+  by pipeline/pl/photos/lewica_icon.py; TD's full logo, its "#" alone being unofficial); under the
+  bar one party per line: color, logo, name, seats, PiS on the right; PiS's
+  (English Wikipedia, tagged public domain but flagged for review) used at the owner's decision;
+  the Senate Pact's (non-free, English Wikipedia's PNG, fair use) at the owner's decision, traced
+  to SVG with potrace (pipeline/pl/photos/trace_pact_logo.py; potrace via Homebrew); Konfederacja
+  (non-free) left out. Logo tiles: a grey outline in light mode, white in dark (--logo-tile). Not yet: 2019, the Sejm.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and
@@ -476,7 +511,7 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   2,000 m² or under 60 m wide). Natural Earth's coastline was tried and rejected: too coarse for the
   Hel Peninsula and the Vistula Spit. Inland lakes stay part of their gminas.
 - Obwód (polling station) map: no official borders exist; Kraków publishes its own. Maybe later,
-  drawn from PKW's border descriptions and PRG address points (a separate project). No dots map.
+  drawn from PKW's border descriptions and PRG address points (a separate project). Dots map (dots per votes, maybe at the polling stations): maybe later, not a priority (December 11, 2026).
 
 Later: certified 2026 results, Senate/House before 2020, Alaska by house district, Poland
 (the page view; live for the 2027 parliamentary election), more countries.

@@ -20,8 +20,12 @@ export function initFinder() {
   finder = combo.querySelector("input");
   listbox = combo.querySelector("ul");
   listbox.classList.toggle("stacked", !!f.stacked);
-  stateList = f.items().sort((a, b) => a.name.localeCompare(b.name));
+  refreshFinder();
   bindFinder();
+}
+// the places to find, again (a country whose offices have different places: Poland's Senate)
+export function refreshFinder() {
+  stateList = country.finder.items().sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function filterStates(q) {

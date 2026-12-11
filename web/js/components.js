@@ -201,3 +201,30 @@ export function drawPhotoCredits(photos) {
 }
 // a portrait's hover text and footer key
 export const photoAttrs = (key, c) => ` data-photo="${key}" title="${attr(`Photo: ${c.author}${c.source ? "" : `, ${/^public domain$/i.test(c.license) ? "public domain" : c.license}`}`)}"`;
+
+// Seats in two camps (decided December 11, 2026; Poland's Senate: the Senate Pact against PiS),
+// laid out like the US totals bar: each camp's logo (or initials), big count and name at the top,
+// its parties' seats inside the bar (left camp from the left, right camp from the right), a mark at
+// the majority, then each camp's parties under it, one per line: its bar color, its logo in a
+// square tile (where it has one), its name and its seats. Seats
+// in neither camp sit in the middle.
+// side: { label, title, logo, initials, color, parts: [{ label, title, seats, color, logo,
+// logoFull (a logo that is a colored square itself: no white tile around it) }] }
+export function sidesBar(left, right, middle, total, need, needText) {
+  const sum = side => side.parts.reduce((a, p) => a + p.seats, 0);
+  const seg = p => (p.seats ? `<span style="width:${(p.seats / total) * 100}%;background:${p.color}" title="${attr(`${p.title || p.label}: ${p.seats}`)}"></span>` : "");
+  const avatar = side => (side.logo ? `<span class="sides-avatar logo"><img src="${side.logo}" alt=""></span>`
+    : `<span class="sides-avatar" style="background:${side.color}" aria-hidden="true">${side.initials}</span>`);
+  // the camp with the majority has its name in bold, as the US totals bar
+  const who = (side, cls) => `<span class="sides-who ${cls}"${side.title ? ` title="${attr(side.title)}"` : ""}>${cls === "l" ? avatar(side) : ""}<span class="sides-text"><span class="sides-num">${sum(side)}</span><span class="sides-name${sum(side) >= need ? " has-control" : ""}"${sum(side) >= need ? ' title="Majority"' : ""}>${side.label}</span></span>${cls === "r" ? avatar(side) : ""}</span>`;
+  // a camp's parties: color, logo, name, seats
+  const list = side => side.parts.filter(p => p.seats).map(p =>
+    `<li title="${attr(`${p.title || p.label}: ${p.seats}`)}"><i class="sw" style="background:${p.color}"></i><span class="sides-logo${p.logo ? "" : " none"}${p.logoFull ? " full" : ""}">${p.logo ? `<img src="${p.logo}" alt="">` : ""}</span><span class="sides-label">${p.label}</span><b>${p.seats}</b></li>`).join("");
+  const mid = middle.filter(p => p.seats);
+  return `<div class="sides">
+    <div class="sides-head">${who(left, "l")}${who(right, "r")}</div>
+    <div class="bar ev-bar stacked sides-bar" style="--need:${need / total}">${left.parts.map(seg).join("")}<i class="gap"></i>${mid.map(seg).join("")}${[...right.parts].reverse().map(seg).join("")}<i class="need" title="${attr(needText)}"></i></div>
+    <p class="tug-need">${needText}</p>
+    <div class="sides-foot"><ul class="l">${list(left)}</ul><ul class="r">${list(right)}</ul></div>
+    ${mid.length ? `<p class="note">${mid.map(p => `${p.title || p.label}: ${p.seats}`).join(" · ")}</p>` : ""}</div>`;
+}

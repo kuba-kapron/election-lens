@@ -73,7 +73,7 @@ export function drawPanel() {
 // first part above the map and the rest below it
 export function splitPanel() {
   const kids = [...panel.children];
-  let end = kids.findIndex(e => e.matches(".tug, .cand, .empty"));
+  let end = kids.findIndex(e => e.matches(".tug, .sides, .cand, .empty"));
   if (end < 0) end = kids.length - 1;
   while (kids[end + 1]?.matches("p.note")) end++;
   const top = document.createElement("div"), rest = document.createElement("div");

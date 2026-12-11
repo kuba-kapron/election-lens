@@ -12,6 +12,9 @@
   --glass: rgba(255, 255, 255, 0.74);
   --glass-rule: rgba(21, 32, 43, 0.12);
   --glass-edge: rgba(255, 255, 255, 0.7);
+  /* party logos are drawn for light backgrounds: a grey outline in light mode, a white tile in dark */
+  --logo-tile: transparent;
+  --logo-tile-rule: var(--rule);
   --ink: #15202b;
   --muted: #5b6672;
   --rule: #cdd3da;
@@ -54,6 +57,8 @@
     --glass: rgba(25, 33, 42, 0.74);
     --glass-rule: rgba(255, 255, 255, 0.1);
     --glass-edge: rgba(255, 255, 255, 0.07);
+    --logo-tile: #fff;
+    --logo-tile-rule: transparent;
     --ink: #e8ecf0;
     --muted: #9aa5b1;
     --rule: #2c3743;
@@ -91,6 +96,8 @@
   --glass: rgba(25, 33, 42, 0.74);
   --glass-rule: rgba(255, 255, 255, 0.1);
   --glass-edge: rgba(255, 255, 255, 0.07);
+  --logo-tile: #fff;
+  --logo-tile-rule: transparent;
   --ink: #e8ecf0;
   --muted: #9aa5b1;
   --rule: #2c3743;
@@ -818,6 +825,37 @@ h1 {
 .tug-bar .gap { flex: 1; }
 .tug-bar .need { top: -4px; bottom: -4px; }
 .tug-need { font-size: 12px; color: var(--muted); text-align: center; margin: 4px 0 0; }
+/* seats in two camps (sidesBar in js/components.js), laid out like the US totals bar */
+.sides { margin: 12px 0 4px; }
+.sides-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 12px; }
+.sides-who { display: flex; align-items: center; gap: 10px; }
+.sides-who.r { text-align: right; }
+.sides-text { display: flex; flex-direction: column; }
+.sides-num { font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.sides-name { font-size: 14px; font-weight: 400; margin-top: 2px; }
+.sides-name.has-control { font-weight: 700; }
+/* a camp's logo on a white tile (logos are drawn for light backgrounds), else its initials */
+.sides-avatar { width: 40px; height: 40px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; color: #fff; font-size: 13px; font-weight: 700; }
+.sides-avatar.logo { background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); padding: 3px; box-sizing: border-box; }
+.sides-avatar.logo img { width: 100%; height: 100%; object-fit: contain; }
+.sides-bar { height: 14px; }
+.sides-bar .gap { flex: 1; }
+.sides-bar .need { top: -4px; bottom: -4px; }
+/* each camp's parties, one per line in aligned columns: color, logo, name, seats; the right camp
+   on the right */
+.sides-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.sides-foot ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto auto auto; align-items: center; column-gap: 6px; row-gap: 4px; }
+.sides-foot li { display: contents; white-space: nowrap; }
+.sides-foot li b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; margin-left: 4px; }
+.sides-logo.none { visibility: hidden; }
+/* a logo that is a colored square itself (Lewica's): rounded inside the tile like the tile */
+.sides-logo.full img { border-radius: 3px; }
+.sides-foot .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+/* every logo in the same square (grey outline in light mode, white tile in dark), as the camps' (web/img/parties/pl/: wide logos have a square icon) */
+.sides-logo { display: inline-flex; background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); border-radius: 5px; width: 26px; height: 26px; padding: 2px; box-sizing: border-box; }
+.sides-logo img { width: 100%; height: 100%; object-fit: contain; }
+.sides-foot .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
 .tug-foot { margin-top: 6px; }
 .tug-lines { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .tug-lines { min-width: 0; }

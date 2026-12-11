@@ -3,6 +3,7 @@
 #
 #   ./pipeline/pl/build_geo.sh 2025      # needs ./pipeline/pl/fetch_prg.sh 2025 first
 #   ./pipeline/pl/build_geo.sh 2020      # needs 2020's gmina layer and 2025's package (below)
+#   ./pipeline/pl/build_geo.sh 2023      # the same for 2023 (the Sejm and Senate election)
 #
 # Layers in the output TopoJSON (ids are PKW's TERYT codes, so results join without a table):
 #   gminas        the 2,478 gminas outside Warsaw (6 digits: voivodeship, powiat, gmina) and
@@ -22,6 +23,9 @@
 # EPSG:2180) and simplified; powiats and voivodeships come from the simplified gminas, so their
 # borders line up exactly. Needs mapshaper.
 #
+# 2023 (December 11, 2026): the same with 2023's gmina layer (63 MB read out of the 394 MB zip:
+# pipeline/common/zip_members.py ... PRG_jednostki_administracyjne_2023.zip data/raw/pl/prg/2023
+# A03_Granice_gmin.); legal borders as of January 1, 2023, the Sejm and Senate election's.
 # 2020: only the gmina layer of PRG's 2020 package is used, read out of the 393 MB zip on the
 # server (63 MB: pipeline/common/zip_members.py ... PRG_jednostki_administracyjne_2020.zip
 # data/raw/pl/prg/2020 Gminy.). It has no registry units, so Warsaw's districts come from 2025's
@@ -34,6 +38,7 @@ SRC=data/raw/pl/prg/$YEAR/PRG_jednostki_administracyjne_$YEAR
 GMINAS=$SRC/A03_Granice_gmin.shp
 DISTRICTS=data/raw/pl/prg/2025/PRG_jednostki_administracyjne_2025/A05_Granice_jednostek_ewidnecyjnych.shp
 [ "$YEAR" = 2020 ] && GMINAS=data/raw/pl/prg/2020/Gminy.shp
+[ "$YEAR" = 2023 ] && GMINAS=data/raw/pl/prg/2023/A03_Granice_gmin.shp
 SEA=data/raw/pl/prg/special/W03_Morskie_wody_wewnetrzne.shp
 OUT=web/data/pl/geo-$YEAR.json
 TMP=$(mktemp -d)

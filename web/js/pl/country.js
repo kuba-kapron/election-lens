@@ -1,5 +1,6 @@
 // Poland for the shared page (see web/js/country.js for what each part does): the 2020 and 2025
-// presidential elections, both rounds, by voivodeship, powiat and gmina (Warsaw by district).
+// presidential elections, both rounds, by voivodeship, powiat and gmina (Warsaw by district); the
+// 2023 Senate election by district and gmina (senate.js, December 11, 2026).
 // Loading this module loads Poland's data (pl/data.js).
 import { site } from "../site.js";
 import { state } from "../state.js";
@@ -14,7 +15,30 @@ import { H, LEVELS, TYPE_OF_LEVEL, W, path, photos, projection, shapeById, shape
 import { CITY_EN, placeName } from "./names.js";
 import { readHash, writeHash } from "./hash.js";
 import { drawPicker, pickerChange, pickerClick, pickerOpen, setPicker } from "./groups.js";
-import { drawArrows, drawSelection, listPlaces, parentOf, plLayers, zoomTarget } from "./map.js";
+import { drawArrows, drawSelection, listPlaces, parentOf, plLayers, senDistrictOf, senShape, zoomTarget } from "./map.js";
+import { SENATE_YEARS, districtPlaces, senPlaceName, senateView, unitName } from "./senate.js";
+import { refreshFinder } from "../finder.js";
+import { sen, useSenate } from "./data.js";
+
+const senateOn = () => state.office === "senate";
+// the Senate's places: a district, its gmina (or a split city's part); and the place above one
+const senParent = sel => (sel.type === "unit" ? { type: "district", id: senDistrictOf(sel) } : { type: "nation" });
+// President | Senate: another office opens at the whole country, in its nearest year (decided
+// November 10, 2026 for the US: the nearest earlier year, else the latest)
+async function setOffice(o) {
+  if (o === state.office) return;
+  const ys = o === "senate" ? SENATE_YEARS : [2020, 2025];
+  state.office = o;
+  state.year = [...ys].reverse().find(y => y <= state.year) ?? ys[ys.length - 1];
+  state.sel = { type: "nation" };
+  state.level = o === "senate" ? "districts" : "gminas";
+  state.cmap = state.cmap === "margin" ? "margin" : "winner";
+  if (o === "senate") await useSenate(state.year);
+  else await useMap(state.year);
+  refreshFinder();
+  render({ toggles: true, headline: true, years: true, map: true });
+  select({ type: "nation" }, true);
+}
 
 // the map tools Poland adds (the US ones are hidden): Round 1 | Round 2, Winner | Margin | Shift,
 // Combine (groups.js), and the level as a menu (changed less often; decided December 3, 2026).
@@ -40,19 +64,26 @@ const TOOLS = `
       <option value="gminas">Gminas</option>
     </select>
   </label>`;
-const SOURCES = `<p data-pl>Results: National Electoral Commission (PKW), <a href="https://prezydent20200628.pkw.gov.pl/prezydent20200628/pl/dane_w_arkuszach">2020</a> and <a href="https://prezydent2025.pkw.gov.pl/prezydent2025/pl/dane_w_arkuszach">2025</a>, every polling station's count, summed here; national totals are PKW's official ones. Votes cast abroad and on ships count in the national result only.</p>
+const SOURCES = `<p data-pl data-pl-sen hidden>Senate results: National Electoral Commission (PKW), <a href="https://sejmsenat2023.pkw.gov.pl/sejmsenat2023/pl/dane_w_arkuszach">2023</a>, every polling station's count, summed here. Districts drawn from gmina borders; where a district takes part of a city: Wrocław's osiedla (<a href="https://geoportal.wroclaw.pl/en/resources">Źródło: System Informacji Przestrzennej Wrocławia</a>), Kraków's dzielnice (<a href="https://msip.krakow.pl/dataset/1483">Źródło: MSIP Kraków</a>) and, in Łódź, the address points of the national register (PRG, GUGiK). Party logos from Wikimedia Commons, public domain: <a href="https://commons.wikimedia.org/wiki/File:Logo_Koalicja_Obywatelska_2023.svg">KO</a>, <a href="https://commons.wikimedia.org/wiki/File:Trzecia_Droga_logo2.svg">Trzecia Droga</a>, <a href="https://commons.wikimedia.org/wiki/File:Lewica_01.svg">Lewica</a>, <a href="https://commons.wikimedia.org/wiki/File:Nonpartisan_Local_Government_Activists_Logo.png">Bezpartyjni Samorządowcy</a>; <a href="https://en.wikipedia.org/wiki/File:Logo_of_the_Law_and_Justice.svg">PiS</a> from English Wikipedia, marked public domain; the <a href="https://en.wikipedia.org/wiki/File:Logo_of_the_Senate_Pact_2023.png">Senate Pact's</a> (copyrighted, used to identify the coalition) redrawn from English Wikipedia's.</p>
+  <p data-pl data-pl-pres>Results: National Electoral Commission (PKW), <a href="https://prezydent20200628.pkw.gov.pl/prezydent20200628/pl/dane_w_arkuszach">2020</a> and <a href="https://prezydent2025.pkw.gov.pl/prezydent2025/pl/dane_w_arkuszach">2025</a>, every polling station's count, summed here; national totals are PKW's official ones. Votes cast abroad and on ships count in the national result only.</p>
   <p data-pl>Borders: <a href="https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic-prg/">Państwowy Rejestr Granic</a> (GUGiK), each election on that year's borders.</p>`;
 
 export default {
   name: "Poland",
   flag: "/img/flags/pl.svg",
   W, H, path,
-  view: () => presidentView,
-  years: () => [2020, 2025],
+  view: () => (senateOn() ? senateView : presidentView),
+  years: () => (senateOn() ? SENATE_YEARS : [2020, 2025]),
   // another year: its map first (borders moved between elections); a place it does not have
   // (Szczawa in 2020) gives way to the place above it
   async setYear(y) {
     state.year = y;
+    if (senateOn()) {
+      await useSenate(y);
+      while (state.sel.type !== "nation" && !senShape(state.sel)) state.sel = senParent(state.sel);
+      refreshFinder();
+      return render({ toggles: true, headline: true, years: true, map: true, panel: true, hash: true });
+    }
     await useMap(y);
     while (state.sel.type !== "nation" && !shapeById.has(state.sel.id)) state.sel = parentOf(state.sel);
     render({ toggles: true, headline: true, years: true, map: true, panel: true, hash: true });
@@ -60,8 +91,10 @@ export default {
   async start() {
     await readHash();
     initPlaces();
-    // the map tools, the race buttons (President only) and the footer's sources
+    if (senateOn()) await useSenate(state.year);
+    // the map tools, the race buttons (President | Senate) and the footer's sources
     document.querySelector(".map-tools").insertAdjacentHTML("afterbegin", TOOLS);
+    document.querySelectorAll("[data-office]").forEach(b => b.addEventListener("click", () => setOffice(b.dataset.office)));
     document.querySelectorAll("[data-pl-round]").forEach(b => b.addEventListener("click", () => {
       state.round = +b.dataset.plRound === 1 ? null : 0;
       render({ toggles: true, map: true, panel: true, hash: true });
@@ -102,11 +135,12 @@ export default {
     document.querySelector(".colophon").insertAdjacentHTML("afterbegin", SOURCES);
     window.addEventListener("hashchange", async () => {
       await readHash();
+      refreshFinder();
       render({ toggles: true, headline: true, years: true, map: true });
       select(state.sel, true);
     });
   },
-  yearFill: r => colorOf({ name: r.party }),
+  yearFill: r => r.color ?? colorOf({ name: r.party }),
   mapLayers: plLayers,
   // city names keep their screen size while zooming, shift arrows grow a little
   onZoom: k => { gPlaces.style("--inv", placeScale() / k); gArrows.style("--inv", arrowScale(k)); sizeStripes(k); },
@@ -123,20 +157,22 @@ export default {
     max: k => (k < 1.5 ? 20 : 24),
     // every voivodeship capital is named on the whole-country map, as on Polish maps
     always: c => c.cap > 0,
-    region: sel => sel.id.slice(0, 2),
+    region: sel => (sel.type === "district" ? Object.keys(sen.unitDistrict).find(u => sen.unitDistrict[u] === sel.id).slice(0, 2)
+      : sel.id.slice(0, 2)),
     label: c => CITY_EN[c.name] ?? c.name,
   },
   drawSelection,
-  zoomTarget,
-  hoverShape: t => (t.type === "nation" ? null : shapeById.get(t.id)),
+  zoomTarget: sel => (!senateOn() ? zoomTarget(sel) : sel.type === "nation" ? [null] : [senShape(sel), sel.type === "district" ? 0.85 : 0.35]),
+  hoverShape: t => (t.type === "nation" ? null : senateOn() ? senShape(t) : shapeById.get(t.id)),
   // "Poland › Masovian › Warsaw › Mokotów"
   crumbs(sel) {
     const parts = [];
-    for (let p = sel; p.type !== "nation"; p = parentOf(p)) parts.unshift([p, placeName(p)]);
+    if (senateOn()) for (let p = sel; p.type !== "nation"; p = senParent(p)) parts.unshift([p, senPlaceName(p)]);
+    else for (let p = sel; p.type !== "nation"; p = parentOf(p)) parts.unshift([p, placeName(p)]);
     return [[{ type: "nation" }, `${flagBox()}Poland`], ...parts];
   },
-  hasList: sel => listPlaces(sel).length > 0,
-  parentOf,
+  hasList: sel => (senateOn() ? sel.type !== "unit" : listPlaces(sel).length > 0),
+  parentOf: sel => (senateOn() ? senParent(sel) : parentOf(sel)),
   // History bars: up (+) in the left finalist's color, down in the right one's
   barFill: m => colorOf(finalists()[m >= 0 ? 0 : 1]),
   // the footer credits the photos on screen
@@ -146,22 +182,47 @@ export default {
     stacked: true,  // "Powiat chrzanowski" under "Gmina Babice": too long to share a line
     listLabel: "Places",
     none: q => `No place matches “${q}”`,
-    items: () => LEVELS.flatMap(l => shapes[l].map(f => {
+    // the Senate: its districts ("District 7", around Wrocław) and its gminas (with their district)
+    items: () => (senateOn() ? [
+      ...sen.districts.map(f => ({ id: `d${f.properties.id}`, name: `District ${f.properties.id}`, abbr: districtPlaces(f.properties.id, 2).join(", ") })),
+      ...sen.units.map(f => ({ id: f.properties.id, name: unitName(f.properties.id), abbr: `District ${sen.unitDistrict[f.properties.id]}` })),
+    ] : LEVELS.flatMap(l => shapes[l].map(f => {
       const id = f.properties.id, sel = { type: TYPE_OF_LEVEL[l], id };
       // the place above it tells same-named gminas apart
       return { id, name: placeName(sel), abbr: l === "voivodeships" ? "voivodeship" : placeName(parentOf(sel)) };
-    })),
-    pick: id => ({ type: typeOfId(id), id }),
-    current: () => (state.sel.type === "nation" ? "" : placeName(state.sel)),
+    }))),
+    pick: id => (senateOn() ? (id[0] === "d" ? { type: "district", id: id.slice(1) } : { type: "unit", id }) : { type: typeOfId(id), id }),
+    current: () => (state.sel.type === "nation" ? "" : senateOn() ? senPlaceName(state.sel) : placeName(state.sel)),
   },
   syncToggles() {
     // the US tools stay hidden; Poland's show the round, the coloring and the level
     for (const el of [document.querySelector("[data-mode]").parentElement,
       document.getElementById("level-toggle"), document.getElementById("cmap-toggle"), document.getElementById("round-toggle")]) el.hidden = true;
     document.querySelectorAll("[data-office]").forEach(b => {
-      b.hidden = b.dataset.office !== "president";
-      b.setAttribute("aria-checked", String(b.dataset.office === "president"));
+      b.hidden = !["president", "senate"].includes(b.dataset.office);
+      b.setAttribute("aria-checked", String(b.dataset.office === state.office));
     });
+    // the Senate: Winner | Margin and Districts | Gminas only
+    const senateMode = senateOn();
+    document.querySelectorAll("[data-pl-sen]").forEach(p => { p.hidden = !senateMode; });
+    document.querySelectorAll("[data-pl-pres]").forEach(p => { p.hidden = senateMode; });
+    document.getElementById("pl-round").hidden = senateMode;
+    document.getElementById("pl-cands").hidden = senateMode;
+    const levelMenu = document.getElementById("pl-level");
+    const levels = senateMode ? [["districts", "Districts"], ["gminas", "Gminas"]] : [["voivodeships", "Voivodeships"], ["powiats", "Powiats"], ["gminas", "Gminas"]];
+    if (levelMenu.options.length !== levels.length) levelMenu.innerHTML = levels.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+    if (senateMode) {
+      document.querySelectorAll("[data-pl-color]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.plColor === (state.cmap === "margin" ? "margin" : "winner"))));
+      document.querySelector('[data-pl-color="shift"]').hidden = true;
+      const m = document.querySelector('[data-pl-color="margin"]');
+      m.textContent = t("margin");
+      m.title = "Who led and by how much";
+      document.getElementById("arrows").hidden = true;
+      levelMenu.value = state.level;
+      document.getElementById("pl-groups").hidden = true;
+      document.getElementById("pl-groups-line").hidden = true;
+      return;
+    }
     const on = (sel, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-checked", String(val(b))));
     on("[data-pl-round]", b => +b.dataset.plRound === roundIndex());
     // each round's date and field on hover: "June 28: 11 candidates"

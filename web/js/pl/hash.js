@@ -6,9 +6,22 @@ import { LEVELS, MAP_OF_YEAR, shapeById, typeOfId, useMap } from "./data.js";
 import { hasGminas } from "./map.js";
 import { cmap, shading } from "./president.js";
 import { groupsParams, readGroups } from "./groups.js";
+import { SENATE_YEARS } from "./senate.js";
+import { useSenate } from "./data.js";
+import { senShape } from "./map.js";
 
 export function writeHash() {
   const p = new URLSearchParams();
+  // the Senate: #race=senate&color=margin&map=gminas&place=d7 (a district) or place=020101
+  if (state.office === "senate") {
+    p.set("race", "senate");
+    if (state.year !== SENATE_YEARS[SENATE_YEARS.length - 1]) p.set("year", state.year);
+    if (state.cmap === "margin") p.set("color", "margin");
+    if (state.level === "gminas") p.set("map", "gminas");
+    if (state.sel.type !== "nation") p.set("place", state.sel.type === "district" ? `d${state.sel.id}` : state.sel.id);
+    history.replaceState(null, "", location.pathname + location.search + "#" + p.toString());
+    return;
+  }
   if (state.year !== 2025) p.set("year", state.year);
   if (state.round === 0) p.set("round", "1");
   if (cmap() === "margin") p.set("color", shading() === "share" ? "share" : "margin");
@@ -23,6 +36,19 @@ export function writeHash() {
 // async: a place is looked up on the map of the link's year, loaded first
 export async function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get("race") === "senate") {
+    state.office = "senate";
+    state.year = SENATE_YEARS.includes(+p.get("year")) ? +p.get("year") : SENATE_YEARS[SENATE_YEARS.length - 1];
+    await useSenate(state.year);
+    state.round = null;
+    state.cmap = p.get("color") === "margin" ? "margin" : "winner";
+    state.level = p.get("map") === "gminas" ? "gminas" : "districts";
+    state.arrows = false;
+    const id = p.get("place") ?? "";
+    const sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : { type: "unit", id };
+    state.sel = id && senShape(sel) ? sel : { type: "nation" };
+    return;
+  }
   state.office = "president";
   state.year = +p.get("year") in MAP_OF_YEAR ? +p.get("year") : 2025;
   await useMap(state.year);

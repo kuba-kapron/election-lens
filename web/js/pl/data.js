@@ -22,7 +22,7 @@ export const depth = sel => (sel.type === "nation" ? 0 : sel.id.length / 2);
 export const typeOfId = id => ["", "voivodeship", "powiat", "gmina"][id.length / 2];
 // Each election on the borders it was held under (gminas split or moved between elections):
 // the map file of each year with results; the shapes below are those of the year in view
-export const MAP_OF_YEAR = { 2020: "2020", 2025: "2025" };
+export const MAP_OF_YEAR = { 2020: "2020", 2023: "2023", 2025: "2025" };
 const maps = {};
 function readMap(geo) {
   const shapes = Object.fromEntries(LEVELS.map(l => [l, topojson.feature(geo, geo.objects[l]).features]));
@@ -58,3 +58,32 @@ export const H = Math.round((W - 2 * MARGIN) * (y1 - y0) / (x1 - x0) + 2 * MARGI
 export const projection = d3.geoIdentity().reflectY(true).fitExtent([[MARGIN, MARGIN], [W - MARGIN, H - MARGIN]], all);
 export const path = d3.geoPath(projection);
 
+
+// The Senate (December 11, 2026): its results (pipeline/pl/sejmsenat/build_senate.py) and its
+// districts (build_districts.py), loaded the first time the Senate is opened. The map's lowest
+// level is the gminas, except the three cities split between two districts (Wrocław, Łódź,
+// Kraków), which are two pieces each ("026401-7": Wrocław's part in district 7)
+export let senate = null;
+// party logos (pipeline/pl/photos/fetch_party_logos.sh): { committee code: file in /img/parties/pl/ }
+export let partyLogos = {};
+const senMaps = {};
+export let sen = null;  // { districts: [features], units: [features], byId: Map, unitDistrict: {unit id: district} }
+export async function useSenate(year) {
+  const y = String(year);
+  [senate, partyLogos] = await Promise.all([senate ?? d3.json(`${site.data}/senate.json`),
+    d3.json("/img/parties/pl/parties.json").catch(() => ({})), useMap(year)]);
+  if (!senMaps[y]) {
+    const geo = await d3.json(`${site.data}/districts-${y}.json`);
+    const districts = topojson.feature(geo, geo.objects.senate).features;
+    const parts = topojson.feature(geo, geo.objects.parts).features;
+    const split = new Set(parts.map(f => f.properties.id.slice(0, 6)));
+    const units = [...maps[MAP_OF_YEAR[y]].shapes.gminas.filter(f => !split.has(f.properties.id)), ...parts];
+    const e = senate.elections[y];
+    senMaps[y] = {
+      districts, units, lines: topojson.mesh(geo, geo.objects.senate, (a, b) => a !== b),
+      byId: new Map([...districts.map(f => [`d${f.properties.id}`, f]), ...units.map(f => [f.properties.id, f])]),
+      unitDistrict: Object.fromEntries(Object.entries(e.units).map(([id, u]) => [id, u.d])),
+    };
+  }
+  sen = senMaps[y];
+}

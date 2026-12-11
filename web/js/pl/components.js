@@ -18,7 +18,7 @@ const initials = name => name.split(" ").map(w => w[0]).join("").slice(0, 2).toU
 export const photoKey = name => name.split(" ").pop().replace(/ł/g, "l").replace(/Ł/g, "L").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // the portrait: the approved photo over the initials, or the initials alone
 function portrait(c, paint) {
-  const key = photoKey(c.name), p = photos[key];
+  const key = photoKey(c.name), p = c.noPhoto ? null : photos[key];  // Senate candidates: no photos yet (a surname can match a president's)
   return circle(paint, initials(c.name), p ? `<img src="/img/people/pl/${key}.jpg" alt="" loading="lazy">` : "", p ? photoAttrs(key, p) : "");
 }
 // the party after a candidate's name, "(PO)", its full name on hover in the page's language: a
