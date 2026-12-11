@@ -10,12 +10,13 @@ import { colorOf, colors, rampOf } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, results } from "./data.js";
 import { WARSAW, hintFor, parentName, placeName, shortName, sortName, surname } from "./names.js";
 import { layer, listPlaces, shownPlaces, targetOf } from "./map.js";
+import { custom, gBins, gLean, gListM, gNotes, gShading, gSpectrum, gTipRows, groupFill, uLead, unitCell, units } from "./groups.js";
 
 export const BINS = [0.05, 0.15, 0.3, 0.5];  // lead over the runner-up, as in the US Margin map
 export const SHARE_BINS = [0.3, 0.4, 0.5, 0.6];  // the winner's share of the vote
 // the election in view (state.year; 2020 or 2025)
 export const year = () => (String(state.year) in results.elections ? String(state.year) : "2025");
-const election = () => results.elections[year()];
+export const election = () => results.elections[year()];
 // "June 1", from a round's date
 const monthDay = iso => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 // the round in view: state.round is its index (null = the deciding one, round 2)
@@ -28,6 +29,7 @@ export const round = () => election().rounds[roundIndex()];
 export const TWO_SIDES = 0.9;
 const SHADE_BY = {};  // round index -> "margin" | "share"
 export function shading(i = roundIndex()) {
+  if (i === roundIndex() && custom()) return gShading() === "margin" ? "margin" : "share";  // Combine (groups.js)
   if (SHADE_BY[i]) return SHADE_BY[i];
   const v = election().rounds[i].national, [a, b = 0] = v.slice(3).sort((x, y) => y - x);
   return (a + b) / v[2] >= TWO_SIDES ? "margin" : "share";
@@ -67,6 +69,8 @@ const JOINED = { "120713": "120705", "200216": "200209" };
 export const hasShift = () => roundIndex() === 1 && PREV[year()] != null;
 // the coloring in view: Shift only where there is one (else Margin), so a link keeps working
 export const cmap = () => (state.cmap === "shift" && !hasShift() ? "margin" : state.cmap);
+// Combine (groups.js) colors the map, except Shift (always the two finalists)
+const grouped = () => custom() && cmap() !== "shift";
 // a place's round-2 row in an election, a split-off gmina joined to the one it came from
 function joinedRow(e, sel) {
   const rd = e.rounds[1];
@@ -105,6 +109,7 @@ const pairLabel = (m, e) => { const [a, b] = finalists(e); return `${surname(m >
 export function fill(sel) {
   const l = lead(row(sel));
   if (!l) return colors.nodata;
+  if (grouped()) return groupFill(sel, cmap() !== "margin");
   const c = cand(l.lead), v = row(sel);
   if (cmap() === "shift") {
     const s = shiftOf(sel), [a, b] = finalists();
@@ -115,10 +120,35 @@ export function fill(sel) {
 }
 // "N+12.3" in the leader's color
 export function leanSpan(v) {
+  if (grouped()) return gLean(v);
   const l = lead(v);
   if (!l) return "";
   const c = cand(l.lead);
   return `<span class="mg" style="color:${colorOf(c)}">${surname(c)[0]}+${points(l.m * 100)}</span>`;
+}
+
+const ARROWS_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12L12 5M7.5 4.5L12 5L11.4 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// the legend with candidate groups (groups.js): one unit, its share on its own scale; Winner, the
+// units that lead somewhere; Share, one row each; Margin, two units on one diverging scale (the
+// first on the left), more each on its own. The steps are fitted to the units' results
+function groupLegend() {
+  const us = units();
+  if (!us.length) return `<span>Every candidate is off: set one or more to Alone or a group under Candidates</span>`;
+  const notes = gNotes().map(n => `<span class="legend-note">${n}</span>`).join("");
+  const side = u => ({ label: u.label, ramp: u.ramp }), kind = gShading();
+  if (kind === "single") return scaleLegend([side(us[0])], gBins("share")) + `<span>Share of the vote, %</span>` + notes;
+  const ls = shownPlaces().map(sel => uLead(row(sel))).filter(Boolean);
+  const leaders = us.filter((u, i) => ls.some(l => !l.tie && !l.none && l.lead === i));
+  const grey = ls.some(l => l.tie || l.none);
+  if (cmap() !== "margin") {
+    const box = c => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="${c}"/></svg>`;
+    return leaders.map(u => `<span class="key" title="Most votes">${box(u.color)}${u.label}</span>`).join("")
+      + (grey ? `<span class="key">${box(colors.other)}Tied or no votes</span>` : "") + notes;
+  }
+  if (kind === "share") return scaleRows(leaders.map(side), gBins("share")) + `<span>The leader's share of the vote, %</span>` + notes;
+  const bins = gBins("margin");
+  return (us.length === 2 ? scaleLegend(us.map(side), bins) : leaders.map(u => scaleLegend([side(u)], bins)).join(""))
+    + `<span>Lead over the next, in points</span>` + notes;
 }
 
 export const presidentView = {
@@ -134,6 +164,8 @@ export const presidentView = {
   tip(f, target) {
     const v = row(target), l = lead(v);
     if (!l) return `<strong>${placeName(target)}</strong><span class="tip-note">No results</span>`;
+    const deep = depth(target) < depth(state.sel) + 1 || target.type === "gmina" ? "" : hintFor(target);
+    if (grouped()) return `<strong>${placeName(target)}</strong>${units().length ? `<span class="tip-rows">${gTipRows(v)}</span>${leanSpan(v)}` : `<span class="tip-note">Every candidate is off</span>`}${deep}`;
     const rows = l.order.slice(0, 2).map(i => {
       const c = cand(i), share = v[3 + i] / v[2], w = i === l.lead ? " is-winner" : "";
       return `<span class="tip-name${w}">${surname(c)}${partyTag(c)}</span><span class="tip-pct${w}">${pct(share)}</span>
@@ -193,6 +225,7 @@ export const presidentView = {
   // scale of their own; or the winner's share: one row per candidate who came first somewhere
   // (scaleRows). All: the finalists left to right, then the others by votes
   legend() {
+    if (grouped()) return groupLegend();
     const leaders = [...new Set(shownPlaces().map(sel => lead(row(sel))?.lead).filter(i => i != null))]
       .sort((a, b) => round().national[3 + b] - round().national[3 + a]).map(i => cand(i));
     const pair = finalists().filter(c => leaders.includes(c)), rest = leaders.filter(c => !pair.includes(c));
@@ -201,6 +234,7 @@ export const presidentView = {
       const [a, b] = finalists(), [a0, b0] = finalists(results.elections[PREV[year()]]);
       return scaleLegend([{ label: `Toward ${surname(a)}`, ramp: rampOf(a) }, { label: `Toward ${surname(b)}`, ramp: rampOf(b) }], SHIFT_BINS)
         + `<span>Change in the margin since ${PREV[year()]} (${surname(a0)} against ${surname(b0)}), in points</span>`
+        + `<button type="button" class="chip legend-arrows" data-legend-arrows aria-pressed="${!!state.arrows}" title="Show the shift as arrows: left toward ${surname(a)}, right toward ${surname(b)}">${ARROWS_ICON}Arrows</button>`
         + `<span class="legend-note">${BORDERS_NOTE}</span>`;
     }
     if (cmap() !== "margin") {
@@ -227,6 +261,10 @@ export const presidentView = {
       if (!l) return null;
       const name = placeName(k), up = parentName(k);
       const what = `<span title="${attr(up ? `${name}, ${up}` : name)}">${shortName(k)}</span>`;
+      if (grouped()) {
+        const g = uLead(v), who = !g || g.tie || g.none ? "" : unitCell(units()[g.lead]);
+        return { m: gListM(v), html: raceRow(`data-go="${k.type}:${k.id}"`, what, who, "", leanSpan(v)) };
+      }
       return { m: spectrumMargin(v), html: raceRow(`data-go="${k.type}:${k.id}"`, what, personCell(cand(l.lead)), "", leanSpan(v)) };
     }).filter(Boolean);
     const kind = here.some(p => p.type === "gmina") ? "Gminas" : here[0].type === "powiat" ? "Powiats" : "Voivodeships";
@@ -234,7 +272,7 @@ export const presidentView = {
     return { title, items, cls: "places wide" };
   },
   // race lists: Trzaskowski's best places first, or Nawrocki's
-  spectrum: () => finalists().map(c => `${surname(c)}'s best first`),
+  spectrum: () => (grouped() ? gSpectrum() : finalists().map(c => `${surname(c)}'s best first`)),
   mapSeats: () => false,
   seatsLabel: "",
   // History: the round in view at this place in every election, the winner and lead in the rows,

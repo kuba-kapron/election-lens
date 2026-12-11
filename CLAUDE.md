@@ -175,7 +175,8 @@ web/js/us/views/             one view per kind of race (president; statewide: Se
                              (views/index.js lists them). The page asks view(); a new office adds
                              a view, a new country its own folder
 web/js/pl/                   Poland (November 13, 2026): country.js, data (map and results; the
-                             map box takes Poland's proportions), president (the view), map
+                             map box takes Poland's proportions), president (the view), groups
+                             (round 1's candidate groups), map
                              (voivodeship, powiat, gmina layers; a selected place opens one level
                              deeper), names (English names), colors (candidates, from --pl-* in
                              style.css), components (headline, candidate rows), hash (links)
@@ -446,7 +447,17 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   Trzaskowski, longer per point by voivodeship than by gmina (drawArrows in web/js/pl/map.js). Flips
   (December 1, 2026): on the Winner map of round 2 of 2025, a place won by the other side than in
   2020 is striped (by side: Duda to Nawrocki is a hold; flipOf in web/js/pl/president.js; the
-  stripes are shared, web/js/map.js stripes); the hover box names who won it before. History card: the round in view at the place in every
+  stripes are shared, web/js/map.js stripes); the hover box names who won it before. Combine (December 2-3, 2026;
+  web/js/pl/groups.js): a Combine button opens a panel over the map (a sheet on phones), a checkbox
+  per candidate (on the map or not) and, in round 1, a group menu (none, 1, 2, 3; a group's votes
+  are added up); Winner, Share and Margin then go by the groups and single candidates (shares of
+  all valid votes; one left: its share), color steps fitted to the results (fitBins), ties grey;
+  candidates without a color of their own get --pl-extra-* here only; Shift, the panel and History
+  keep the candidates; kept per year and round; link #groups=biejat+zandberg,mentzen+braun&off=
+  trzaskowski (a group's first key gives its color). For the Sejm it is to become "Coalitions"
+  (parties, seats against the majority). Map tools (December 3, 2026): Round | Winner/Margin/Shift
+  | Combine | "Map by" menu; Poland's Arrows toggle sits in the Shift legend (the US one is still
+  in the tools row). History card: the round in view at the place in every
   election (rows: winner and lead; bars: the finalists' margin), each year on its own borders, a
   note on the split gminas. 2020's candidate photos (December 1, 2026): all 11, approved by the
   owner (Biedroń, Żółtek and Piotrowski are EP portraits; Piotrowski and Tanajno are Commons

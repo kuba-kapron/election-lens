@@ -1,10 +1,11 @@
 // Shareable links for Poland: #year=2020&round=1&color=margin&map=powiats&place=1465 (color: margin,
-// share or shift)
+// share or shift); round 1's candidate groups: &groups=biejat+zandberg,mentzen+braun&off=nawrocki (groups.js)
 // Defaults (2025, round 2, Winner, gminas, the whole country) are left out.
 import { state } from "../state.js";
 import { LEVELS, MAP_OF_YEAR, shapeById, typeOfId, useMap } from "./data.js";
 import { hasGminas } from "./map.js";
 import { cmap, shading } from "./president.js";
+import { groupsParams, readGroups } from "./groups.js";
 
 export function writeHash() {
   const p = new URLSearchParams();
@@ -15,7 +16,9 @@ export function writeHash() {
   if (cmap() === "shift" && state.arrows) p.set("arrows", "on");
   if (state.level !== "gminas") p.set("map", state.level);
   if (state.sel.type !== "nation") p.set("place", state.sel.id);
-  history.replaceState(null, "", location.pathname + location.search + (p.size ? "#" + p.toString() : ""));
+  // the groups are written as they are: URLSearchParams would spell "+" and "," as %2B and %2C
+  const h = [p.toString(), groupsParams()].filter(Boolean).join("&");
+  history.replaceState(null, "", location.pathname + location.search + (h ? "#" + h : ""));
 }
 // async: a place is looked up on the map of the link's year, loaded first
 export async function readHash() {
@@ -24,6 +27,7 @@ export async function readHash() {
   state.year = +p.get("year") in MAP_OF_YEAR ? +p.get("year") : 2025;
   await useMap(state.year);
   state.round = p.get("round") === "1" ? 0 : null;
+  readGroups(p);
   // the second coloring, whichever this round uses; Shift (round 2 of 2025)
   state.cmap = ["margin", "share"].includes(p.get("color")) ? "margin" : p.get("color") === "shift" ? "shift" : "winner";
   state.level = LEVELS.includes(p.get("map")) ? p.get("map") : "gminas";

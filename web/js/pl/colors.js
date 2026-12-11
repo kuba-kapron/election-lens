@@ -17,6 +17,17 @@ export function readColors() {
   }
   const o = colors.other;
   colors.ramp.other = stops.map(k => d3.interpolateLab(neutral, o)(k));
+  // for candidates without a color of their own, on round 1's map with candidate groups only
+  // (pl/groups.js): --pl-extra-1 ... in style.css
+  colors.extra = [1, 2, 3, 4, 5, 6].map(n => v(`--pl-extra-${n}`));
+  ramps.clear();
+  ramps.stops = stops;
+}
+const ramps = new Map();
+// the steps from the neutral color to any color, as each candidate's ramp
+export function rampFrom(c) {
+  if (!ramps.has(c)) ramps.set(c, ramps.stops.map(k => d3.interpolateLab(colors.neutral, c)(k)));
+  return ramps.get(c);
 }
 readColors();
 // candidates who ran for the same party as one above take that party's color (2020)
@@ -25,3 +36,4 @@ const SAME = { duda: "nawrocki", bosak: "mentzen", biedron: "biejat" };  // PiS,
 const key = c => { const k = fold(c.name.split(" ").pop()).replace("ł", "l"); return SAME[k] ?? k; };
 export const colorOf = c => colors.cand[key(c)] ?? colors.other;
 export const rampOf = c => colors.ramp[key(c)] ?? colors.ramp.other;
+export const hasColor = c => key(c) in colors.cand;

@@ -33,6 +33,9 @@
   --pl-zandberg: #8a1a5c; /* maroon: Razem */
   --pl-biejat: #c8202f; /* red: Lewica */
   --pl-kosiniak-kamysz: #2e8540; /* green: PSL */
+  /* candidates without a color of their own, on round 1's map with candidate groups only */
+  --pl-extra-1: #13878a; --pl-extra-2: #6f4cb8; --pl-extra-3: #858a1e;
+  --pl-extra-4: #d9468f; --pl-extra-5: #2c98c9; --pl-extra-6: #66789a;
   --focus: #e0a100;
   --county-line: rgba(255, 255, 255, 0.55);
   --state-line: #ffffff;
@@ -67,6 +70,8 @@
     --pl-zandberg: #cf6aa6;
     --pl-biejat: #ec6670;
     --pl-kosiniak-kamysz: #5cbf6e;
+    --pl-extra-1: #3fb8ba; --pl-extra-2: #a283e6; --pl-extra-3: #b8bd4a;
+    --pl-extra-4: #f07fb6; --pl-extra-5: #62bde6; --pl-extra-6: #9aabc8;
     --county-line: rgba(17, 22, 28, 0.5);
     --state-line: #11161c;
     color-scheme: dark;
@@ -99,6 +104,8 @@
   --pl-zandberg: #cf6aa6;
   --pl-biejat: #ec6670;
   --pl-kosiniak-kamysz: #5cbf6e;
+  --pl-extra-1: #3fb8ba; --pl-extra-2: #a283e6; --pl-extra-3: #b8bd4a;
+  --pl-extra-4: #f07fb6; --pl-extra-5: #62bde6; --pl-extra-6: #9aabc8;
   --county-line: rgba(17, 22, 28, 0.5);
   --state-line: #11161c;
   color-scheme: dark;
@@ -418,6 +425,50 @@ h1 {
 .map-box { position: relative; }
 .map-reset { position: absolute; top: 8px; right: 8px; cursor: pointer; }
 .map-reset:hover { color: var(--ink); border-color: var(--muted); }
+/* Poland's level menu ("Map by Gminas") */
+.pl-level { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.pl-level select, .pl-groups .pg-group { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; }
+.legend .legend-arrows { cursor: pointer; padding: 3px 8px; font-size: 13px; }
+/* Poland: Combine (js/pl/groups.js). The panel over the map's top left; on phones a sheet from
+   the bottom of the screen */
+.chip[aria-expanded="true"]:not([aria-pressed="true"]) { color: var(--ink); border-color: var(--muted); }
+.pl-groups { position: absolute; top: 8px; left: 8px; z-index: 6; width: min(430px, calc(100% - 16px)); max-height: calc(100% - 16px);
+  overflow-y: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); font-size: 14px; }
+.pl-groups[hidden], .pl-groups-line[hidden] { display: none; }
+.pl-groups .pg-head { display: flex; justify-content: space-between; align-items: center; }
+.pl-groups .pg-close { font-size: 16px; line-height: 1; padding: 4px 6px; color: var(--muted); }
+.pl-groups .pg-help { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
+.pl-groups .pg-list { list-style: none; margin: 0; padding: 0; }
+.pl-groups .pg-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 2px 0; }
+.pl-groups .pg-list.no-groups li { grid-template-columns: minmax(0, 1fr) auto; }
+.pl-groups .pg-check { display: inline-flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; padding: 3px 0; }
+.pl-groups .pg-check input { margin: 0; width: 16px; height: 16px; accent-color: var(--ink); flex: none; }
+.pl-groups .pg-group { padding: 2px 6px; font-size: 13px; }
+.pl-groups .pg-group:disabled { opacity: 0.4; }
+.pl-groups .pg-list li.is-off .pg-name, .pl-groups .pg-list li.is-off .pg-pct { color: var(--muted); }
+.pl-groups .pg-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-groups .pg-pct { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
+.pl-groups .pg-groups { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.pl-groups .pg-groups li { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.pl-groups .pg-groups .pg-name { display: inline-flex; align-items: center; gap: 6px; }
+.pl-groups .pg-glabel { font-size: 12px; font-weight: 700; color: var(--muted); }
+.pl-groups .pg-colors { display: inline-flex; gap: 2px; }
+.pl-groups .pg-colors button { border: 0; background: none; padding: 3px; border-radius: 50%; cursor: pointer; line-height: 0; }
+.pl-groups .pg-colors button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.pl-groups .pg-actions { display: flex; gap: 6px; margin: 0 0 6px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px; }
+.pg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+/* the line under the map tools while groups are set: the units, who is off, Edit and Clear */
+.pl-groups-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: -2px 0 8px; font-size: 13px; }
+.pl-groups-line .pg-units { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+.pl-groups-line .pg-unit { display: inline-flex; align-items: center; gap: 5px; }
+.pl-groups-line .pg-vs, .pl-groups-line .pg-off { color: var(--muted); font-weight: 400; }
+.pl-groups-line .pg-line-btns { display: inline-flex; gap: 10px; }
+@media (max-width: 600px) {
+  .pl-groups { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 75vh; border-radius: 12px 12px 0 0; padding: 12px 16px 16px; }
+  .pl-groups .pg-group, .pl-level select { font-size: 16px; } /* below 16px iOS Safari zooms the page on focus */
+}
 
 .quiet {
   background: none;
