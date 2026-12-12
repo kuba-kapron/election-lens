@@ -87,3 +87,25 @@ export async function useSenate(year) {
   }
   sen = senMaps[y];
 }
+
+// The Sejm (December 12, 2026): its results (pipeline/pl/sejmsenat/build_sejm.py) and its 41
+// districts (build_districts.py), loaded the first time the Sejm is opened. Districts are made of
+// whole gminas, so the map's levels are the president's, plus the districts
+export let sejm = null;
+const sejMaps = {};
+export let sej = null;  // { districts: [features], lines, byId: Map("d13" -> feature), isDistrict: WeakSet, gminaDistrict }
+export async function useSejm(year) {
+  const y = String(year);
+  [sejm, partyLogos] = await Promise.all([sejm ?? d3.json(`${site.data}/sejm.json`),
+    d3.json("/img/parties/pl/parties.json").catch(() => ({})), useMap(year)]);
+  if (!sejMaps[y]) {
+    const geo = await d3.json(`${site.data}/districts-${y}.json`);
+    const districts = topojson.feature(geo, geo.objects.sejm).features;
+    sejMaps[y] = {
+      districts, lines: topojson.mesh(geo, geo.objects.sejm, (a, b) => a !== b),
+      byId: new Map(districts.map(f => [`d${f.properties.id}`, f])), isDistrict: new WeakSet(districts),
+      gminaDistrict: sejm.elections[y].gminaDistrict,
+    };
+  }
+  sej = sejMaps[y];
+}

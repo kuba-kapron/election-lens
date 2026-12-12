@@ -30,12 +30,13 @@ export function raceList(title, items, firstLabel = "A–Z", cls = "") {
   const sw = `<label class="list-sort">${t("sort")} <select data-sort>${opts.map(([k, label]) =>
     `<option value="${k}"${k === ui.raceSort || (k === "az" && !opts.some(o => o[0] === ui.raceSort)) ? " selected" : ""}>${label}</option>`).join("")}</select></label>`;
   // long lists: the first LIST_CAP rows and "Show all"; opened when the place in view is further
-  // down, so its marked row is never hidden. A filter field searches the whole list
-  const long = sorted.length > LIST_CAP, key = `${state.office}|${title}`;
+  // down, so its marked row is never hidden. A filter field searches the whole list. Only when it
+  // folds at least 10 rows away (decided December 12, 2026: not 1 of Poland's 41 Sejm districts)
+  const long = sorted.length >= LIST_CAP + 10, key = `${state.office}|${title}`;
   if (listView.key !== key) Object.assign(listView, { key, open: false, q: "" });
   const curAt = sorted.findIndex(x => x.html.includes('aria-current="true"'));
   const open = listView.open || curAt >= LIST_CAP;
-  const rows = sorted.map((x, i) => x.html.replace("<li>", `<li data-q="${attr(searchText(x.html))}"${i >= LIST_CAP ? ' class="more"' : ""}>`)).join("");
+  const rows = sorted.map((x, i) => x.html.replace("<li>", `<li data-q="${attr(searchText(x.html))}"${long && i >= LIST_CAP ? ' class="more"' : ""}>`)).join("");
   const search = long ? `<input type="search" class="list-search" placeholder="${t("filter")}" aria-label="${attr(t("filterList", title))}" value="${attr(listView.q)}">` : "";
   const more = long ? `<button type="button" class="quiet list-more" aria-expanded="${open}" data-n="${sorted.length}">${open ? t("showFewer") : t("showAll", sorted.length)}</button>` : "";
   return `<div class="races-head"><h3>${title}</h3>${search}${sw}</div><ul class="race-list${cls ? ` ${cls}` : ""}${open ? " open" : ""}">${rows}</ul><p class="empty list-none" hidden>${t("noMatches")}</p>${more}`;

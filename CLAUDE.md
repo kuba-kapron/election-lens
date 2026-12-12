@@ -87,7 +87,7 @@ US presidential results 2000–2024 on one static page (`web/`):
   by county, decided November 14, 2026; a state: its counties or districts; at the lowest level,
   the level above with this place marked), sortable
   A–Z | Closest | D → R (each reverses on a second click), first 40 rows with Show all and a
-  filter on longer lists. **History** shows the same race at the same level in every election:
+  filter on lists of 50 or more (December 12, 2026: never folding fewer than 10 rows). **History** shows the same race at the same level in every election:
   one shared bar chart and rows (tonight included as counted so far; district numbers on
   another map faded). Country charts switch Seats | Popular vote on the card, starting from the
   map's Winner | Margin.
@@ -149,6 +149,8 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   pl/sejmsenat/build_districts.py -> web/data/pl/districts-<year>.json: Sejm and Senate districts,
                                  the split cities' pieces (city files in data/raw/pl/cities/)
   pl/sejmsenat/build_senate.py   -> web/data/pl/senate.json (stdlib only)
+  pl/sejmsenat/build_sejm.py     -> web/data/pl/sejm.json: lists' votes by gmina, powiat, voivodeship,
+                                 district; seats (threshold and D'Hondt checked against PKW), elected MPs
   pl/photos/fetch_party_logos.sh approved party logos (Commons) -> web/img/parties/pl/
   pl/president/build_results.py  -> web/data/pl/president.json: 2020 and 2025, both rounds by gmina,
                                  powiat, voivodeship, country; checked against PKW's gmina table and
@@ -181,7 +183,7 @@ web/js/us/views/             one view per kind of race (president; statewide: Se
                              a view, a new country its own folder
 web/js/pl/                   Poland (November 13, 2026): country.js, data (map and results; the
                              map box takes Poland's proportions), president (the view), senate
-                             (the Senate view), groups (round 1's candidate groups), map
+                             (the Senate view), sejm (the Sejm view), groups (round 1's candidate groups), map
                              (voivodeship, powiat, gmina layers; a selected place opens one level
                              deeper), names (English names), colors (candidates, from --pl-* in
                              style.css), components (headline, candidate rows), hash (links)
@@ -500,8 +502,30 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   bar one party per line: color, logo, name, seats, PiS on the right; PiS's
   (English Wikipedia, tagged public domain but flagged for review) used at the owner's decision;
   the Senate Pact's (non-free, English Wikipedia's PNG, fair use) at the owner's decision, traced
-  to SVG with potrace (pipeline/pl/photos/trace_pact_logo.py; potrace via Homebrew); Konfederacja
-  (non-free) left out. Logo tiles: a grey outline in light mode, white in dark (--logo-tile). Not yet: 2019, the Sejm.
+  to SVG with potrace (pipeline/pl/photos/trace_pact_logo.py; potrace via Homebrew); Konfederacja's
+  (non-free, English Wikipedia's SVG, fair use) at the owner's decision, December 12, 2026, as its
+  crowned eagle alone (konf-icon.svg: the widely known mark, the name under it cut by the view box). Logo tiles: a grey outline in light mode, white in dark (--logo-tile), the same inner space in every
+  tile; Lewica's square logo fills its tile in light mode and sits in the white tile in dark (--logo-full).
+  Logos at one visual size: a few scaled in style.css (PiS 0.9, KO, the pact a little down; the wide
+  Konfederacja eagle 1.12 up), from each file's measured covered area. Not yet: 2019.
+- Sejm 2023 (December 12, 2026; #race=sejm; President | Sejm | Senate, the Sejm button added by
+  Poland's country.js): 460 seats in 41 districts. Map by Districts | Voivodeships | Powiats | Gminas,
+  Winner | Margin, by default Districts and Margin (the owner's choice, December 12, 2026: Margin
+  though five lists split the vote, an override of the Share rule); by district a selected district opens
+  into its gminas, a place is a district or a gmina (another level keeps what fits, sejmFit). Panel:
+  the country's seats as tiles (logo, count, name), a seats bar with the mark at 231, each list's votes
+  (under the threshold noted); a district: its seats, votes and the elected MPs by list with their
+  personal votes; other places: votes only. Races card by district: each district's seats as a small
+  bar. Results: PKW's station counts summed, checked against PKW's gmina and district tables; the
+  threshold (5%, 8% coalitions, the German Minority exempt) and D'Hondt rebuild PKW's seats in every
+  district; the 460 elected match. District 19 is the city of Warsaw plus the votes abroad and on ships; two
+  military stations abroad without figures (district 19: PKW's district total). Committee names: the Senate's, plus the German Minority and five minor committees
+  by English Wikipedia's Sejm table (it gives them no abbreviations; MN and PJJ, from their Polish names, at the owner's decision; the others' English name is the label). Party
+  labels (December 12, 2026, both chambers): a party without a logo gets its abbreviation on its
+  color in the same rounded square (partyTile in web/js/pl/names.js); the Votes rows give the full
+  name with the abbreviation, "Law and Justice (PiS)"; in English a whole Polish word is translated
+  instead ("Lewica" -> "Left", and "The Left" alone, no Polish word in parentheses; committeeShort). Not yet:
+  seat dots on the district map, Coalitions (Combine for lists, seats against 231), 2019, MP photos.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

@@ -217,9 +217,9 @@ export function sidesBar(left, right, middle, total, need, needText) {
     : `<span class="sides-avatar" style="background:${side.color}" aria-hidden="true">${side.initials}</span>`);
   // the camp with the majority has its name in bold, as the US totals bar
   const who = (side, cls) => `<span class="sides-who ${cls}"${side.title ? ` title="${attr(side.title)}"` : ""}>${cls === "l" ? avatar(side) : ""}<span class="sides-text"><span class="sides-num">${sum(side)}</span><span class="sides-name${sum(side) >= need ? " has-control" : ""}"${sum(side) >= need ? ' title="Majority"' : ""}>${side.label}</span></span>${cls === "r" ? avatar(side) : ""}</span>`;
-  // a camp's parties: color, logo, name, seats
+  // a camp's parties: color, logo (or the country's tile with its abbreviation: tile), name, seats
   const list = side => side.parts.filter(p => p.seats).map(p =>
-    `<li title="${attr(`${p.title || p.label}: ${p.seats}`)}"><i class="sw" style="background:${p.color}"></i><span class="sides-logo${p.logo ? "" : " none"}${p.logoFull ? " full" : ""}">${p.logo ? `<img src="${p.logo}" alt="">` : ""}</span><span class="sides-label">${p.label}</span><b>${p.seats}</b></li>`).join("");
+    `<li title="${attr(`${p.title || p.label}: ${p.seats}`)}"><i class="sw" style="background:${p.color}"></i>${!p.logo && p.tile ? p.tile : `<span class="sides-logo${p.logo ? "" : " none"}${p.logoFull ? " full" : ""}">${p.logo ? `<img src="${p.logo}" alt="">` : ""}</span>`}<span class="sides-label">${p.label}</span><b>${p.seats}</b></li>`).join("");
   const mid = middle.filter(p => p.seats);
   return `<div class="sides">
     <div class="sides-head">${who(left, "l")}${who(right, "r")}</div>

@@ -15,6 +15,7 @@
   /* party logos are drawn for light backgrounds: a grey outline in light mode, a white tile in dark */
   --logo-tile: transparent;
   --logo-tile-rule: var(--rule);
+  --logo-full: 0;  /* a logo that is its own colored square (Lewica): fills its tile in light mode, framed in the white tile in dark (1) */
   --ink: #15202b;
   --muted: #5b6672;
   --rule: #cdd3da;
@@ -59,6 +60,7 @@
     --glass-edge: rgba(255, 255, 255, 0.07);
     --logo-tile: #fff;
     --logo-tile-rule: transparent;
+    --logo-full: 1;
     --ink: #e8ecf0;
     --muted: #9aa5b1;
     --rule: #2c3743;
@@ -98,6 +100,7 @@
   --glass-edge: rgba(255, 255, 255, 0.07);
   --logo-tile: #fff;
   --logo-tile-rule: transparent;
+  --logo-full: 1;
   --ink: #e8ecf0;
   --muted: #9aa5b1;
   --rule: #2c3743;
@@ -837,7 +840,9 @@ h1 {
 /* a camp's logo on a white tile (logos are drawn for light backgrounds), else its initials */
 .sides-avatar { width: 40px; height: 40px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
   flex: none; color: #fff; font-size: 13px; font-weight: 700; }
-.sides-avatar.logo { background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); padding: 3px; box-sizing: border-box; }
+/* every logo tile: the same inner space (about an eighth of the tile on each side), so logos that
+   fill their file and logos with room around them look alike; Lewica's square logo fills its tile */
+.sides-avatar.logo { background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); padding: 5px; box-sizing: border-box; }
 .sides-avatar.logo img { width: 100%; height: 100%; object-fit: contain; }
 .sides-bar { height: 14px; }
 .sides-bar .gap { flex: 1; }
@@ -850,11 +855,12 @@ h1 {
 .sides-foot li b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; margin-left: 4px; }
 .sides-logo.none { visibility: hidden; }
 /* a logo that is a colored square itself (Lewica's): rounded inside the tile like the tile */
-.sides-logo.full img { border-radius: 3px; }
 .sides-foot .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
 /* every logo in the same square (grey outline in light mode, white tile in dark), as the camps' (web/img/parties/pl/: wide logos have a square icon) */
-.sides-logo { display: inline-flex; background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); border-radius: 5px; width: 26px; height: 26px; padding: 2px; box-sizing: border-box; }
+.sides-logo { display: inline-flex; background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); border-radius: 5px; width: 26px; height: 26px; padding: 3px; box-sizing: border-box; }
 .sides-logo img { width: 100%; height: 100%; object-fit: contain; }
+.sides-logo.full { padding: calc(var(--logo-full) * 2px); border: 0; background: rgb(255 255 255 / var(--logo-full)); }
+.sides-logo.full img { border-radius: calc(5px - var(--logo-full) * 1.5px); }
 .sides-foot .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
 .tug-foot { margin-top: 6px; }
 .tug-lines { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
@@ -950,3 +956,45 @@ h1 {
 .ev-bar.stacked > span:first-child { border-radius: 4px 0 0 4px; }
 .ev-bar.stacked > span:last-of-type { border-radius: 0 4px 4px 0; }
 .ev-bar.stacked > span:only-of-type { border-radius: 4px; }
+
+/* Poland's Sejm (December 12, 2026): seats per list as tiles (logo, count, name), a list's logo
+   in place of a portrait, the elected MPs by list, and a district's seats as a small bar in the
+   Races card */
+.seat-tiles { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 12px 0 10px; }
+.seat-tile { display: inline-flex; align-items: center; gap: 8px; }
+.seat-tile > span:last-child { display: flex; flex-direction: column; line-height: 1.1; }
+.seat-tile b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.seat-tile b + span { font-size: 13px; color: var(--muted); }
+.seat-tile .avatar { width: 34px; height: 34px; margin: 0; }
+.avatar.list-logo { background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); border-radius: 8px; padding: 5px; box-sizing: border-box; }
+.avatar.list-logo img { position: static; object-fit: contain; }
+.avatar.list-logo.full { padding: calc(var(--logo-full) * 2.5px); border: 0; background: rgb(255 255 255 / var(--logo-full)); }
+.avatar.list-logo.full img { border-radius: calc(8px - var(--logo-full) * 2px); }
+h3.sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 18px 0 6px; }
+.mps { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.mps > li { margin-bottom: 8px; }
+.mps-list { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 2px; }
+.mps .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.mps ol { list-style: none; margin: 0; padding: 0 0 0 15px; }
+.mps ol li { display: flex; justify-content: space-between; gap: 8px; break-inside: avoid; }
+.mps-votes { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mini-seats { display: block; width: 64px; }
+.race-list:has(.mini-seats) { --race-cols: var(--what) minmax(0, 1fr) 64px minmax(4.2em, auto); }
+.race-list .status:has(.mini-seats) { display: flex; align-items: center; }
+.mini-seats .sides-bar { height: 8px; }
+/* a party without a logo (Poland): its abbreviation on its color, in the logos' rounded square */
+.party-tile { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 8px;
+  color: #fff; font-weight: 800; font-size: 12px; letter-spacing: -0.01em; line-height: 1; overflow: hidden; white-space: nowrap; }
+.party-tile.long { font-size: 10px; }
+.party-tile.avatar { position: relative; }
+.party-tile.small { width: 26px; height: 26px; border-radius: 5px; font-size: 9px; }
+.party-tile.small.long { font-size: 8px; }
+/* Poland's logos at one visual size (decided December 12, 2026): each tile fits its logo's longer
+   side, so a square logo (PiS) covers more of its tile than a wide one (Konfederacja's eagle,
+   Bezpartyjni's); these scale the fuller ones down to the same covered area (about 80% of the
+   tile's inner space, measured on each file), and the wide eagle up a little into the tile's margin.
+   Trzecia Droga's wordmark cannot grow to match */
+img[src$="/parties/pl/pis.svg"] { transform: scale(0.9); }
+img[src$="/parties/pl/konf-icon.svg"] { transform: scale(1.12); }
+img[src$="/parties/pl/ko-icon.svg"] { transform: scale(0.955); }
+img[src$="/parties/pl/pakt.svg"] { transform: scale(0.96); }

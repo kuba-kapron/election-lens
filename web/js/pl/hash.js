@@ -1,4 +1,4 @@
-// Shareable links for Poland: #year=2020&round=1&color=margin&map=powiats&place=1465 (color: margin,
+// Shareable links for Poland (the Senate and Sejm: #race=senate, #race=sejm, below): #year=2020&round=1&color=margin&map=powiats&place=1465 (color: margin,
 // share or shift); round 1's candidate groups: &groups=biejat+zandberg,mentzen+braun&off=nawrocki (groups.js)
 // Defaults (2025, round 2, Winner, gminas, the whole country) are left out.
 import { state } from "../state.js";
@@ -8,7 +8,9 @@ import { cmap, shading } from "./president.js";
 import { groupsParams, readGroups } from "./groups.js";
 import { SENATE_YEARS } from "./senate.js";
 import { useSenate } from "./data.js";
-import { senShape } from "./map.js";
+import { senShape, sejShape } from "./map.js";
+import { SEJM_YEARS } from "./sejm.js";
+import { useSejm } from "./data.js";
 
 export function writeHash() {
   const p = new URLSearchParams();
@@ -18,6 +20,17 @@ export function writeHash() {
     if (state.year !== SENATE_YEARS[SENATE_YEARS.length - 1]) p.set("year", state.year);
     if (state.cmap === "margin") p.set("color", "margin");
     if (state.level === "gminas") p.set("map", "gminas");
+    if (state.sel.type !== "nation") p.set("place", state.sel.type === "district" ? `d${state.sel.id}` : state.sel.id);
+    history.replaceState(null, "", location.pathname + location.search + "#" + p.toString());
+    return;
+  }
+  // the Sejm: #race=sejm&color=winner&map=gminas&place=d13 (a district) or a TERYT code; by
+  // default by district, Margin
+  if (state.office === "sejm") {
+    p.set("race", "sejm");
+    if (state.year !== SEJM_YEARS[SEJM_YEARS.length - 1]) p.set("year", state.year);
+    if (state.cmap !== "margin") p.set("color", "winner");
+    if (state.level !== "districts") p.set("map", state.level);
     if (state.sel.type !== "nation") p.set("place", state.sel.type === "district" ? `d${state.sel.id}` : state.sel.id);
     history.replaceState(null, "", location.pathname + location.search + "#" + p.toString());
     return;
@@ -47,6 +60,24 @@ export async function readHash() {
     const id = p.get("place") ?? "";
     const sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : { type: "unit", id };
     state.sel = id && senShape(sel) ? sel : { type: "nation" };
+    return;
+  }
+  if (p.get("race") === "sejm") {
+    state.office = "sejm";
+    state.year = SEJM_YEARS.includes(+p.get("year")) ? +p.get("year") : SEJM_YEARS[SEJM_YEARS.length - 1];
+    await useSejm(state.year);
+    state.round = null;
+    state.cmap = p.get("color") === "winner" ? "winner" : "margin";
+    state.level = LEVELS.includes(p.get("map")) ? p.get("map") : "districts";
+    state.arrows = false;
+    const id = p.get("place") ?? "";
+    let sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : id && shapeById.has(id) ? { type: typeOfId(id), id } : { type: "nation" };
+    if (sel.type !== "nation" && !sejShape(sel)) sel = { type: "nation" };
+    // what the level has: by district a district or gmina, else no district (a city with powiat rights as its powiat)
+    if (state.level === "districts" && ["voivodeship", "powiat"].includes(sel.type)) sel = { type: "nation" };
+    if (state.level !== "districts" && sel.type === "district") sel = { type: "nation" };
+    if (state.level !== "districts" && sel.type === "gmina" && !hasGminas(id.slice(0, 4))) sel = { type: "powiat", id: id.slice(0, 4) };
+    state.sel = sel;
     return;
   }
   state.office = "president";

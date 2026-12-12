@@ -4,6 +4,24 @@
 // rights. Gminas: PKW's "m. X" (a town) is "X", "gm. X" is "Gmina X".
 import { results } from "./data.js";
 import { hasGminas, parentOf } from "./map.js";
+import { site } from "../site.js";
+
+// A committee's short label (Sejm and Senate, decided December 12, 2026): its abbreviation, but in
+// English a whole Polish word is translated ("Lewica" -> "Left": its name is "The Left"), so the
+// full name never carries a Polish word in parentheses ("The Left", not "The Left (Lewica)")
+const WORD_EN = { lewica: "Left" };
+export const committeeShort = (code, k) => (site.lang !== "pl" && WORD_EN[code]) || k?.abbr || null;
+// the full name with the abbreviation: "Law and Justice (PiS)"; "The Left"; a name alone without one
+export function committeeFull(code, k) {
+  const name = site.lang === "pl" ? k.pl : k.en, short = committeeShort(code, k);
+  return short && !(site.lang !== "pl" && WORD_EN[code]) && short !== name ? `${name} (${short})` : name;
+}
+// a square tile in the party's color with its abbreviation, where it has no logo (else the
+// initials of its Polish name: "PJJ"); the same shape as the logos' tiles
+export function partyTile(code, k, color, cls = "") {
+  const text = committeeShort(code, k) ?? k.pl.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 3);
+  return `<span class="party-tile${cls}${text.length > 3 ? " long" : ""}" style="background:${color}" aria-hidden="true">${text}</span>`;
+}
 
 // the voivodeships' usual English names
 export const VOIVODESHIP_EN = {

@@ -4,18 +4,21 @@
 // a powiat its gminas; the places around it stay at the level they had.
 import { state } from "../state.js";
 import { gArrows, mapHandlers, selPath } from "../map.js";
-import { LEVELS, TYPE_OF_LEVEL, depth, gminaCount, mapYear, outline, path, sen, shapeById, shapes, typeOfId, voivLines } from "./data.js";
+import { LEVELS, TYPE_OF_LEVEL, depth, gminaCount, mapYear, outline, path, sej, sen, shapeById, shapes, typeOfId, voivLines } from "./data.js";
 import { colorOf } from "./colors.js";
 import { cmap, finalists, shiftOf } from "./president.js";
 
 export const groups = {};
-let lines, edge, senLines;
+let lines, edge, senLines, sejLines, sejGroup;
 export const senGroups = {};
 export function plLayers(g, before) {
   for (const l of LEVELS) groups[l] = g.insert("g", before).attr("class", `pl-${l}`);
   // the Senate (senate.js): the gminas and city pieces, then the 100 districts over them
   for (const l of ["units", "districts"]) senGroups[l] = g.insert("g", before).attr("class", `pl-sen-${l}`).style("display", "none");
+  // the Sejm (sejm.js): its 41 districts over the president's layers (Map by: Districts)
+  sejGroup = g.insert("g", before).attr("class", "pl-sejm-districts").style("display", "none");
   lines = g.insert("path", before).attr("class", "states");
+  sejLines = g.insert("path", before).attr("class", "states").style("display", "none");
   senLines = g.insert("path", before).attr("class", "states sen-lines").style("display", "none");
   edge = g.insert("path", before).attr("class", "states").style("stroke", "none");
 }
@@ -27,6 +30,17 @@ export function senLayer(l) {
   senDrawn[l] = sen;
   senLines.attr("d", path(sen.lines));
   return sel.data(sen[l], f => f.properties.id)
+    .join(enter => enter.append("path").attr("class", "county").call(mapHandlers))
+    .attr("d", path);
+}
+// the Sejm's districts, drawn again only for another year's
+let sejDrawn = null;
+export function sejLayer() {
+  const sel = sejGroup.selectAll("path.county");
+  if (sejDrawn === sej) return sel;
+  sejDrawn = sej;
+  sejLines.attr("d", path(sej.lines));
+  return sel.data(sej.districts, f => f.properties.id)
     .join(enter => enter.append("path").attr("class", "county").call(mapHandlers))
     .attr("d", path);
 }
@@ -79,12 +93,15 @@ export function listPlaces(sel) {
 export const shownPlaces = () => LEVELS.flatMap(l => shapes[l].filter(f => shown(f.properties.id)).map(f => ({ type: TYPE_OF_LEVEL[l], id: f.properties.id })));
 
 export function drawSelection() {
-  const senateOn = state.office === "senate";
+  const senateOn = state.office === "senate", sejDistricts = state.office === "sejm" && state.level === "districts";
   for (const l of LEVELS) groups[l].style("display", senateOn ? "none" : null);
   for (const l in senGroups) senGroups[l].style("display", senateOn ? null : "none");
   senLines.style("display", senateOn ? null : "none");
-  lines.style("display", senateOn ? "none" : null);
+  sejGroup.style("display", sejDistricts ? null : "none");
+  sejLines.style("display", sejDistricts ? null : "none");
+  lines.style("display", senateOn || sejDistricts ? "none" : null);
   if (senateOn) return drawSenateSelection();
+  if (sejDistricts) return drawSejmSelection();
   const s = state.sel, f = s.type === "nation" ? null : shapeById.get(s.id);
   selPath.attr("d", f ? path(f) : null);
   for (const l of LEVELS) {
@@ -99,7 +116,7 @@ export function drawSelection() {
 // right and up = toward the PiS-backed candidate, longer = bigger shift, the same screen size at
 // every zoom. Voivodeships get longer arrows than powiats, powiats than the 2,500 gminas
 export function drawArrows() {
-  const on = state.office !== "senate" && cmap() === "shift" && state.arrows;
+  const on = state.office === "president" && cmap() === "shift" && state.arrows;
   gArrows.style("display", on ? null : "none");
   d3.select("#map").classed("arrows-on", on);
   if (!on) { gArrows.selectAll("*").remove(); return; }
@@ -158,3 +175,33 @@ export function senTarget(f) {
 export const senShown = () => (state.level === "gminas" ? sen.units.map(f => ({ type: "unit", id: f.properties.id }))
   : [...sen.districts.filter(f => !senOpen(f.properties.id)).map(f => ({ type: "district", id: f.properties.id })),
     ...sen.units.filter(f => senOpen(sen.unitDistrict[f.properties.id])).map(f => ({ type: "unit", id: f.properties.id }))]);
+
+// The Sejm by district (Map by: Districts): the 41 districts; a selected district opens into its
+// gminas while the others stay whole. The other levels are the president's (drawSelection above)
+export const sejDistrictOf = sel => (sel.type === "district" ? sel.id : sel.type === "gmina" ? sej.gminaDistrict[sel.id] : null);
+export const sejShape = sel => (sel.type === "district" ? sej.byId.get(`d${sel.id}`) : sel.type === "nation" ? null : shapeById.get(sel.id));
+function drawSejmSelection() {
+  const s = state.sel, open = sejDistrictOf(s), f = sejShape(s);
+  selPath.attr("d", f ? path(f) : null);
+  for (const l of LEVELS) {
+    layer(l)
+      .style("display", d => (l === "gminas" && open != null && sej.gminaDistrict[d.properties.id] === open ? null : "none"))
+      .classed("dim", false).classed("pickable", l === "gminas");
+  }
+  sejLayer()
+    .style("display", d => (d.properties.id === open ? "none" : null))
+    .classed("dim", d => open != null && d.properties.id !== open)
+    .classed("pickable", () => false);
+}
+// what a click picks by district: a district, then (inside the selected one) its gmina
+export function sejTarget(f) {
+  if (sej.isDistrict.has(f)) return { type: "district", id: f.properties.id };
+  const id = f.properties.id, d = sej.gminaDistrict[id];
+  return d === sejDistrictOf(state.sel) ? { type: "gmina", id } : { type: "district", id: d };
+}
+// the places on the Sejm's district map right now
+export const sejShown = () => {
+  const open = sejDistrictOf(state.sel);
+  return [...sej.districts.filter(f => f.properties.id !== open).map(f => ({ type: "district", id: f.properties.id })),
+    ...(open == null ? [] : shapes.gminas.filter(f => sej.gminaDistrict[f.properties.id] === open).map(f => ({ type: "gmina", id: f.properties.id })))];
+};

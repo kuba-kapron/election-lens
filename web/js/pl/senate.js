@@ -9,7 +9,7 @@ import { badgeMarks } from "../map.js";
 import { personRow } from "./components.js";
 import { colors, committeeColor, committeeRamp } from "./colors.js";
 import { partyLogos, senate } from "./data.js";
-import { placeName as gminaName } from "./names.js";
+import { committeeShort, partyTile, placeName as gminaName } from "./names.js";
 import { senDistrictOf, senLayer, senShown, senTarget } from "./map.js";
 import { BINS } from "./president.js";
 import { flagBox } from "../components.js";
@@ -26,7 +26,7 @@ const spectrumIndex = code => SPECTRUM.indexOf(SPECTRUM.includes(code) ? code : 
 // the full name on hover); a voters' committee or minor party has no tag, its name on hover
 export function candOf(i) {
   const c = election().candidates[i], k = election().committees[c.committee];
-  return { ...c, party: k ? { abbr: k.abbr, en: k.en, pl: k.pl } : null, color: committeeColor(c.committee), noPhoto: true };
+  return { ...c, party: k ? { abbr: committeeShort(c.committee, k), en: k.en, pl: k.pl } : null, color: committeeColor(c.committee), noPhoto: true };
 }
 // a place's row: [eligible voters, valid ballots, valid votes, votes per candidate of its district]
 // and those candidates (indices), for a district or a gmina (unit)
@@ -106,12 +106,13 @@ export const senateView = {
       // against PiS; anyone else in the middle
       const won = e.candidates.filter(c => c.won), count = f => won.filter(f).length;
       const part = (code, label, title, f) => ({ label, title, seats: count(f), color: committeeColor(code),
-        logo: partyLogos[code] ? `/img/parties/pl/${partyLogos[code]}` : null, logoFull: code === "lewica" });  // Lewica's is a colored square
+        logo: partyLogos[code] ? `/img/parties/pl/${partyLogos[code]}` : null, logoFull: code === "lewica",  // Lewica's is a colored square
+        tile: code && e.committees[code] ? partyTile(code, e.committees[code], committeeColor(code), " small") : null });  // no logo: its abbreviation
       const left = { label: "Senate Pact", initials: "SP", color: committeeColor("ko"),
         logo: partyLogos["senate-pact"] ? `/img/parties/pl/${partyLogos["senate-pact"]}` : null, title: "Pakt Senacki: the opposition's joint candidates (KO, Trzecia Droga, Lewica and independents)", parts: [
         part("ko", "KO", e.committees.ko.en, c => c.pact === "pact" && c.committee === "ko"),
         part("td", "TD", e.committees.td.en, c => c.pact === "pact" && c.committee === "td"),
-        part("lewica", "Lewica", e.committees.lewica.en, c => c.pact === "pact" && c.committee === "lewica"),
+        part("lewica", committeeShort("lewica", e.committees.lewica), e.committees.lewica.en, c => c.pact === "pact" && c.committee === "lewica"),
         part("pakt", "Independents", "Independents who ran as the pact's candidates", c => c.pact === "pact" && c.committee === "pakt"),
         part(null, "Backed", "Independents the pact backed informally by not standing against them", c => c.pact === "backed"),
       ] };
@@ -152,7 +153,7 @@ export const senateView = {
     const e = senate.elections[String(y)], seats = {};
     for (const c of e.candidates) if (c.won) seats[c.committee ?? "other"] = (seats[c.committee ?? "other"] || 0) + 1;
     const top = Object.keys(seats).sort((a, b) => seats[b] - seats[a])[0];
-    return { party: top, color: committeeColor(top === "other" ? null : top), text: `${y}: ${Object.entries(seats).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${e.committees[k]?.abbr ?? "Others"} ${n}`).join(", ")}` };
+    return { party: top, color: committeeColor(top === "other" ? null : top), text: `${y}: ${Object.entries(seats).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${committeeShort(k, e.committees[k]) ?? "Others"} ${n}`).join(", ")}` };
   },
   roundRaces: () => [],
   headline: () => [`How Poland voted, <span class="nowrap">${state.year} Senate election</span>`,
@@ -162,7 +163,7 @@ export const senateView = {
   legend() {
     const codes = [...new Set(senShown().map(s => leadOf(s)).filter(Boolean).map(l => election().candidates[l.lead].committee ?? null))]
       .sort((a, b) => (a === null) - (b === null) || spectrumIndex(a) - spectrumIndex(b));  // Others last
-    const name = k => (k === "pakt" ? "Pact independents" : election().committees[k]?.abbr ?? "Others");
+    const name = k => (k === "pakt" ? "Pact independents" : committeeShort(k, election().committees[k]) ?? "Others");
     const title = k => election().committees[k]?.en ?? "Voters' committees and smaller parties";
     const note = state.level === "gminas" || senDistrictOf(state.sel)
       ? `<span class="legend-note">Wrocław, Łódź and Kraków are split between two districts each. In Łódź, two small areas on the city's edge (polling areas 72 and 119) are drawn approximately, from the addresses on their streets.</span>` : "";

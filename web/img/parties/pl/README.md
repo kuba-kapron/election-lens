@@ -31,7 +31,12 @@ from English Wikipedia's 202 x 184 pixel
 under US fair use. Used here at the owner's decision (December 11, 2026) only to identify the
 coalition next to its seats on the Senate results page.
 
-Left out: Konfederacja (non-free, fair use only): a colored square instead.
+Konfederacja (`konf.svg`; shown as `konf-icon.svg`, the crowned eagle without the name under it: only
+the SVG's view box changes): English Wikipedia's
+[Logo_of_the_Confederation_Liberty_and_Independence.svg](https://en.wikipedia.org/wiki/File:Logo_of_the_Confederation_Liberty_and_Independence.svg),
+**Not free**: the file page marks it copyrighted, used there under US fair use; no free
+version exists on Commons or Polish Wikipedia. Used here at the owner's decision (December 12, 2026)
+only to identify the party next to its seats and votes on the Sejm results page.
 
 The logos are party symbols and may be protected as trademarks. They are used here only to
 identify each party next to its seats, not to suggest any endorsement.
