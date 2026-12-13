@@ -30,7 +30,7 @@ Checks (the build stops when one fails):
 Output, per year: {"date", "lists": [code, ...] (the national list order: list numbers 1, 2, ...;
 the German Minority last), "committees": {code: {abbr, en, pl, coalition, minority}},
 "national": row, "voivodeships", "powiats", "gminas": {id: row}, "districts": {"1": {"seats",
-"row", "won": [seats per list], "elected": [{name, full, list, votes, party, backed}]}}, "gminaDistrict": {gmina: district},
+"seat" (the town of its electoral commission), "row", "won": [seats per list], "elected": [{name, full, list, votes, party, backed}]}}, "gminaDistrict": {gmina: district},
 "passed": [codes of the lists in the share-out], "threshold":
 {code: share of the national valid votes}}. A row is [eligible voters, valid ballots, valid
 votes, votes per list...] as for the president, every row the same length (a list not standing
@@ -59,6 +59,13 @@ SEJM_COMMITTEES["KOMITET WYBORCZY ANTYPARTIA"] = ("antypartia", None, "Anti-part
 SEJM_COMMITTEES["KOMITET WYBORCZY RUCH NAPRAWY POLSKI"] = ("rnp", None, "Repair Poland Movement", "Ruch Naprawy Polski")
 MINORITY = {"mn"}
 SEATS = 460
+# Four districts whose commission sits outside them since 2019 are named by their seat before it
+# (decided December 12, 2026, by the owner: three "Katowice" districts, Katowice in one, told
+# readers little). Two sources: Polish Wikipedia's "Okręgi wyborcze do Sejmu Rzeczypospolitej
+# Polskiej" (its table) and each district's article (29, 30, 32: "Gliwice (2011–2019)", "Rybnik
+# (2011–2019)", "Sosnowiec (2011–2019)"; 12: the table only). District: (PKW's seat now, the name)
+SEAT_BEFORE_2019 = {"12": ("Kraków", "Chrzanów"), "29": ("Katowice", "Gliwice"),
+                    "30": ("Bielsko-Biała", "Rybnik"), "32": ("Katowice", "Sosnowiec")}
 THRESHOLD, COALITION_THRESHOLD = 0.05, 0.08
 
 ELIGIBLE = "Liczba wyborców uprawnionych do głosowania"
@@ -159,13 +166,21 @@ def build(year):
     for d in levels["districts"]:
         stood = {code for (dd, code) in pkw_won if dd == d}
         assert pkw_in[d] == passed & stood, (d, pkw_in[d], passed & stood)
+    # each district's name: the town of its electoral commission ("Siedziba OKW"), as PKW and the
+    # press name them ("okręg nr 7 Chełm"); two districts can share one (19 and 20: Warszawa)
+    _, orows = read(raw / "okregi_sejm_utf8.csv")
+    seat_town = {r[0]: r[6] for r in orows}
+    for d, (now, before) in SEAT_BEFORE_2019.items():
+        assert seat_town[d] == now, (d, seat_town[d])
+        seat_town[d] = before
+    assert set(seat_town) == set(levels["districts"]) and all(seat_town.values())
     districts = {}
     for d in sorted(levels["districts"], key=int):
         row = levels["districts"][d]
         votes = [row[3 + i] if codes[i] in passed else 0 for i in range(len(codes))]
         won = dhondt(votes, seats[d])
         assert won == [pkw_won.get((d, code), 0) for code in codes], (d, won)
-        districts[d] = {"seats": seats[d], "row": row, "won": won, "elected": []}
+        districts[d] = {"seats": seats[d], "seat": seat_town[d], "row": row, "won": won, "elected": []}
 
     # the elected: each list's most voted candidates
     _, crows = read(raw / "kandydaci_sejm_utf8.csv")

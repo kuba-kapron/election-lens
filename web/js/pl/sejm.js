@@ -9,8 +9,8 @@ import { badgeMarks } from "../map.js";
 import { site } from "../site.js";
 import { colors, committeeColor, committeeRamp } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, partyLogos, sej, sejm } from "./data.js";
-import { WARSAW, committeeFull, committeeShort, hintFor, parentName, partyTile, placeName, shortName, sortName } from "./names.js";
-import { layer, listPlaces, parentOf, sejDistrictOf, sejLayer, sejShown, sejTarget, shownPlaces, targetOf } from "./map.js";
+import { CITY_EN, WARSAW, committeeFull, committeeShort, hintFor, parentName, partyTile, placeName, shortName, sortName } from "./names.js";
+import { setSeatsOf, layer, listPlaces, parentOf, sejDistrictOf, sejLayer, sejShown, sejTarget, shownPlaces, targetOf } from "./map.js";
 import { BINS } from "./president.js";
 
 export const SEJM_YEARS = [2023];
@@ -18,7 +18,16 @@ export const MAJORITY = 231;
 const election = () => sejm.elections[String(state.year)] ?? sejm.elections["2023"];
 // Winner | Margin (decided December 12, 2026, by the owner: Margin, though no two lists dominate,
 // which would give Share by the site's rule; the default with the map by district)
-const cmapS = () => (state.cmap === "margin" ? "margin" : "winner");
+// Winner by district shows the seats (decided December 12, 2026: in districts with many seats the
+// list that came first says little): one dot per seat (map.js), each district lightly tinted by the
+// list with the most seats there. Below the districts there are no seats: Winner is the list first
+const cmapS = () => (state.cmap === "margin" ? "margin" : state.level === "districts" ? "seats" : "winner");
+// the list with the most seats in a district (more votes breaks a tie)
+const seatLeader = d => { const e = election().districts[d]; return e.won.map((n, i) => i).sort((a, b) => e.won[b] - e.won[a] || e.row[3 + b] - e.row[3 + a])[0]; };
+setSeatsOf(() => (cmapS() !== "seats" ? null : Object.entries(election().districts).map(([id, d]) => ({
+  id, dots: d.won.map((n, i) => i).filter(i => d.won[i]).sort((a, b) => spectrumIndex(listOf(a).code) - spectrumIndex(listOf(b).code))
+    .flatMap(i => Array(d.won[i]).fill(listOf(i).color)),
+}))));
 const byDistrict = () => state.level === "districts";
 // lists left to right as on the political spectrum (the seats bar, the legend); minor ones in the middle
 const SPECTRUM = ["lewica", "ko", "td", null, "bs", "mn", "pis", "konf"];
@@ -60,9 +69,21 @@ export function districtPlaces(d, n = 3) {
 }
 // the places above one: by district, a gmina's district; else the president's
 export const sejParent = sel => (byDistrict() ? (sel.type === "gmina" ? { type: "district", id: sej.gminaDistrict[sel.id] } : { type: "nation" }) : parentOf(sel));
-export const sejPlaceName = sel => (sel.type === "district" ? districtLabel(sel.id) : placeName(sel));
+// a district's name: the town of its electoral commission, as PKW and the press name it (decided
+// December 12, 2026): "7. Chełm"; in English a city with an English name translated ("Warsaw").
+// Four districts whose commission sits outside them go by their seat before 2019 (Chrzanów,
+// Gliwice, Rybnik, Sosnowiec: build_sejm.py). A town with more than one district gets I, II in the
+// districts' order, as English Wikipedia names them: 19 Warsaw I (the city), 20 Warsaw II (around it)
+const ROMAN = ["I", "II", "III", "IV", "V"];
+export function districtName(d) {
+  const ds = election().districts, town = ds[d].seat, same = Object.keys(ds).filter(k => ds[k].seat === town).sort((a, b) => a - b);
+  const name = CITY_EN[town] ?? town;
+  return same.length > 1 ? `${name} ${ROMAN[same.indexOf(d)]}` : name;
+}
+export const sejPlaceName = sel => (sel.type === "district" ? `${districtLabel(sel.id)}, ${districtName(sel.id)}` : placeName(sel));
 export function sejParentName(sel) {
-  if (sel.type === "district") return `Around ${districtPlaces(sel.id).join(", ")}`;
+  // district 19 is the city of Warsaw (its 18 districts), with the votes abroad and on ships
+  if (sel.type === "district") return sel.id === "19" ? "The city of Warsaw, abroad and ships" : `Around ${districtPlaces(sel.id).join(", ")}`;
   if (byDistrict() && sel.type === "gmina") return `${districtLabel(sej.gminaDistrict[sel.id])}, Sejm`;
   return parentName(sel);
 }
@@ -70,6 +91,7 @@ export function sejParentName(sel) {
 function fill(sel) {
   const l = leadOf(sel);
   if (!l) return colors.nodata;
+  if (cmapS() === "seats") return listOf(sel.type === "district" ? seatLeader(sel.id) : l.lead).ramp[0];
   const c = listOf(l.lead);
   return cmapS() === "margin" ? c.ramp[stepOf(l.m, BINS)] : c.color;
 }
@@ -80,6 +102,9 @@ const leanSpan = l => {
 };
 const logoPic = c => (c.logo ? `<span class="avatar list-logo${c.code === "lewica" ? " full" : ""}" aria-hidden="true"><img src="${c.logo}" alt=""></span>`
   : partyTile(c.code, c.k, c.color, " avatar"));
+// lists with seats, most seats first; a tie by votes there (decided December 12, 2026): row is the
+// place's row (district or country)
+const bySeats = (won, row) => won.map((n, i) => i).filter(i => won[i]).sort((a, b) => won[b] - won[a] || row[3 + b] - row[3 + a]);
 // seats as a bar, the lists left to right (a district's, or the country's with the majority mark)
 function seatsBar(won, total, need) {
   const order = won.map((n, i) => i).filter(i => won[i]).sort((a, b) => spectrumIndex(listOf(a).code) - spectrumIndex(listOf(b).code));
@@ -87,7 +112,7 @@ function seatsBar(won, total, need) {
   return `<div class="bar ev-bar stacked sides-bar"${need ? ` style="--need:${need / total}"` : ""}>${order.map(seg).join("")}${need ? `<i class="need" title="${need} seats for a majority"></i>` : ""}</div>`;
 }
 // the seats per list as tiles: logo, big count, name
-const seatTiles = won => `<div class="seat-tiles">${won.map((n, i) => i).filter(i => won[i]).sort((a, b) => won[b] - won[a]).map(i => {
+const seatTiles = (won, row) => `<div class="seat-tiles">${bySeats(won, row).map(i => {
   const c = listOf(i);
   return `<span class="seat-tile" title="${attr(c.title)}">${logoPic(c)}<span><b>${won[i]}</b><span>${c.label}</span></span></span>`;
 }).join("")}</div>`;
@@ -125,7 +150,7 @@ export const sejmView = {
     }).join("");
     let extra = "";
     if (target.type === "district") {
-      const d = election().districts[target.id], won = d.won.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]);
+      const d = election().districts[target.id], won = bySeats(d.won, d.row).map(i => [d.won[i], i]);
       extra = `<span class="tip-note">${d.seats} seats: ${won.map(([n, i]) => `${listOf(i).label} ${n}`).join(" · ")}</span>`;
     }
     const hint = target.type === "district" ? (sejDistrictOf(state.sel) !== target.id ? `<span class="hint">Click to see its gminas</span>` : "")
@@ -139,7 +164,7 @@ export const sejmView = {
       const order = l.order.filter(i => listOf(i).passed || v[3 + i] / v[2] >= 0.01);
       const rest = l.order.filter(i => !order.includes(i)).reduce((a, i) => a + v[3 + i], 0);
       return head(s, `${state.year} · ${monthDay(e.date)} · 460 seats in 41 districts`)
-        + seatTiles(won) + seatsBar(won, 460, MAJORITY) + `<p class="tug-need">${MAJORITY} seats for a majority</p>`
+        + seatTiles(won, v) + seatsBar(won, 460, MAJORITY) + `<p class="tug-need">${MAJORITY} seats for a majority</p>`
         + `<h3 class="sub">Votes</h3><div class="cand">${order.map(i => listRow(i, v, won, true)).join("")}${rest ? candRowHtml({ pic: `<span class="avatar empty" aria-hidden="true"></span>`, label: "Others", big: pct(rest / v[2]), bar: shareBar(rest / v[2], "var(--muted)"), small: `${fmtInt(rest)} votes` }) : ""}</div>`
         + `<p class="note">${fmtInt(v[2])} valid votes · turnout ${pct(v[1] / v[0])}</p>`
         + `<p class="note">Each district's seats are shared out among the lists with 5% of the national vote (8% for a coalition of parties; a national minority's list is exempt), in proportion to their votes there (D'Hondt). Votes abroad and on ships count in district 19 (Warsaw).</p>`;
@@ -151,16 +176,9 @@ export const sejmView = {
       const d = e.districts[s.id];
       const order = l.order.filter(i => d.won[i] || v[3 + i] / v[2] >= 0.01);
       const rest = l.order.filter(i => !order.includes(i)).reduce((a, i) => a + v[3 + i], 0);
-      // the elected, list by list (most seats first), each by personal votes
-      const lists = d.won.map((n, i) => i).filter(i => d.won[i]).sort((a, b) => d.won[b] - d.won[a]);
-      const mps = lists.map(i => {
-        const c = listOf(i), people = d.elected.filter(p => p.list === i);
-        return `<li><span class="mps-list"><i class="sw" style="background:${c.color}"></i>${c.label}</span><ol>${people.map(p => `<li><span>${p.name}</span><span class="mps-votes">${fmtInt(p.votes)}</span></li>`).join("")}</ol></li>`;
-      }).join("");
-      return head(s, `${where} · ${d.seats} seats`) + seatTiles(d.won) + seatsBar(d.won, d.seats)
+      return head(s, `${where} · ${d.seats} seats`) + seatTiles(d.won, d.row) + seatsBar(d.won, d.seats)
         + `<h3 class="sub">Votes</h3><div class="cand">${order.map(i => listRow(i, v, d.won)).join("")}${rest ? candRowHtml({ pic: `<span class="avatar empty" aria-hidden="true"></span>`, label: "Others", big: pct(rest / v[2]), bar: shareBar(rest / v[2], "var(--muted)"), small: `${fmtInt(rest)} votes` }) : ""}</div>`
         + `<p class="note">${fmtInt(v[2])} valid votes · turnout ${pct(v[1] / v[0])}</p>`
-        + `<h3 class="sub">Elected</h3><ul class="mps">${mps}</ul><p class="note">Each list's seats go to its candidates with the most votes. Personal votes in the district.</p>`
         + (s.id === "19" ? `<p class="note">The city of Warsaw, with the votes cast abroad and on ships.</p>` : "");
     }
     // a voivodeship, powiat or gmina: votes only (seats are shared out by district)
@@ -173,9 +191,24 @@ export const sejmView = {
   yearResult(y) {
     const e = sejm.elections[String(y)], won = e.lists.map(() => 0);
     for (const d of Object.values(e.districts)) d.won.forEach((n, i) => { won[i] += n; });
-    const order = won.map((n, i) => i).filter(i => won[i]).sort((a, b) => won[b] - won[a]);
+    const order = bySeats(won, e.national);
     const label = i => committeeShort(e.lists[i], e.committees[e.lists[i]]) ?? e.committees[e.lists[i]].en;
     return { party: e.lists[order[0]], color: committeeColor(e.lists[order[0]]), text: `${y}: ${order.map(i => `${label(i)} ${won[i]}`).join(", ")}` };
+  },
+  // the elected MPs of the district in view (decided December 12, 2026): a card of their own under
+  // the map and panel, above the gminas; list by list (most seats first), each MP by personal votes
+  elected() {
+    const s = state.sel;
+    if (s.type !== "district") return "";
+    const d = election().districts[s.id];
+    const lists = bySeats(d.won, d.row);
+    return `<div class="races-head"><h3>Elected in ${sejPlaceName(s)}</h3><span class="races-sub">${d.seats} seats</span></div>
+      <div class="mps">${lists.map(i => {
+        const c = listOf(i), people = d.elected.filter(p => p.list === i);
+        return `<section><h4 title="${attr(c.title)}">${logoPic(c)}<span>${c.label}</span><b>${d.won[i]}</b></h4><ol>${people.map(p =>
+          `<li><span>${p.name}</span><span class="mps-votes">${fmtInt(p.votes)}</span></li>`).join("")}</ol></section>`;
+      }).join("")}</div>
+      <p class="note">Each list's seats go to its candidates with the most votes; personal votes in the district.</p>`;
   },
   roundRaces: () => [],
   headline: () => [`How Poland voted, <span class="nowrap">${state.year} Sejm election</span>`,
@@ -186,6 +219,12 @@ export const sejmView = {
     const shownNow = byDistrict() ? sejShown() : shownPlaces();
     const leads = [...new Set(shownNow.map(s => leadOf(s)?.lead).filter(i => i != null))]
       .sort((a, b) => spectrumIndex(listOf(a).code) - spectrumIndex(listOf(b).code)).map(listOf);
+    if (cmapS() === "seats") {
+      const won = nationWon(), dot = c => `<svg class="sw dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="${c}"/></svg>`;
+      return won.map((n, i) => i).filter(i => won[i]).sort((a, b) => spectrumIndex(listOf(a).code) - spectrumIndex(listOf(b).code))
+        .map(i => `<span class="key" title="${attr(listOf(i).title)}">${dot(listOf(i).color)}${listOf(i).label}</span>`).join("")
+        + `<span>One dot per seat; each district lightly tinted by the list with the most seats there</span>`;
+    }
     if (cmapS() === "margin") return scaleRows(leads.map(c => ({ label: c.label, ramp: c.ramp })), BINS) + `<span>Lead over the next list, in points</span>`;
     const box = c => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="${c}"/></svg>`;
     return leads.map(c => `<span class="key" title="${attr(c.title)}">${box(c.color)}${c.label}</span>`).join("");
@@ -200,7 +239,7 @@ export const sejmView = {
       places = sel.type === "nation" ? Object.keys(e.districts).map(id => ({ type: "district", id }))
         : Object.keys(e.gminaDistrict).filter(g => e.gminaDistrict[g] === sel.id).map(id => ({ type: "gmina", id }))
           .sort((a, b) => sortName(a).localeCompare(sortName(b), "pl"));
-      title = sel.type === "nation" ? "Sejm districts" : `Gminas in ${districtLabel(sel.id)}`;
+      title = sel.type === "nation" ? "Sejm districts" : `Gminas in ${sejPlaceName(sel)}`;
     } else {
       places = listPlaces(sel).sort((a, b) => sortName(a).localeCompare(sortName(b), "pl"));
       if (!places.length) return null;
@@ -211,9 +250,9 @@ export const sejmView = {
       const l = leadOf(k);
       if (!l) return null;
       const c = listOf(l.lead);
-      const what = k.type === "district" ? `<span title="${attr(sejParentName(k))}">${k.id}. ${districtPlaces(k.id, 1)[0]}</span>`
+      const what = k.type === "district" ? `<span title="${attr(sejParentName(k))}">${k.id}. ${districtName(k.id)}</span>`
         : `<span title="${attr(`${placeName(k)}${parentName(k) ? `, ${parentName(k)}` : ""}`)}">${shortName(k)}</span>`;
-      const seats = k.type === "district" ? `<span class="mini-seats" title="${attr(e.districts[k.id].won.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(([n, i]) => `${listOf(i).label} ${n}`).join(" · "))}">${seatsBar(e.districts[k.id].won, e.districts[k.id].seats)}</span>` : "";
+      const seats = k.type === "district" ? `<span class="mini-seats" title="${attr(bySeats(e.districts[k.id].won, e.districts[k.id].row).map(i => `${listOf(i).label} ${e.districts[k.id].won[i]}`).join(" · "))}">${seatsBar(e.districts[k.id].won, e.districts[k.id].seats)}</span>` : "";
       // the spectrum order: the leader's place on it, then the lead
       return { m: l.m * (spectrumIndex(c.code) < 3 ? 1 : -1), html: raceRow(`data-go="${k.type}:${k.id}"`, what, whoCell(c.label), seats, leanSpan(l)) };
     }).filter(Boolean);

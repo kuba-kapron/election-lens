@@ -514,9 +514,14 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   though five lists split the vote, an override of the Share rule); by district a selected district opens
   into its gminas, a place is a district or a gmina (another level keeps what fits, sejmFit). Panel:
   the country's seats as tiles (logo, count, name), a seats bar with the mark at 231, each list's votes
-  (under the threshold noted); a district: its seats, votes and the elected MPs by list with their
-  personal votes; other places: votes only. Races card by district: each district's seats as a small
-  bar. Results: PKW's station counts summed, checked against PKW's gmina and district tables; the
+  (under the threshold noted); a district: its seats and votes, and under the map and panel (above the
+  gminas) a card of its elected MPs by list with their personal votes (#pl-elected); other places: votes only. Races card by district: each district's seats as a small
+  bar. Districts named by PKW's district commission town ("7. Chełm"; Siedziba OKW in okregi_sejm),
+  except four whose commission sits outside them since 2019, named by the seat before (12 Chrzanów,
+  29 Gliwice, 30 Rybnik, 32 Sosnowiec; the owner's choice, two sources in build_sejm.py); a town with
+  more districts numbered as English Wikipedia does ("19. Warsaw I", "20. Warsaw II"), the hover line "Around" its largest places (19: "The city of Warsaw, abroad and
+  ships"). Senate districts keep their largest places (commission towns repeat: Katowice 7 times),
+  Warsaw's districts as "Warsaw-Mokotów". Results: PKW's station counts summed, checked against PKW's gmina and district tables; the
   threshold (5%, 8% coalitions, the German Minority exempt) and D'Hondt rebuild PKW's seats in every
   district; the 460 elected match. District 19 is the city of Warsaw plus the votes abroad and on ships; two
   military stations abroad without figures (district 19: PKW's district total). Committee names: the Senate's, plus the German Minority and five minor committees
@@ -524,8 +529,13 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   labels (December 12, 2026, both chambers): a party without a logo gets its abbreviation on its
   color in the same rounded square (partyTile in web/js/pl/names.js); the Votes rows give the full
   name with the abbreviation, "Law and Justice (PiS)"; in English a whole Polish word is translated
-  instead ("Lewica" -> "Left", and "The Left" alone, no Polish word in parentheses; committeeShort). Not yet:
-  seat dots on the district map, Coalitions (Combine for lists, seats against 231), 2019, MP photos.
+  instead ("Lewica" -> "Left", and "The Left" alone, no Polish word in parentheses; committeeShort). Winner by district shows the seats (the owner's
+  choice, December 12, 2026, for districts with many seats; Senate and US maps unchanged): one dot per seat at each district's most inner point, by list left to right, the
+  district tinted by the list with the most seats; town names hidden; dots grow a little when zooming
+  (seatScale), sized by the map's width (1.25x from 900 px, 55% on phones; the largest without
+  overlaps); each district's dots placed clear of those of districts with
+  more seats (Warsaw's 20 and the ring around it). Not yet:
+  Coalitions (Combine for lists, seats against 231), 2019, MP photos.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

@@ -3,13 +3,15 @@
 // deeper inside it, as a selected US state shows its counties: a voivodeship shows its powiats,
 // a powiat its gminas; the places around it stay at the level they had.
 import { state } from "../state.js";
-import { gArrows, mapHandlers, selPath } from "../map.js";
-import { LEVELS, TYPE_OF_LEVEL, depth, gminaCount, mapYear, outline, path, sej, sen, shapeById, shapes, typeOfId, voivLines } from "./data.js";
+import { gArrows, mapHandlers, selPath, svg } from "../map.js";
+import { placeScale } from "../places.js";
+import { LEVELS, TYPE_OF_LEVEL, W, depth, gminaCount, mapYear, outline, path, projection, sej, sen, shapeById, shapes, typeOfId, voivLines } from "./data.js";
 import { colorOf } from "./colors.js";
 import { cmap, finalists, shiftOf } from "./president.js";
 
 export const groups = {};
 let lines, edge, senLines, sejLines, sejGroup;
+export let gSeats;
 export const senGroups = {};
 export function plLayers(g, before) {
   for (const l of LEVELS) groups[l] = g.insert("g", before).attr("class", `pl-${l}`);
@@ -21,6 +23,8 @@ export function plLayers(g, before) {
   sejLines = g.insert("path", before).attr("class", "states").style("display", "none");
   senLines = g.insert("path", before).attr("class", "states sen-lines").style("display", "none");
   edge = g.insert("path", before).attr("class", "states").style("stroke", "none");
+  // the Sejm's seats, one dot each, under the town names (sejm.js: Seats)
+  gSeats = g.insert("g", ".places").attr("class", "seat-dots").style("display", "none");
 }
 // the Senate's layers, drawn again only for another year's districts
 const senDrawn = {};
@@ -116,6 +120,7 @@ export function drawSelection() {
 // right and up = toward the PiS-backed candidate, longer = bigger shift, the same screen size at
 // every zoom. Voivodeships get longer arrows than powiats, powiats than the 2,500 gminas
 export function drawArrows() {
+  drawSeats();
   const on = state.office === "president" && cmap() === "shift" && state.arrows;
   gArrows.style("display", on ? null : "none");
   d3.select("#map").classed("arrows-on", on);
@@ -205,3 +210,87 @@ export const sejShown = () => {
   return [...sej.districts.filter(f => f.properties.id !== open).map(f => ({ type: "district", id: f.properties.id })),
     ...(open == null ? [] : shapes.gminas.filter(f => sej.gminaDistrict[f.properties.id] === open).map(f => ({ type: "gmina", id: f.properties.id })))];
 };
+
+// Seats (decided December 12, 2026): on the Sejm's district map, each district's seats as dots,
+// one per seat, colored by list, left to right as on the spectrum, in rows at the district's most
+// inner point; the same screen size at every zoom (--inv, as the town names)
+let seatsOf = null;  // set by sejm.js: () => [{ id, dots: [color, ...] }] while Seats is on, else null
+export const setSeatsOf = f => { seatsOf = f; };
+const anchors = new WeakMap();  // sej -> { s: the screen scale they were placed for, at: Map(district id -> [x, y]) }
+// the point inside a district farthest from its edge (a coarse grid, then finer around the best),
+// so the dots sit inside rings like district 20 around Warsaw; never where its dots (half sizes hw,
+// hh) would touch dots placed before (avoid: boxes [x0, y0, x1, y1])
+function innerPoint(f, hw = 0, hh = 0, avoid = []) {
+  const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+  const rings = polys.map(p => p.map(r => r.map(c => projection(c))));
+  const area = r => Math.abs(d3.polygonArea(r[0]));
+  const best = rings.reduce((a, b) => (area(b) > area(a) ? b : a));
+  const segs = best.flatMap(r => r.slice(1).map((p, i) => [r[i], p]));
+  const dist = (x, y) => {
+    let m = Infinity;
+    for (const [[ax, ay], [bx, by]] of segs) {
+      const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      m = Math.min(m, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+    }
+    return m;
+  };
+  const free = (x, y) => !avoid.some(([a, b, c, d]) => x + hw > a && x - hw < c && y + hh > b && y - hh < d);
+  const inside = (x, y) => d3.polygonContains(best[0], [x, y]) && !best.slice(1).some(h => d3.polygonContains(h, [x, y])) && free(x, y);
+  const xs = best[0].map(p => p[0]), ys = best[0].map(p => p[1]);
+  let [x0, x1, y0, y1] = [d3.min(xs), d3.max(xs), d3.min(ys), d3.max(ys)], top = null;
+  for (let step = Math.max(x1 - x0, y1 - y0) / 24, round = 0; round < 3; round++, step /= 6) {
+    for (let x = x0; x <= x1; x += step) for (let y = y0; y <= y1; y += step) {
+      if (!inside(x, y)) continue;
+      const d = dist(x, y);
+      if (!top || d > top[2]) top = [x, y, d];
+    }
+    if (!top) return avoid.length ? innerPoint(f) : path.centroid(f);  // no room clear of the others: the inner point
+    [x0, x1, y0, y1] = [top[0] - step, top[0] + step, top[1] - step, top[1] + step];
+  }
+  return [top[0], top[1]];
+}
+const R = 3.2, GAP = 7.6;  // dot radius and spacing, in screen pixels on the whole-country map
+const grid = n => { const cols = Math.ceil(Math.sqrt(n * 1.6)); return [cols, Math.ceil(n / cols)]; };
+// every district's dots, the districts with the most seats first; each placed clear of those before
+// it (Warsaw's 20 and the ring around it), at the whole-country map's scale
+function placeAll(items, s) {
+  const out = new Map(), boxes = [], pad = 3 * s;
+  for (const d of [...items].sort((a, b) => b.dots.length - a.dots.length)) {
+    const [cols, rows] = grid(d.dots.length), hw = ((cols - 1) / 2 * GAP + R) * s + pad, hh = ((rows - 1) / 2 * GAP + R) * s + pad;
+    const f = sej.byId.get(`d${d.id}`);
+    let p = innerPoint(f, hw, hh, boxes);
+    out.set(d.id, p);
+    boxes.push([p[0] - hw, p[1] - hh, p[0] + hw, p[1] + hh]);
+  }
+  return out;
+}
+// zoomed in, the dots grow a little, as the shift arrows (up to 2.5 times). The size follows the
+// map's width on screen (decided December 12, 2026, measured for no overlaps): 1.25 times the base
+// size from 900 pixels up, the base size at 750, down to 55% on phones (410 pixels and less)
+const dotSize = () => {
+  const w = W / placeScale(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  return clamp(w / 750, 0.55, 1) * (1 + 0.25 * clamp((w - 750) / 150, 0, 1));
+};
+export const seatScale = k => placeScale() * dotSize() * Math.min(Math.sqrt(k), 2.5) / k;
+function drawSeats() {
+  const items = state.office === "sejm" && state.level === "districts" && seatsOf ? seatsOf() : null;
+  gSeats.style("display", items ? null : "none");
+  d3.select("#map").classed("seats-on", !!items);  // the town names step aside: the dots are the map
+  if (!items) return;
+  gSeats.style("--inv", seatScale(d3.zoomTransform(svg.node()).k));
+  const s = placeScale() * dotSize();
+  if (anchors.get(sej)?.s !== s) anchors.set(sej, { s, at: placeAll(items, s) });
+  const at = anchors.get(sej).at;
+  gSeats.selectAll("g.seat-group").data(items, d => d.id)
+    .join(enter => { const e = enter.append("g").attr("class", "seat-group"); e.append("g").attr("class", "place-in"); return e; })
+    .attr("transform", d => `translate(${at.get(d.id)})`)
+    .select("g.place-in").selectAll("circle").data(d => {
+      // rows about 1.6 times as wide as tall, centered; the last row centered too
+      const n = d.dots.length, [cols, rows] = grid(n);
+      return d.dots.map((c, i) => {
+        const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, k = i - r * cols;
+        return { c, x: (k - (inRow - 1) / 2) * GAP, y: (r - (rows - 1) / 2) * GAP };
+      });
+    })
+    .join("circle").attr("r", R).attr("cx", d => d.x).attr("cy", d => d.y).attr("fill", d => d.c);
+}

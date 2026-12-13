@@ -9,7 +9,7 @@ import { badgeMarks } from "../map.js";
 import { personRow } from "./components.js";
 import { colors, committeeColor, committeeRamp } from "./colors.js";
 import { partyLogos, senate } from "./data.js";
-import { committeeShort, partyTile, placeName as gminaName } from "./names.js";
+import { WARSAW, committeeShort, partyTile, placeName as gminaName } from "./names.js";
 import { senDistrictOf, senLayer, senShown, senTarget } from "./map.js";
 import { BINS } from "./president.js";
 import { flagBox } from "../components.js";
@@ -58,7 +58,10 @@ export function districtPlaces(d, n = 3) {
   if (!biggest[k]) {
     const e = election();
     biggest[k] = Object.entries(e.units).filter(([, u]) => u.d === d).sort((a, b) => b[1].row[0] - a[1].row[0])
-      .slice(0, 3).map(([id]) => (id.length > 6 ? gminaName({ type: "gmina", id: id.slice(0, 6) }) : gminaName({ type: "gmina", id }).replace(/^Gmina /, "")));
+      .slice(0, 3).map(([id]) => (id.length > 6 ? gminaName({ type: "gmina", id: id.slice(0, 6) })
+        // Warsaw's districts by the city's name too: "Warsaw-Mokotów" (decided December 12, 2026)
+        : id.startsWith(WARSAW) ? `${gminaName({ type: "powiat", id: WARSAW })}-${gminaName({ type: "gmina", id })}`
+        : gminaName({ type: "gmina", id }).replace(/^Gmina /, "")));
   }
   return biggest[k].slice(0, n);
 }

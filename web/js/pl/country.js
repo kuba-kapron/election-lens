@@ -15,11 +15,11 @@ import { H, LEVELS, TYPE_OF_LEVEL, W, path, photos, projection, shapeById, shape
 import { CITY_EN, placeName } from "./names.js";
 import { readHash, writeHash } from "./hash.js";
 import { drawPicker, pickerChange, pickerClick, pickerOpen, setPicker } from "./groups.js";
-import { drawArrows, drawSelection, listPlaces, parentOf, plLayers, senDistrictOf, senShape, zoomTarget } from "./map.js";
+import { drawArrows, drawSelection, gSeats, seatScale, listPlaces, parentOf, plLayers, senDistrictOf, senShape, zoomTarget } from "./map.js";
 import { SENATE_YEARS, districtPlaces, senPlaceName, senateView, unitName } from "./senate.js";
 import { refreshFinder } from "../finder.js";
 import { sen, useSenate, sej, useSejm } from "./data.js";
-import { SEJM_YEARS, districtPlaces as sejDistrictPlaces, sejParent, sejPlaceName, sejmView } from "./sejm.js";
+import { SEJM_YEARS, districtName as sejDistrictName, sejParent, sejPlaceName, sejmView } from "./sejm.js";
 import { hasGminas, sejShape } from "./map.js";
 
 const senateOn = () => state.office === "senate";
@@ -139,6 +139,8 @@ export default {
       state.arrows = !state.arrows;
       render({ toggles: true, map: true, hash: true });
     });
+    // the Sejm: a district's elected MPs, a card under the map and panel, above the races card
+    document.getElementById("races").insertAdjacentHTML("beforebegin", `<section class="races" id="pl-elected" aria-label="Elected" hidden></section>`);
     // Combine (groups.js): the panel over the map and the line under the tools
     document.querySelector(".map-tools").insertAdjacentHTML("afterend", `<div class="pl-groups-line" id="pl-groups-line" hidden></div>`);
     document.querySelector(".map-box").insertAdjacentHTML("beforeend", `<div class="pl-groups" id="pl-groups" role="dialog" aria-label="Candidates" hidden></div>`);
@@ -177,8 +179,8 @@ export default {
   yearFill: r => r.color ?? colorOf({ name: r.party }),
   mapLayers: plLayers,
   // city names keep their screen size while zooming, shift arrows grow a little
-  onZoom: k => { gPlaces.style("--inv", placeScale() / k); gArrows.style("--inv", arrowScale(k)); sizeStripes(k); },
-  onResize: () => sizeStripes(),
+  onZoom: k => { gPlaces.style("--inv", placeScale() / k); gSeats.style("--inv", seatScale(k)); gArrows.style("--inv", arrowScale(k)); sizeStripes(k); },
+  onResize: () => { sizeStripes(); drawArrows(); },  // the seat dots are placed for the map's size
   drawArrows,
   onZoomEnd: drawPlaces,
   // town names: every town in the register of geographic names (pipeline/pl/build_places.sh),
@@ -218,7 +220,12 @@ export default {
   // History bars: up (+) in the left finalist's color, down in the right one's
   barFill: m => colorOf(finalists()[m >= 0 ? 0 : 1]),
   // the footer credits the photos on screen
-  afterCards: () => drawPhotoCredits(photos),
+  afterCards: () => {
+    const el = document.getElementById("pl-elected");
+    el.innerHTML = sejmOn() ? sejmView.elected() : "";
+    el.hidden = !el.innerHTML;
+    drawPhotoCredits(photos);
+  },
   finder: {
     label: "Find a place",
     stacked: true,  // "Powiat chrzanowski" under "Gmina Babice": too long to share a line
@@ -228,7 +235,7 @@ export default {
     items: () => (senateOn() ? [
       ...sen.districts.map(f => ({ id: `d${f.properties.id}`, name: `District ${f.properties.id}`, abbr: districtPlaces(f.properties.id, 2).join(", ") })),
       ...sen.units.map(f => ({ id: f.properties.id, name: unitName(f.properties.id), abbr: `District ${sen.unitDistrict[f.properties.id]}` })),
-    ] : [...(sejmOn() ? sej.districts.map(f => ({ id: `d${f.properties.id}`, name: `District ${f.properties.id}`, abbr: `Sejm · ${sejDistrictPlaces(f.properties.id, 2).join(", ")}` })) : []),
+    ] : [...(sejmOn() ? sej.districts.map(f => ({ id: `d${f.properties.id}`, name: `District ${f.properties.id}`, abbr: `Sejm · ${sejDistrictName(f.properties.id)}` })) : []),
       ...LEVELS.flatMap(l => shapes[l].map(f => {
       const id = f.properties.id, sel = { type: TYPE_OF_LEVEL[l], id };
       // the place above it tells same-named gminas apart
@@ -259,6 +266,9 @@ export default {
     if (senateMode || sejmOn()) {
       document.querySelectorAll("[data-pl-color]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.plColor === (state.cmap === "margin" ? "margin" : "winner"))));
       document.querySelector('[data-pl-color="shift"]').hidden = true;
+      // the Sejm by district: Winner shows each district's seats
+      const w = document.querySelector('[data-pl-color="winner"]');
+      w.title = sejmOn() && state.level === "districts" ? "Each district's seats, one dot per seat" : "Who got the most votes";
       const m = document.querySelector('[data-pl-color="margin"]');
       m.textContent = t("margin");
       m.title = "Who led and by how much";
@@ -274,7 +284,8 @@ export default {
     const rounds = presidentView.rounds();
     document.querySelectorAll("[data-pl-round]").forEach(b => { b.title = rounds[+b.dataset.plRound]; });
     on("[data-pl-color]", b => b.dataset.plColor === cmap());
-    document.querySelector('[data-pl-color="shift"]').hidden = !hasShift();  // round 2 of 2025: 2020 before it
+    document.querySelector('[data-pl-color="shift"]').hidden = !hasShift();
+    document.querySelector('[data-pl-color="winner"]').title = "Who got the most votes";  // round 2 of 2025: 2020 before it
     document.getElementById("arrows").hidden = true;  // Poland's is in the Shift legend
     // the second coloring: Margin where two candidates took nearly every vote, else Share
     const share = shading() === "share", second = document.querySelector('[data-pl-color="margin"]');

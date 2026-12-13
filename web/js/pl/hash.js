@@ -67,8 +67,8 @@ export async function readHash() {
     state.year = SEJM_YEARS.includes(+p.get("year")) ? +p.get("year") : SEJM_YEARS[SEJM_YEARS.length - 1];
     await useSejm(state.year);
     state.round = null;
-    state.cmap = p.get("color") === "winner" ? "winner" : "margin";
     state.level = LEVELS.includes(p.get("map")) ? p.get("map") : "districts";
+    state.cmap = ["winner", "seats"].includes(p.get("color")) ? "winner" : "margin";  // seats: an earlier name of Winner by district
     state.arrows = false;
     const id = p.get("place") ?? "";
     let sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : id && shapeById.has(id) ? { type: typeOfId(id), id } : { type: "nation" };

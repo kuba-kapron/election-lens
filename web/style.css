@@ -971,12 +971,15 @@ h1 {
 .avatar.list-logo.full { padding: calc(var(--logo-full) * 2.5px); border: 0; background: rgb(255 255 255 / var(--logo-full)); }
 .avatar.list-logo.full img { border-radius: calc(8px - var(--logo-full) * 2px); }
 h3.sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 18px 0 6px; }
-.mps { list-style: none; margin: 0; padding: 0; font-size: 13px; }
-.mps > li { margin-bottom: 8px; }
-.mps-list { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 2px; }
-.mps .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
-.mps ol { list-style: none; margin: 0; padding: 0 0 0 15px; }
-.mps ol li { display: flex; justify-content: space-between; gap: 8px; break-inside: avoid; }
+.mps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px 32px; font-size: 14px; }
+.mps h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+.mps h4 b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.mps h4 .avatar, .mps h4 .party-tile { width: 26px; height: 26px; margin: 0; border-radius: 5px; padding: 3px; font-size: 9px; }
+.mps h4 .avatar.list-logo.full { padding: calc(var(--logo-full) * 2px); }
+.mps h4 .avatar.list-logo.full img { border-radius: 4px; }
+.mps ol { list-style: none; margin: 0; padding: 0; }
+.mps ol li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--rule); }
+.races-sub { color: var(--muted); font-size: 14px; margin-right: auto; }
 .mps-votes { color: var(--muted); font-variant-numeric: tabular-nums; }
 .mini-seats { display: block; width: 64px; }
 .race-list:has(.mini-seats) { --race-cols: var(--what) minmax(0, 1fr) 64px minmax(4.2em, auto); }
@@ -998,3 +1001,8 @@ img[src$="/parties/pl/pis.svg"] { transform: scale(0.9); }
 img[src$="/parties/pl/konf-icon.svg"] { transform: scale(1.12); }
 img[src$="/parties/pl/ko-icon.svg"] { transform: scale(0.955); }
 img[src$="/parties/pl/pakt.svg"] { transform: scale(0.96); }
+/* the Sejm's seats on the map: one dot per seat, a thin ring in the page color between dots */
+#map .seat-dots { pointer-events: none; }
+#map .seat-dots circle { stroke: var(--bg); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.legend .sw.dot { width: 10px; height: 10px; }
+#map.seats-on .places { display: none; }
