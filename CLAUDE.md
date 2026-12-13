@@ -71,6 +71,10 @@ US presidential results 2000–2024 on one static page (`web/`):
   any other one (`/`, old links) is shown as `/en/usa/` with what follows it kept. File paths in
   the page start at the root (`/data/...`), not relative: a `<base>` tag would break the map's
   `url(#flip-dem)` stripes in some browsers.
+  index.html is the US page's frame: on another country its US headline, race buttons, country
+  button, map tools and sources stay hidden until that country has drawn its own (data-page set in
+  index.html's head, data-ready by main.js; December 13, 2026). The country menu: the country in
+  view first, then A–Z.
 - Languages (decided November 13, 2026): every text the page shares goes through t() in
   web/js/texts.js (index.html: data-t), with number formats; each country's view writes its labels
   through t() from the start. The US views' texts stay in English in the code until the US pages

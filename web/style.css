@@ -1006,3 +1006,8 @@ img[src$="/parties/pl/pakt.svg"] { transform: scale(0.96); }
 #map .seat-dots circle { stroke: var(--bg); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
 .legend .sw.dot { width: 10px; height: 10px; }
 #map.seats-on .places { display: none; }
+
+/* Another country than the US (decided December 13, 2026): index.html is the US page's frame, so
+   its US headline, race buttons, country button, map tools and sources stay hidden until that
+   country's own are drawn, instead of flashing the US page first */
+html[data-page]:not([data-page="usa"]):not([data-ready]) :is(#headline, #dek, .site-nav, .country-btn, .map-tools, .colophon) { visibility: hidden; }

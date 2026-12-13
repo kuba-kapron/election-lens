@@ -31,4 +31,6 @@ try {
   select(state.sel, state.sel.type !== "nation");
 } catch (err) {
   failed(err);
+} finally {
+  document.documentElement.dataset.ready = "";  // the page's own frame is drawn (index.html)
 }
