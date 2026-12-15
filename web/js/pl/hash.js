@@ -8,8 +8,9 @@ import { cmap, shading } from "./president.js";
 import { groupsParams, readGroups } from "./groups.js";
 import { SENATE_YEARS } from "./senate.js";
 import { useSenate } from "./data.js";
-import { senShape, sejShape } from "./map.js";
+import { senShape, sejFit, sejShape } from "./map.js";
 import { SEJM_YEARS } from "./sejm.js";
+import { groupsParams as coalitionParams, readGroups as readCoalitions } from "./coalitions.js";
 import { useSejm } from "./data.js";
 
 export function writeHash() {
@@ -24,15 +25,15 @@ export function writeHash() {
     history.replaceState(null, "", location.pathname + location.search + "#" + p.toString());
     return;
   }
-  // the Sejm: #race=sejm&color=winner&map=gminas&place=d13 (a district) or a TERYT code; by
-  // default by district, Margin
+  // the Sejm: #race=sejm&color=margin&map=gminas&place=d13 (a district) or a TERYT code; by
+  // default by district, Winner (the seat dots)
   if (state.office === "sejm") {
     p.set("race", "sejm");
     if (state.year !== SEJM_YEARS[SEJM_YEARS.length - 1]) p.set("year", state.year);
-    if (state.cmap !== "margin") p.set("color", "winner");
+    if (state.cmap === "margin") p.set("color", "margin");
     if (state.level !== "districts") p.set("map", state.level);
     if (state.sel.type !== "nation") p.set("place", state.sel.type === "district" ? `d${state.sel.id}` : state.sel.id);
-    history.replaceState(null, "", location.pathname + location.search + "#" + p.toString());
+    history.replaceState(null, "", location.pathname + location.search + "#" + [p.toString(), coalitionParams()].filter(Boolean).join("&"));
     return;
   }
   if (state.year !== 2025) p.set("year", state.year);
@@ -68,15 +69,15 @@ export async function readHash() {
     await useSejm(state.year);
     state.round = null;
     state.level = LEVELS.includes(p.get("map")) ? p.get("map") : "districts";
-    state.cmap = ["winner", "seats"].includes(p.get("color")) ? "winner" : "margin";  // seats: an earlier name of Winner by district
+    state.cmap = ["margin", "share"].includes(p.get("color")) ? "margin" : "winner";  // share: an earlier name of Margin
+    readCoalitions(p);
     state.arrows = false;
     const id = p.get("place") ?? "";
     let sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : id && shapeById.has(id) ? { type: typeOfId(id), id } : { type: "nation" };
     if (sel.type !== "nation" && !sejShape(sel)) sel = { type: "nation" };
-    // what the level has: by district a district or gmina, else no district (a city with powiat rights as its powiat)
-    if (state.level === "districts" && ["voivodeship", "powiat"].includes(sel.type)) sel = { type: "nation" };
-    if (state.level !== "districts" && sel.type === "district") sel = { type: "nation" };
-    if (state.level !== "districts" && sel.type === "gmina" && !hasGminas(id.slice(0, 4))) sel = { type: "powiat", id: id.slice(0, 4) };
+    // every level has every place; a city with powiat rights (Kraków) as its powiat
+    if (sel.type === "gmina" && !hasGminas(id.slice(0, 4))) sel = { type: "powiat", id: id.slice(0, 4) };
+    sel = sejFit(sel);  // a voivodeship that is one district: the district
     state.sel = sel;
     return;
   }

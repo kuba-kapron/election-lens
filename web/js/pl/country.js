@@ -14,13 +14,14 @@ import { colorOf, colors, readColors } from "./colors.js";
 import { H, LEVELS, TYPE_OF_LEVEL, W, path, photos, projection, shapeById, shapes, typeOfId, useMap } from "./data.js";
 import { CITY_EN, placeName } from "./names.js";
 import { readHash, writeHash } from "./hash.js";
-import { drawPicker, pickerChange, pickerClick, pickerOpen, setPicker } from "./groups.js";
+import * as combine from "./groups.js";
+import * as coalitions from "./coalitions.js";
 import { drawArrows, drawSelection, gSeats, seatScale, listPlaces, parentOf, plLayers, senDistrictOf, senShape, zoomTarget } from "./map.js";
 import { SENATE_YEARS, districtPlaces, senPlaceName, senateView, unitName } from "./senate.js";
 import { refreshFinder } from "../finder.js";
 import { sen, useSenate, sej, useSejm } from "./data.js";
 import { SEJM_YEARS, districtName as sejDistrictName, sejParent, sejPlaceName, sejmView } from "./sejm.js";
-import { hasGminas, sejShape } from "./map.js";
+import { hasGminas, sejFit, sejLeaf, sejShape } from "./map.js";
 
 const senateOn = () => state.office === "senate";
 const sejmOn = () => state.office === "sejm";
@@ -30,28 +31,23 @@ const LEVEL_MENU = {
   sejm: [["districts", "Districts"], ["voivodeships", "Voivodeships"], ["powiats", "Powiats"], ["gminas", "Gminas"]],
   senate: [["districts", "Districts"], ["gminas", "Gminas"]],
 };
-// the Sejm: by district a place is a district or a gmina; on the other levels a voivodeship,
-// powiat or gmina (a city with powiat rights as its powiat). Another level keeps what fits
-function sejmFit(sel) {
-  if (sel.type === "nation") return sel;
-  if (state.level === "districts") return sel.type === "district" || sel.type === "gmina" ? sel : { type: "nation" };
-  if (sel.type === "district") return { type: "nation" };
-  if (sel.type === "gmina" && !hasGminas(sel.id.slice(0, 4))) return { type: "powiat", id: sel.id.slice(0, 4) };
-  return sel;
-}
+// a Kraków-like gmina (its own powiat, the only gmina in it) is that powiat in the Sejm's places too
+const sejmFit = sel => (sel.type === "gmina" && !hasGminas(sel.id.slice(0, 4)) ? { type: "powiat", id: sel.id.slice(0, 4) } : sel);
 // the Senate's places: a district, its gmina (or a split city's part); and the place above one
 const senParent = sel => (sel.type === "unit" ? { type: "district", id: senDistrictOf(sel) } : { type: "nation" });
 // President | Senate: another office opens at the whole country, in its nearest year (decided
 // November 10, 2026 for the US: the nearest earlier year, else the latest)
 async function setOffice(o) {
   if (o === state.office) return;
+  combine.setPicker(false);
+  coalitions.setPicker(false);
   const ys = YEARS[o];
   state.office = o;
   state.year = [...ys].reverse().find(y => y <= state.year) ?? ys[ys.length - 1];
   state.sel = { type: "nation" };
   state.level = o === "president" ? "gminas" : "districts";
-  // the Sejm opens by district, colored by margin (decided December 12, 2026)
-  state.cmap = o === "sejm" ? "margin" : state.cmap === "margin" ? "margin" : "winner";
+  // the Sejm opens by district on Winner: its seats as dots (decided December 13, 2026)
+  state.cmap = o === "sejm" ? "winner" : state.cmap === "margin" ? "margin" : "winner";
   if (o === "senate") await useSenate(state.year);
   else if (o === "sejm") await useSejm(state.year);
   else await useMap(state.year);
@@ -75,7 +71,7 @@ const TOOLS = `
   </div>
   <button type="button" id="pl-cands" class="chip" aria-pressed="false" aria-expanded="false" aria-controls="pl-groups" title="Choose which candidates the map shows, and add some together">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11" cy="6.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.5 13.5c.6-2.4 2-3.5 4-3.5s3.4 1.1 4 3.5M10 10.2c.4-.1.7-.2 1-.2 1.6 0 2.7.9 3.2 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    Combine
+    <span class="pl-cands-label">Combine</span>
   </button>
   <label class="pl-level">Map by
     <select id="pl-level">
@@ -84,7 +80,7 @@ const TOOLS = `
       <option value="gminas">Gminas</option>
     </select>
   </label>`;
-const SOURCES = `<p data-pl data-pl-sen hidden>Senate results: National Electoral Commission (PKW), <a href="https://sejmsenat2023.pkw.gov.pl/sejmsenat2023/pl/dane_w_arkuszach">2023</a>, every polling station's count, summed here. Districts drawn from gmina borders; where a district takes part of a city: Wrocław's osiedla (<a href="https://geoportal.wroclaw.pl/en/resources">Źródło: System Informacji Przestrzennej Wrocławia</a>), Kraków's dzielnice (<a href="https://msip.krakow.pl/dataset/1483">Źródło: MSIP Kraków</a>) and, in Łódź, the address points of the national register (PRG, GUGiK). Party logos from Wikimedia Commons, public domain: <a href="https://commons.wikimedia.org/wiki/File:Logo_Koalicja_Obywatelska_2023.svg">KO</a>, <a href="https://commons.wikimedia.org/wiki/File:Trzecia_Droga_logo2.svg">Trzecia Droga</a>, <a href="https://commons.wikimedia.org/wiki/File:Lewica_01.svg">Lewica</a>, <a href="https://commons.wikimedia.org/wiki/File:Nonpartisan_Local_Government_Activists_Logo.png">Bezpartyjni Samorządowcy</a>; <a href="https://en.wikipedia.org/wiki/File:Logo_of_the_Law_and_Justice.svg">PiS</a> from English Wikipedia, marked public domain; the <a href="https://en.wikipedia.org/wiki/File:Logo_of_the_Senate_Pact_2023.png">Senate Pact's</a> (copyrighted, used to identify the coalition) redrawn from English Wikipedia's.</p>
+const SOURCES = `<p data-pl data-pl-sen hidden>Senate results: National Electoral Commission (PKW), <a href="https://sejmsenat2023.pkw.gov.pl/sejmsenat2023/pl/dane_w_arkuszach">2023</a>, every polling station's count, summed here. Districts drawn from gmina borders; where a district takes part of a city: Wrocław's osiedla (<a href="https://geoportal.wroclaw.pl/en/resources">Źródło: System Informacji Przestrzennej Wrocławia</a>), Kraków's dzielnice (<a href="https://msip.krakow.pl/dataset/1483">Źródło: MSIP Kraków</a>) and, in Łódź, the address points of the national register (PRG, GUGiK). Party logos from Wikimedia Commons, public domain: <a href="https://commons.wikimedia.org/wiki/File:Logo_Koalicja_Obywatelska_2023.svg">KO</a>, <a href="https://commons.wikimedia.org/wiki/File:Trzecia_Droga_logo2.svg">Third Way</a>, <a href="https://commons.wikimedia.org/wiki/File:Lewica_01.svg">the Left</a>, <a href="https://commons.wikimedia.org/wiki/File:Nonpartisan_Local_Government_Activists_Logo.png">Nonpartisan Local Government Activists</a>; <a href="https://en.wikipedia.org/wiki/File:Logo_of_the_Law_and_Justice.svg">PiS</a> from English Wikipedia, marked public domain; the <a href="https://en.wikipedia.org/wiki/File:Logo_of_the_Senate_Pact_2023.png">Senate Pact's</a> (copyrighted, used to identify the coalition) redrawn from English Wikipedia's.</p>
   <p data-pl data-pl-sejm hidden>Sejm results: National Electoral Commission (PKW), <a href="https://sejmsenat2023.pkw.gov.pl/sejmsenat2023/pl/dane_w_arkuszach">2023</a>, every polling station's count, summed here; checked against PKW's gmina and district tables, its seats and its elected MPs. Districts drawn from gmina borders. Party logos as on the Senate page; <a href="https://en.wikipedia.org/wiki/File:Logo_of_the_Confederation_Liberty_and_Independence.svg">Konfederacja's</a> (copyrighted, used to identify the party) from English Wikipedia.</p>
   <p data-pl data-pl-pres>Results: National Electoral Commission (PKW), <a href="https://prezydent20200628.pkw.gov.pl/prezydent20200628/pl/dane_w_arkuszach">2020</a> and <a href="https://prezydent2025.pkw.gov.pl/prezydent2025/pl/dane_w_arkuszach">2025</a>, every polling station's count, summed here; national totals are PKW's official ones. Votes cast abroad and on ships count in the national result only.</p>
   <p data-pl>Borders: <a href="https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic-prg/">Państwowy Rejestr Granic</a> (GUGiK), each election on that year's borders.</p>`;
@@ -144,6 +140,10 @@ export default {
     // Combine (groups.js): the panel over the map and the line under the tools
     document.querySelector(".map-tools").insertAdjacentHTML("afterend", `<div class="pl-groups-line" id="pl-groups-line" hidden></div>`);
     document.querySelector(".map-box").insertAdjacentHTML("beforeend", `<div class="pl-groups" id="pl-groups" role="dialog" aria-label="Candidates" hidden></div>`);
+    // the president's Combine (groups.js) or the Sejm's Coalitions (coalitions.js): one panel and button
+    const picker = () => (sejmOn() ? coalitions : combine);
+    const drawPicker = () => picker().drawPicker(), pickerOpen = () => picker().pickerOpen(), setPicker = v => picker().setPicker(v);
+    const pickerClick = e => picker().pickerClick(e), pickerChange = e => picker().pickerChange(e);
     document.getElementById("pl-cands").addEventListener("click", () => { setPicker(!pickerOpen()); drawPicker(); });
     for (const id of ["pl-groups", "pl-groups-line"]) {
       document.getElementById(id).addEventListener("click", e => {
@@ -162,8 +162,7 @@ export default {
     document.getElementById("pl-level").addEventListener("change", e => {
       state.level = e.target.value;
       if (sejmOn()) {
-        const sel = sejmFit(state.sel);
-        if (sel !== state.sel) { render({ toggles: true }); return select(sel, true); }
+        // every level has every place now (voivodeship › district › powiat › gmina): the selection stays
       }
       render({ toggles: true, map: true, panel: true, hash: true });  // the Races card follows the level
     });
@@ -199,23 +198,26 @@ export default {
     label: c => CITY_EN[c.name] ?? c.name,
   },
   drawSelection,
-  zoomTarget: sel => (sejmOn() && sel.type === "district" ? [sejShape(sel), 0.85] : !senateOn() ? zoomTarget(sel) : sel.type === "nation" ? [null] : [senShape(sel), sel.type === "district" ? 0.85 : 0.35]),
+  zoomTarget: sel => (sejmOn() ? (sel.type === "nation" ? [null] : [sejShape(sel), { voivodeship: 0.85, district: 0.75, powiat: 0.6, gmina: 0.35 }[sel.type]]) : !senateOn() ? zoomTarget(sel) : sel.type === "nation" ? [null] : [senShape(sel), sel.type === "district" ? 0.85 : 0.35]),
   hoverShape: t => (t.type === "nation" ? null : senateOn() ? senShape(t) : sejmOn() ? sejShape(t) : shapeById.get(t.id)),
-  // the Sejm: picking a district (Find a place) shows the map by district; a voivodeship or powiat, by gmina
+  // the Sejm: a Kraków-like gmina picked in Find a place opens as its powiat
   beforeSelect(sel) {
-    if (!sejmOn()) return;
-    const level = sel.type === "district" ? "districts" : ["voivodeship", "powiat"].includes(sel.type) && state.level === "districts" ? "gminas" : null;
-    if (level) { state.level = level; this.syncToggles(); }
+    if (sejmOn() && sel.type === "gmina" && sejmFit(sel) !== sel) Object.assign(sel, sejmFit(sel));
+    if (sejmOn() && sejFit(sel) !== sel) Object.assign(sel, sejFit(sel));  // a voivodeship that is one district: the district
   },
   // "Poland › Masovian › Warsaw › Mokotów"
   crumbs(sel) {
     const parts = [];
     if (senateOn()) for (let p = sel; p.type !== "nation"; p = senParent(p)) parts.unshift([p, senPlaceName(p)]);
-    else if (sejmOn()) for (let p = sel; p.type !== "nation"; p = sejParent(p)) parts.unshift([p, sejPlaceName(p)]);
+    // a voivodeship that is one district keeps its name in the crumbs: "Holy Cross · District 33, Kielce"
+    else if (sejmOn()) for (let p = sel; p.type !== "nation"; p = sejParent(p)) {
+      const v = p.type === "district" && sejParent(p).type === "nation" ? Object.keys(sej.gminaDistrict).find(g => sej.gminaDistrict[g] === p.id).slice(0, 2) : null;
+      parts.unshift([p, v ? `${placeName({ type: "voivodeship", id: v })} · ${sejPlaceName(p)}` : sejPlaceName(p)]);
+    }
     else for (let p = sel; p.type !== "nation"; p = parentOf(p)) parts.unshift([p, placeName(p)]);
     return [[{ type: "nation" }, `${flagBox()}Poland`], ...parts];
   },
-  hasList: sel => (senateOn() ? sel.type !== "unit" : sejmOn() && state.level === "districts" ? sel.type !== "gmina" : listPlaces(sel).length > 0),
+  hasList: sel => (senateOn() ? sel.type !== "unit" : sejmOn() ? sel.type === "nation" || !sejLeaf(sel) : listPlaces(sel).length > 0),
   parentOf: sel => (senateOn() ? senParent(sel) : sejmOn() ? sejParent(sel) : parentOf(sel)),
   // History bars: up (+) in the left finalist's color, down in the right one's
   barFill: m => colorOf(finalists()[m >= 0 ? 0 : 1]),
@@ -259,7 +261,11 @@ export default {
     document.querySelectorAll("[data-pl-sejm]").forEach(p => { p.hidden = !sejmOn(); });
     document.querySelectorAll("[data-pl-pres]").forEach(p => { p.hidden = state.office !== "president"; });
     document.getElementById("pl-round").hidden = state.office !== "president";
-    document.getElementById("pl-cands").hidden = state.office !== "president";
+    document.getElementById("pl-cands").hidden = senateMode;
+    const cands = document.getElementById("pl-cands");
+    cands.querySelector(".pl-cands-label").textContent = sejmOn() ? "Coalitions" : "Combine";
+    cands.title = sejmOn() ? "Choose which lists the map shows, and add lists up into coalitions" : "Choose which candidates the map shows, and add some together";
+    document.getElementById("pl-groups").setAttribute("aria-label", sejmOn() ? "Coalitions" : "Candidates");
     const levelMenu = document.getElementById("pl-level");
     const levels = LEVEL_MENU[state.office] ?? LEVEL_MENU.president;
     if ([...levelMenu.options].map(o => o.value).join() !== levels.map(l => l[0]).join()) levelMenu.innerHTML = levels.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
@@ -274,6 +280,7 @@ export default {
       m.title = "Who led and by how much";
       document.getElementById("arrows").hidden = true;
       levelMenu.value = state.level;
+      if (sejmOn()) return coalitions.drawPicker();
       document.getElementById("pl-groups").hidden = true;
       document.getElementById("pl-groups-line").hidden = true;
       return;
@@ -292,7 +299,7 @@ export default {
     second.textContent = t(share ? "share" : "margin");
     second.title = share ? "Who got the most votes, and what share of them" : "Who led and by how much";
     document.getElementById("pl-level").value = state.level;
-    drawPicker();
+    combine.drawPicker();
   },
   writeHash,
   readColors,

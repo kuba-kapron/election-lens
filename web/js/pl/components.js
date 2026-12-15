@@ -1,6 +1,6 @@
 // Poland's panel pieces: the headline over a place, and candidate rows (the candidate's photo,
 // else initials in their color).
-import { WIN_MARK, advancedMark, fmtInt, pct } from "../format.js";
+import { WIN_MARK, advancedMark, fmtInt, pct, keepTogether } from "../format.js";
 import { candRowHtml, circle, fitName, flagBox, photoAttrs, shareBar, whoCell } from "../components.js";
 import { site } from "../site.js";
 import { t } from "../texts.js";
@@ -10,7 +10,7 @@ import { placeName } from "./names.js";
 
 // "PRESIDENT" over the place's name, the flag in the corner, then the grey line
 export function headline(sel, where) {
-  return `<p class="kicker"><span>President</span><span class="kicker-flag" title="Poland">${flagBox()}</span></p><h2>${placeName(sel)}</h2><p class="where">${where}</p>`;
+  return `<p class="kicker"><span>President</span><span class="kicker-flag" title="Poland">${flagBox()}</span></p><h2>${placeName(sel)}</h2><p class="where">${keepTogether(where)}</p>`;
 }
 const initials = name => name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 // a photo's key: the last name in plain lowercase letters ("Hołownia" -> "holownia"), as

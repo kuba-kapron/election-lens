@@ -555,6 +555,7 @@ h1 {
 }
 
 .legend-note { flex-basis: 100%; font-size: 12px; }
+.legend .legend-side { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; align-self: flex-start; }  /* the caption, then a key after it (Tied), at the top right of the scale */
 .legend .ramp { display: flex; }
 .legend .key { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; }
 .legend .sw { width: 26px; height: 10px; display: block; }
@@ -960,11 +961,11 @@ h1 {
 /* Poland's Sejm (December 12, 2026): seats per list as tiles (logo, count, name), a list's logo
    in place of a portrait, the elected MPs by list, and a district's seats as a small bar in the
    Races card */
-.seat-tiles { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 12px 0 10px; }
-.seat-tile { display: inline-flex; align-items: center; gap: 8px; }
-.seat-tile > span:last-child { display: flex; flex-direction: column; line-height: 1.1; }
+.seat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 12px 0 10px; }
+.seat-tile { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.seat-tile > span:last-child { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
 .seat-tile b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.seat-tile b + span { font-size: 13px; color: var(--muted); }
+.seat-tile b + span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat-tile .avatar { width: 34px; height: 34px; margin: 0; }
 .avatar.list-logo { background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); border-radius: 8px; padding: 5px; box-sizing: border-box; }
 .avatar.list-logo img { position: static; object-fit: contain; }
@@ -1011,3 +1012,42 @@ img[src$="/parties/pl/pakt.svg"] { transform: scale(0.96); }
    its US headline, race buttons, country button, map tools and sources stay hidden until that
    country's own are drawn, instead of flashing the US page first */
 html[data-page]:not([data-page="usa"]):not([data-ready]) :is(#headline, #dek, .site-nav, .country-btn, .map-tools, .colophon) { visibility: hidden; }
+/* Coalitions (the Sejm): the smaller lists folded under their own heading */
+.pl-groups .pg-more { margin-top: 6px; }
+.pl-groups .pg-more summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 2px 0; }
+
+/* a coalition's picture (the Sejm): its parties' logos side by side, each on a white tile; as wide
+   as `--room` logos so the rows line up */
+.logo-stack { display: inline-flex; flex: none; gap: 3px; width: calc(var(--room) * var(--s) + (var(--room) - 1) * 3px); margin-top: 4px; }
+.logo-stack .ls-item { width: var(--s); height: var(--s); flex: none; box-sizing: border-box; border-radius: calc(var(--s) * 0.22);
+  background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); padding: calc(var(--s) * 0.1);
+  display: inline-flex; align-items: center; justify-content: center; }
+.logo-stack .ls-item img { width: 100%; height: 100%; object-fit: contain; }
+.logo-stack .ls-item.full { padding: calc(var(--logo-full) * 2px); border: 0; background: rgb(255 255 255 / var(--logo-full)); }
+.logo-stack .ls-item.full img { border-radius: calc(var(--s) * 0.22 - var(--logo-full) * 2px); }
+.logo-stack .party-tile.ls-item { border: 0; padding: 0; font-size: calc(var(--s) * 0.34); }
+.sides-who .logo-stack { margin-top: 0; }
+/* a camp with its parties' logos: the logos over the count, so the name keeps its line */
+.sides-who:has(.logo-stack) { flex-direction: column; align-items: flex-start; gap: 6px; }
+.sides-who.r:has(.logo-stack) { align-items: flex-end; }
+.sides-who .logo-stack { order: -1; }
+
+/* a district's seats by coalition: two columns, a coalition's logos over its count and name */
+.seat-tiles.units { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.seat-tile.group { flex-direction: column; align-items: flex-start; gap: 6px; }
+.seat-tile.group .logo-stack { margin-top: 0; }
+/* a coalition's picture in a list's place: its parties' logos, two a row, in the 36px square */
+.logo-grid { flex: none; width: 36px; height: 36px; margin-top: 2px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2px; }
+.logo-grid .lg-item { width: 17px; height: 17px; box-sizing: border-box; border-radius: 4px; background: var(--logo-tile); border: 1px solid var(--logo-tile-rule);
+  padding: 1px; display: inline-flex; align-items: center; justify-content: center; }
+.logo-grid.n2 { align-content: center; }
+.logo-grid .lg-item img { width: 100%; height: 100%; object-fit: contain; }
+.logo-grid .lg-item.full { padding: calc(var(--logo-full) * 1px); border: 0; background: rgb(255 255 255 / var(--logo-full)); }
+.logo-grid .lg-item.full img { border-radius: 3px; }
+.logo-grid .party-tile.lg-item { border: 0; padding: 0; font-size: 6px; }
+/* the Sejm's districts: name | leader | seat bar | lead, fixed widths so the bars line up */
+.race-list.seat-list, .race-list.seat-list:not(:has(.status:not(:empty))) { --race-cols: minmax(0, 1fr) 3em 64px 4.6em; }
+.race-list.seat-list.units { --race-cols: minmax(0, 1fr) 8.5em 64px 3.6em; }
+.race-list.seat-list .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the lists between two camps (Poland), centered under the bar */
+.sides-mid { justify-content: center; }

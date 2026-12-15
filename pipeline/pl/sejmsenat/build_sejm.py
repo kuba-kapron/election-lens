@@ -30,7 +30,7 @@ Checks (the build stops when one fails):
 Output, per year: {"date", "lists": [code, ...] (the national list order: list numbers 1, 2, ...;
 the German Minority last), "committees": {code: {abbr, en, pl, coalition, minority}},
 "national": row, "voivodeships", "powiats", "gminas": {id: row}, "districts": {"1": {"seats",
-"seat" (the town of its electoral commission), "row", "won": [seats per list], "elected": [{name, full, list, votes, party, backed}]}}, "gminaDistrict": {gmina: district},
+"seat" (the town of its electoral commission), "row", "stood" (the lists on its ballot), "won": [seats per list], "elected": [{name, full, list, votes, party, backed}]}}, "gminaDistrict": {gmina: district},
 "passed": [codes of the lists in the share-out], "threshold":
 {code: share of the national valid votes}}. A row is [eligible voters, valid ballots, valid
 votes, votes per list...] as for the president, every row the same length (a list not standing
@@ -180,7 +180,8 @@ def build(year):
         votes = [row[3 + i] if codes[i] in passed else 0 for i in range(len(codes))]
         won = dhondt(votes, seats[d])
         assert won == [pkw_won.get((d, code), 0) for code in codes], (d, won)
-        districts[d] = {"seats": seats[d], "seat": seat_town[d], "row": row, "won": won, "elected": []}
+        stood = sorted(codes.index(code) for (dd, code) in pkw_won if dd == d)  # the lists on its ballot
+        districts[d] = {"seats": seats[d], "seat": seat_town[d], "row": row, "won": won, "stood": stood, "elected": []}
 
     # the elected: each list's most voted candidates
     _, crows = read(raw / "kandydaci_sejm_utf8.csv")

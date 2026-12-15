@@ -90,13 +90,20 @@ export function drawPanelBody() {
   panel.innerHTML = view().panel();
   bindSeatTabs();
   // every candidate, or back to those with 2% or more
-  panel.querySelector("[data-all-cands]")?.addEventListener("click", () => {
+  panel.querySelector("[data-all-cands]")?.addEventListener("click", e => {
+    // the page stays in place (decided December 13, 2026): the button keeps its spot on screen, the
+    // rows open or close above it
+    const before = e.currentTarget.getBoundingClientRect().top;
     ui.allCands = !ui.allCands;
     drawPanelBody();
     splitPanel();
     fitNames();
     country.afterCards?.();  // the footer credits the photos now on screen
-    panel.querySelector("[data-all-cands]")?.focus();
+    const btn = panel.querySelector("[data-all-cands]");
+    if (btn) {
+      window.scrollBy(0, btn.getBoundingClientRect().top - before);
+      btn.focus({ preventScroll: true });
+    }
   });
   country.afterPanel?.();
 }

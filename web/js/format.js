@@ -21,6 +21,11 @@ export const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", 
 // AP style: a name ending in "s" takes only the apostrophe ("Texas' 13th district", "Ohio's")
 export const possessive = name => (name.endsWith("s") ? `${name}'` : `${name}'s`);
 // a row's words for the filter: place, names, without accents ("sanchez" finds Sánchez)
+// Typography for running text (decided December 13, 2026): a short word never ends a line, it goes
+// to the next one with the word after it ("the 15 October", "a seat"), as Polish typesetting does
+// with one-letter words; numbers stay with the word they count. For plain text only (not HTML)
+const SHORT = /(?<=^|[\s(])(a|an|the|of|in|on|at|to|by|for|and|or|as|no|w|z|i|o|u)\s+/gi;
+export const keepTogether = t => String(t).replace(SHORT, "$1\u00a0").replace(/(\d)\s+(?=\p{L})/gu, "$1\u00a0");
 export const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 // election night 2026 (live)

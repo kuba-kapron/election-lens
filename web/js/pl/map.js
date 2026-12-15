@@ -97,15 +97,15 @@ export function listPlaces(sel) {
 export const shownPlaces = () => LEVELS.flatMap(l => shapes[l].filter(f => shown(f.properties.id)).map(f => ({ type: TYPE_OF_LEVEL[l], id: f.properties.id })));
 
 export function drawSelection() {
-  const senateOn = state.office === "senate", sejDistricts = state.office === "sejm" && state.level === "districts";
+  const senateOn = state.office === "senate", sejmOn = state.office === "sejm", sejDistricts = sejmOn && state.level === "districts";
   for (const l of LEVELS) groups[l].style("display", senateOn ? "none" : null);
   for (const l in senGroups) senGroups[l].style("display", senateOn ? null : "none");
   senLines.style("display", senateOn ? null : "none");
-  sejGroup.style("display", sejDistricts ? null : "none");
+  sejGroup.style("display", sejmOn ? null : "none");
   sejLines.style("display", sejDistricts ? null : "none");
   lines.style("display", senateOn || sejDistricts ? "none" : null);
   if (senateOn) return drawSenateSelection();
-  if (sejDistricts) return drawSejmSelection();
+  if (sejmOn) return drawSejmSelection();
   const s = state.sel, f = s.type === "nation" ? null : shapeById.get(s.id);
   selPath.attr("d", f ? path(f) : null);
   for (const l of LEVELS) {
@@ -181,35 +181,89 @@ export const senShown = () => (state.level === "gminas" ? sen.units.map(f => ({ 
   : [...sen.districts.filter(f => !senOpen(f.properties.id)).map(f => ({ type: "district", id: f.properties.id })),
     ...sen.units.filter(f => senOpen(sen.unitDistrict[f.properties.id])).map(f => ({ type: "unit", id: f.properties.id }))]);
 
-// The Sejm by district (Map by: Districts): the 41 districts; a selected district opens into its
-// gminas while the others stay whole. The other levels are the president's (drawSelection above)
-export const sejDistrictOf = sel => (sel.type === "district" ? sel.id : sel.type === "gmina" ? sej.gminaDistrict[sel.id] : null);
+// The Sejm's places (decided December 13, 2026): voivodeship › district › powiat › gmina, as the
+// districts are drawn (whole powiats inside one voivodeship, Electoral Code). Map by sets the level
+// of the whole map; a click opens the place one step down: a voivodeship its districts, a district
+// its powiats (district 19, Warsaw, one powiat: its gminas, the city's 18 districts), a powiat its
+// gminas. A city with powiat rights (Kraków) is a powiat with no gminas below it
+const LEVEL_OF = { voivodeship: 1, district: 2, powiat: 3, gmina: 4 };
+const TYPES = ["nation", "voivodeship", "district", "powiat", "gmina"];
+const trees = new WeakMap();
+function tree() {
+  if (!trees.has(sej)) {
+    const pd = {}, dv = {}, dp = {};
+    for (const [g, d] of Object.entries(sej.gminaDistrict)) { pd[g.slice(0, 4)] = d; dv[d] = g.slice(0, 2); }
+    for (const [p, d] of Object.entries(pd)) (dp[d] ??= []).push(p);
+    trees.set(sej, { powiatDistrict: pd, districtVoiv: dv, districtPowiats: dp });
+  }
+  return trees.get(sej);
+}
+const key = sel => `${sel.type}:${sel.id ?? ""}`;
+// a place's ancestor of a type ("district" of gmina 126101: "13")
+function above(sel, type) {
+  const t = tree(), id = sel.id;
+  if (type === "voivodeship") return sel.type === "district" ? t.districtVoiv[id] : id.slice(0, 2);
+  if (type === "district") return sel.type === "gmina" ? sej.gminaDistrict[id] : sel.type === "powiat" ? t.powiatDistrict[id] : sel.type === "district" ? id : null;
+  if (type === "powiat") return id.slice(0, 4);
+  return id;
+}
+const onePowiat = d => tree().districtPowiats[d]?.length === 1;
+// a voivodeship that is one district (Lubusz, Opole, Podlaskie, Holy Cross in 2023): the same place,
+// so it is that district (decided December 13, 2026): its shape on the map, its district when picked
+export const soleDistrict = v => { const ds = Object.entries(tree().districtVoiv).filter(([, x]) => x === v); return ds.length === 1 ? ds[0][0] : null; };
+export const sejFit = sel => (sel.type === "voivodeship" && soleDistrict(sel.id) ? { type: "district", id: soleDistrict(sel.id) } : sel);
+export const sejLeaf = sel => sel.type === "gmina" || (sel.type === "powiat" && !hasGminas(sel.id));
+export function sejParent(sel) {
+  if (sel.type === "gmina") {
+    const d = above(sel, "district");
+    return hasGminas(sel.id.slice(0, 4)) && !onePowiat(d) ? { type: "powiat", id: sel.id.slice(0, 4) } : { type: "district", id: d };
+  }
+  if (sel.type === "powiat") return { type: "district", id: above(sel, "district") };
+  if (sel.type === "district") return soleDistrict(above(sel, "voivodeship")) ? { type: "nation" } : { type: "voivodeship", id: above(sel, "voivodeship") };
+  return { type: "nation" };
+}
+const chainOf = sel => { const c = new Set(); for (let p = sel; p.type !== "nation"; p = sejParent(p)) c.add(key(p)); return c; };
+// a place's children on the map: one step down, or the map's level when that is deeper
+export function sejKids(node) {
+  const base = ["voivodeships", "districts", "powiats", "gminas"].indexOf(state.level) + 1;
+  const next = node.type === "nation" ? 1 : node.type === "district" && onePowiat(node.id) ? 4 : LEVEL_OF[node.type] + 1;
+  let level = Math.max(next, base);
+  if (level === 3 && node.type === "district" && onePowiat(node.id)) level = 4;
+  const type = TYPES[level];
+  const all = type === "district" ? sej.districts : shapes[{ voivodeship: "voivodeships", powiat: "powiats", gmina: "gminas" }[type]];
+  return all.map(f => ({ type, id: f.properties.id })).filter(s => node.type === "nation" || above(s, node.type) === node.id);
+}
+// the places on the map now: the map's level, the selection and what holds it opened one step down
+export function sejShown(sel = state.sel) {
+  const chain = chainOf(sel), out = [];
+  const open = k => chain.has(key(k)) || (k.type === "voivodeship" && chain.has(`district:${soleDistrict(k.id)}`));
+  const walk = node => { for (const k of sejKids(node)) (open(k) && !sejLeaf(k) ? walk(k) : out.push(k)); };
+  walk({ type: "nation" });
+  return out;
+}
+export const sejDistrictOf = sel => (sel.type === "nation" || sel.type === "voivodeship" ? null : above(sel, "district"));
 export const sejShape = sel => (sel.type === "district" ? sej.byId.get(`d${sel.id}`) : sel.type === "nation" ? null : shapeById.get(sel.id));
 function drawSejmSelection() {
-  const s = state.sel, open = sejDistrictOf(s), f = sejShape(s);
+  const s = state.sel, f = sejShape(s), shown = new Set(sejShown().map(key));
+  const voiv = s.type === "nation" ? null : above(s, "voivodeship");
   selPath.attr("d", f ? path(f) : null);
-  for (const l of LEVELS) {
-    layer(l)
-      .style("display", d => (l === "gminas" && open != null && sej.gminaDistrict[d.properties.id] === open ? null : "none"))
-      .classed("dim", false).classed("pickable", l === "gminas");
-  }
-  sejLayer()
-    .style("display", d => (d.properties.id === open ? "none" : null))
-    .classed("dim", d => open != null && d.properties.id !== open)
-    .classed("pickable", () => false);
+  const style = (sel, l) => l.style("display", d => (shown.has(key(sel(d))) ? null : "none"))
+    .classed("dim", d => voiv != null && above(sel(d), "voivodeship") !== voiv)
+    .classed("pickable", d => voiv != null && above(sel(d), "voivodeship") === voiv);
+  for (const l of LEVELS) style(d => ({ type: TYPE_OF_LEVEL[l], id: d.properties.id }), layer(l));
+  style(d => ({ type: "district", id: d.properties.id }), sejLayer());
 }
-// what a click picks by district: a district, then (inside the selected one) its gmina
+// what a click picks: the next place down from the deepest one open around the shape clicked
 export function sejTarget(f) {
-  if (sej.isDistrict.has(f)) return { type: "district", id: f.properties.id };
-  const id = f.properties.id, d = sej.gminaDistrict[id];
-  return d === sejDistrictOf(state.sel) ? { type: "gmina", id } : { type: "district", id: d };
+  const me = sejFit(sej.isDistrict.has(f) ? { type: "district", id: f.properties.id } : { type: TYPE_OF_LEVEL[LEVELS[f.properties.id.length / 2 - 1]], id: f.properties.id });
+  const path = []; for (let p = me; p.type !== "nation"; p = sejParent(p)) path.unshift(p);
+  const chain = chainOf(state.sel);
+  let i = path.length - 1; while (i >= 0 && !chain.has(key(path[i]))) i--;
+  // never above the map's level: by district a click on a district picks it, not its voivodeship
+  const base = ["voivodeships", "districts", "powiats", "gminas"].indexOf(state.level) + 1;
+  let j = i + 1; while (j < path.length - 1 && LEVEL_OF[path[j].type] < base) j++;
+  return path[Math.min(j, path.length - 1)];
 }
-// the places on the Sejm's district map right now
-export const sejShown = () => {
-  const open = sejDistrictOf(state.sel);
-  return [...sej.districts.filter(f => f.properties.id !== open).map(f => ({ type: "district", id: f.properties.id })),
-    ...(open == null ? [] : shapes.gminas.filter(f => sej.gminaDistrict[f.properties.id] === open).map(f => ({ type: "gmina", id: f.properties.id })))];
-};
 
 // Seats (decided December 12, 2026): on the Sejm's district map, each district's seats as dots,
 // one per seat, colored by list, left to right as on the spectrum, in rows at the district's most
@@ -273,7 +327,8 @@ const dotSize = () => {
 };
 export const seatScale = k => placeScale() * dotSize() * Math.min(Math.sqrt(k), 2.5) / k;
 function drawSeats() {
-  const items = state.office === "sejm" && state.level === "districts" && seatsOf ? seatsOf() : null;
+  // every district's dots, an opened one's too (over its powiats; decided December 13, 2026)
+  const items = state.office === "sejm" && state.level === "districts" && seatsOf ? seatsOf() : null;  // null: Winner is not on
   gSeats.style("display", items ? null : "none");
   d3.select("#map").classed("seats-on", !!items);  // the town names step aside: the dots are the map
   if (!items) return;

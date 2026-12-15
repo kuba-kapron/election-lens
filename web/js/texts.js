@@ -25,6 +25,7 @@ const TEXTS = {
     showAll: n => `Show all ${n}`, showFewer: "Show fewer",
     // the panel's candidate list
     allCands: n => `All ${n} candidates`, fewerCands: "Fewer candidates", others: "Others",
+    allLists: n => `All ${n} lists`, fewerLists: "Fewer lists",
     backedBy: party => `Independent, backed by ${party}`,
     photoCredits: "Candidate photos from Wikimedia Commons: ",
     noVotesYet: "No votes yet", chart: "Chart", popularVote: "Popular vote",

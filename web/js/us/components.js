@@ -1,7 +1,7 @@
 // HTML pieces shared by the panel and the cards: names, candidate rows, totals bars.
 import { state } from "../state.js";
 import { congressPhotos, data, extra, liveFile, partyIcons, peoplePhotos, photos } from "./data.js";
-import { WIN_MARK, advancedMark, clock, fmtInt, ordinal, pct, points, possessive } from "../format.js";
+import { WIN_MARK, advancedMark, clock, fmtInt, ordinal, pct, points, possessive, keepTogether } from "../format.js";
 import { advancedOf, counted, gains, isCalled, isClosed, isLive, isNewSeat, pickup, runoffOf } from "./rules.js";
 import { candFill, ckey, colors } from "./colors.js";
 import { candRowHtml, circle, drawPhotoCredits, fitName, flagBox, othersRow, panelCands, photoAttrs, shareBar, whoCell } from "../components.js";
@@ -29,7 +29,7 @@ export const COUNTRY = { name: "United States", flag: "/img/flags/us.svg?v=2" };
 export function headline(office, sel, where, special = false) {
   const k = sel.type === "nation" && office === "governor" ? "Governors" : OFFICE_HEAD[office];
   // the country's flag sits in the card's top-right corner, level with this line
-  return `<p class="kicker"><span>${k}${special ? " · special election" : ""}</span><span class="kicker-flag" title="${COUNTRY.name}">${flagBox()}</span></p><h2>${placeName(sel)}</h2><p class="where">${where}</p>`;
+  return `<p class="kicker"><span>${k}${special ? " · special election" : ""}</span><span class="kicker-flag" title="${COUNTRY.name}">${flagBox()}</span></p><h2>${placeName(sel)}</h2><p class="where">${keepTogether(where)}</p>`;
 }
 export const liveWhen = () => { const u = liveFile()?.updated; return `2026 · live${u ? `, updated ${clock(u)}` : ""}`; };
 

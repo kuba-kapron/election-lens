@@ -71,6 +71,7 @@ US presidential results 2000–2024 on one static page (`web/`):
   any other one (`/`, old links) is shown as `/en/usa/` with what follows it kept. File paths in
   the page start at the root (`/data/...`), not relative: a `<base>` tag would break the map's
   `url(#flip-dem)` stripes in some browsers.
+  The grey line under a panel's place keeps a number with its word ("9 seats", keepTogether).
   index.html is the US page's frame: on another country its US headline, race buttons, country
   button, map tools and sources stay hidden until that country has drawn its own (data-page set in
   index.html's head, data-ready by main.js; December 13, 2026). The country menu: the country in
@@ -514,11 +515,17 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   Konfederacja eagle 1.12 up), from each file's measured covered area. Not yet: 2019.
 - Sejm 2023 (December 12, 2026; #race=sejm; President | Sejm | Senate, the Sejm button added by
   Poland's country.js): 460 seats in 41 districts. Map by Districts | Voivodeships | Powiats | Gminas,
-  Winner | Margin, by default Districts and Margin (the owner's choice, December 12, 2026: Margin
-  though five lists split the vote, an override of the Share rule); by district a selected district opens
-  into its gminas, a place is a district or a gmina (another level keeps what fits, sejmFit). Panel:
-  the country's seats as tiles (logo, count, name), a seats bar with the mark at 231, each list's votes
-  (under the threshold noted); a district: its seats and votes, and under the map and panel (above the
+  Winner | Margin, by default Districts and Winner (the seat dots; December 13, 2026). Margin though
+  five lists split the vote, an override of the Share rule (the owner, December 12, 2026); places nest voivodeship › district › powiat › gmina (districts are whole powiats in one
+  voivodeship; checked in the data): a click opens the next one down (district 19, one powiat: its
+  gminas; a city with powiat rights is a powiat with nothing below), never above the map's level
+  (sejParent, sejKids, sejShown, sejTarget in pl/map.js; December 13, 2026); an opened district keeps
+  its seat dots over its powiats. A voivodeship that is one district (Lubusz, Opole, Podlaskie, Holy Cross)
+  is that district: hovered as a voivodeship it shows its name over "District 21, Opole: the whole
+  voivodeship", a click or link opens the district ("All of Opole"; sejFit, soleDistrict); its crumb keeps
+  both names ("Holy Cross · District 33, Kielce"). Panel: the country's
+  seats as tiles (logo, count, name), a seats bar with the mark at 231, each list's votes (under the
+  threshold noted); a district: its seats and votes, and under the map and panel (above the
   gminas) a card of its elected MPs by list with their personal votes (#pl-elected); other places: votes only. Races card by district: each district's seats as a small
   bar. Districts named by PKW's district commission town ("7. Chełm"; Siedziba OKW in okregi_sejm),
   except four whose commission sits outside them since 2019, named by the seat before (12 Chrzanów,
@@ -538,8 +545,28 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   district tinted by the list with the most seats; town names hidden; dots grow a little when zooming
   (seatScale), sized by the map's width (1.25x from 900 px, 55% on phones; the largest without
   overlaps); each district's dots placed clear of those of districts with
-  more seats (Warsaw's 20 and the ring around it). Not yet:
-  Coalitions (Combine for lists, seats against 231), 2019, MP photos.
+  more seats (Warsaw's 20 and the ring around it). Coalitions
+  (December 13, 2026; web/js/pl/coalitions.js, the Sejm's Combine, same panel and button): each list
+  off, alone or in coalition 1-3; the panel's seats become two camps (sidesBar: the first two
+  coalitions, or one against everyone else) against 231, with each coalition's votes; the map
+  colors by coalition (seat dots in its color, lists switched off grey; one unit left: its share on
+  fitted steps); seats are the lists' seats added up, never a new share-out (noted in the legend). Link: #race=sejm&groups=ko+td+lewica,pis+konf&off=bs. Two presets, "Democratic opposition vs everyone else" (first: Konfederacja did
+  not, officially, set out to govern with PiS) and "Democratic opposition vs the right"
+  (KO + TD + Left, so called before the election, the government after it, 248 seats; PiS and
+  Konfederacja, right-wing by their English Wikipedia infoboxes; two sources each in coalitions.js
+  NAMED): named as before the election, not "15 October Coalition", coined after it (the owner,
+  December 13, 2026); the hover text says what came after, and the name carries an asterisk
+  explained under the legend (their own name for themselves; the government after it). A coalition's picture is its parties' logos side by side (logoStack). With coalitions on, the panel shows them
+  instead of their lists (December 13, 2026; each list's own figures: switch coalitions off): their
+  counts and the seats bars in the coalition's color, the Votes list by coalition (lists alone in it,
+  lists switched off in Others), a district's seats by coalition; inside a coalition, lists by
+  national votes. The panel's "Smaller lists" are those not on the ballot in every district (stood,
+  per district, in sejm.json); the hover box says "PJJ was not on the ballot here" (neutral: the data does not say whether it
+  did not stand or was not registered) where a list on the map was not on the ballot (stoodIn in sejm.js). The panel's Votes list shows the national lists, any list
+  with seats there, and any list with more votes there than a national one (the German Minority in
+  Opole Silesia); the rest in Others, with "All 12 lists": the shared panelCands (components.js) with the
+  Sejm's rule (keep, noun); the president and the US keep its default (2% or more, the top two).
+  Clicking All or Fewer keeps the button where it was on screen (panel.js). Not yet: 2019, MP photos.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

@@ -3,7 +3,7 @@
 // Wrocław, Łódź and Kraków, the city's part in it). The panel: the seats for the whole country, a
 // district's candidates; the Races card lists the districts, or a district's gminas.
 import { state } from "../state.js";
-import { attr, fmtInt, pct, points, stepOf } from "../format.js";
+import { attr, fmtInt, pct, points, stepOf, keepTogether } from "../format.js";
 import { othersRow, panelCands, raceRow, scaleRows, sidesBar, whoCell, fitName } from "../components.js";
 import { badgeMarks } from "../map.js";
 import { personRow } from "./components.js";
@@ -103,7 +103,7 @@ export const senateView = {
   },
   panel() {
     const s = state.sel, e = election();
-    const head = (where) => `<p class="kicker"><span>Senate</span><span class="kicker-flag" title="Poland">${flagBox()}</span></p><h2>${senPlaceName(s)}</h2><p class="where">${where}</p>`;
+    const head = (where) => `<p class="kicker"><span>Senate</span><span class="kicker-flag" title="Poland">${flagBox()}</span></p><h2>${senPlaceName(s)}</h2><p class="where">${keepTogether(where)}</p>`;
     if (s.type === "nation") {
       // the Senate Pact's seats (its parties', its independents', and the one it backed informally)
       // against PiS; anyone else in the middle
@@ -112,7 +112,7 @@ export const senateView = {
         logo: partyLogos[code] ? `/img/parties/pl/${partyLogos[code]}` : null, logoFull: code === "lewica",  // Lewica's is a colored square
         tile: code && e.committees[code] ? partyTile(code, e.committees[code], committeeColor(code), " small") : null });  // no logo: its abbreviation
       const left = { label: "Senate Pact", initials: "SP", color: committeeColor("ko"),
-        logo: partyLogos["senate-pact"] ? `/img/parties/pl/${partyLogos["senate-pact"]}` : null, title: "Pakt Senacki: the opposition's joint candidates (KO, Trzecia Droga, Lewica and independents)", parts: [
+        logo: partyLogos["senate-pact"] ? `/img/parties/pl/${partyLogos["senate-pact"]}` : null, title: "Pakt Senacki: the opposition's joint candidates (KO, Third Way, the Left and independents)", parts: [
         part("ko", "KO", e.committees.ko.en, c => c.pact === "pact" && c.committee === "ko"),
         part("td", "TD", e.committees.td.en, c => c.pact === "pact" && c.committee === "td"),
         part("lewica", committeeShort("lewica", e.committees.lewica), e.committees.lewica.en, c => c.pact === "pact" && c.committee === "lewica"),
@@ -144,7 +144,7 @@ export const senateView = {
     // the Senate Pact in this district
     if (s.type === "district") {
       const ds = l.cands.map(i => election().candidates[i]), p = ds.find(c => c.pact === "pact"), b = ds.find(c => c.pact === "backed");
-      html += p ? `<p class="note">${p.name} was the Senate Pact's candidate, the opposition's one candidate here (KO, Trzecia Droga and Lewica).</p>`
+      html += p ? `<p class="note">${p.name} was the Senate Pact's candidate, the opposition's one candidate here (KO, Third Way and the Left).</p>`
         : b ? `<p class="note">The Senate Pact did not stand here: it backed ${b.name} informally.</p>`
         : `<p class="note">The Senate Pact had no candidate here.</p>`;
     }

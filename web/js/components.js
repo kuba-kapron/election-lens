@@ -170,13 +170,19 @@ export function scaleRows(sides, bins) {
 // two), the rest as "Others"; every candidate when the viewer asked for all. order: the
 // candidates' indices, most votes first. Returns the indices to show and the button under the
 // list ("" when nobody is folded into Others). Candidates with no votes in this round (out
-// before a runoff or a ranked-choice round) are not counted
-export function panelCands(order, votes, total) {
-  const short = order.filter((i, k) => k < 2 || (total && votes[i] / total >= 0.02));
-  order = order.filter((i, k) => k < 2 || votes[i] > 0);
-  if (short.length === order.length) return { shown: short, more: "" };
-  const all = ui.allCands;
-  const more = `<button type="button" class="quiet list-more cand-more" data-all-cands aria-expanded="${all}">${all ? t("fewerCands") : t("allCands", order.length)}</button>`;
+// before a runoff or a ranked-choice round) are not counted.
+// The rule is the race's (December 13, 2026): keep(i, rank) says who shows before "All" (default:
+// 2% or more, or the top two); noun names them on the button ("candidates"; Poland's Sejm: "lists",
+// keeping the national lists and any with seats); count, the number on it (default: everyone listed)
+export function panelCands(order, votes, total, { keep, noun = "cands", count } = {}) {
+  keep ??= (i, k) => k < 2 || (total && votes[i] / total >= 0.02);
+  const short = order.filter((i, k) => keep(i, k));
+  order = order.filter((i, k) => short.includes(i) || votes[i] > 0);
+  // one left over: shown, not folded behind a button that would only swap "Others" for its name
+  // (decided December 13, 2026)
+  if (order.length - short.length <= 1) return { shown: order, more: "" };
+  const all = ui.allCands, words = { cands: ["allCands", "fewerCands"], lists: ["allLists", "fewerLists"] }[noun];
+  const more = `<button type="button" class="quiet list-more cand-more" data-all-cands aria-expanded="${all}">${all ? t(words[1]) : t(words[0], count ?? order.length)}</button>`;
   return { shown: all ? order : short, more };
 }
 
@@ -213,18 +219,21 @@ export const photoAttrs = (key, c) => ` data-photo="${key}" title="${attr(`Photo
 export function sidesBar(left, right, middle, total, need, needText) {
   const sum = side => side.parts.reduce((a, p) => a + p.seats, 0);
   const seg = p => (p.seats ? `<span style="width:${(p.seats / total) * 100}%;background:${p.color}" title="${attr(`${p.title || p.label}: ${p.seats}`)}"></span>` : "");
-  const avatar = side => (side.logo ? `<span class="sides-avatar logo"><img src="${side.logo}" alt=""></span>`
-    : `<span class="sides-avatar" style="background:${side.color}" aria-hidden="true">${side.initials}</span>`);
+  // a camp's picture: its own (avatarHtml: Poland's coalitions, their parties' logos), a logo, or initials
+  const avatar = side => (side.avatarHtml ?? (side.logo ? `<span class="sides-avatar logo"><img src="${side.logo}" alt=""></span>`
+    : `<span class="sides-avatar" style="background:${side.color}" aria-hidden="true">${side.initials}</span>`));
   // the camp with the majority has its name in bold, as the US totals bar
-  const who = (side, cls) => `<span class="sides-who ${cls}"${side.title ? ` title="${attr(side.title)}"` : ""}>${cls === "l" ? avatar(side) : ""}<span class="sides-text"><span class="sides-num">${sum(side)}</span><span class="sides-name${sum(side) >= need ? " has-control" : ""}"${sum(side) >= need ? ' title="Majority"' : ""}>${side.label}</span></span>${cls === "r" ? avatar(side) : ""}</span>`;
+  const who = (side, cls) => `<span class="sides-who ${cls}"${side.title ? ` title="${attr(side.title)}"` : ""}>${cls === "l" ? avatar(side) : ""}<span class="sides-text"><span class="sides-num"${side.numColor ? ` style="color:${side.numColor}"` : ""}>${sum(side)}</span><span class="sides-name${sum(side) >= need ? " has-control" : ""}"${sum(side) >= need ? ' title="Majority"' : ""}>${side.label}</span></span>${cls === "r" ? avatar(side) : ""}</span>`;
   // a camp's parties: color, logo (or the country's tile with its abbreviation: tile), name, seats
-  const list = side => side.parts.filter(p => p.seats).map(p =>
+  // listParts: the list's own order where it differs from the bar's (Poland: the bar by the spectrum,
+  // the list by votes)
+  const list = side => (side.listParts ?? side.parts).filter(p => p.seats).map(p =>
     `<li title="${attr(`${p.title || p.label}: ${p.seats}`)}"><i class="sw" style="background:${p.color}"></i>${!p.logo && p.tile ? p.tile : `<span class="sides-logo${p.logo ? "" : " none"}${p.logoFull ? " full" : ""}">${p.logo ? `<img src="${p.logo}" alt="">` : ""}</span>`}<span class="sides-label">${p.label}</span><b>${p.seats}</b></li>`).join("");
   const mid = middle.filter(p => p.seats);
   return `<div class="sides">
     <div class="sides-head">${who(left, "l")}${who(right, "r")}</div>
     <div class="bar ev-bar stacked sides-bar" style="--need:${need / total}">${left.parts.map(seg).join("")}<i class="gap"></i>${mid.map(seg).join("")}${[...right.parts].reverse().map(seg).join("")}<i class="need" title="${attr(needText)}"></i></div>
     <p class="tug-need">${needText}</p>
-    <div class="sides-foot"><ul class="l">${list(left)}</ul><ul class="r">${list(right)}</ul></div>
-    ${mid.length ? `<p class="note">${mid.map(p => `${p.title || p.label}: ${p.seats}`).join(" · ")}</p>` : ""}</div>`;
+    ${left.noList && right.noList ? "" : `<div class="sides-foot">${left.noList ? "" : `<ul class="l">${list(left)}</ul>`}${right.noList ? "" : `<ul class="r">${list(right)}</ul>`}</div>`}
+    ${mid.length ? `<div class="sides-foot sides-mid"><ul>${list({ parts: mid })}</ul></div>` : ""}</div>`;  // the middle: under the bar's middle, as the camps' lists
 }
