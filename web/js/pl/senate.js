@@ -20,12 +20,12 @@ import { site } from "../site.js";
 import { RACES, unitOfList, units } from "./coalitions.js";
 import { U, coalitionNotes, emptyWhy, leadFrom, leanSpan, logoGrid, nationSeats, nationWon, seatLeader, shareBins, single, unitSpectrum, unitsLegend, votesRows } from "./lists.js";
 
-export const SENATE_YEARS = [2023];
+export const SENATE_YEARS = [2019, 2023];
 const election = () => senate.elections[String(state.year)] ?? senate.elections["2023"];
 const cmapS = () => (state.cmap === "margin" ? "margin" : "winner");
 // committees left to right as on the political spectrum (the seats bar, the legend); the pact's own
 // independents and those it backed next to its parties
-const SPECTRUM = ["lewica", "ko", "td", "pakt", "backed", null, "bs", "pis", "konf"];
+const SPECTRUM = ["lewica", "ko", "td", "kp", "pakt", "backed", null, "bs", "pis", "konf"];
 
 // The Senate as lists (December 17, 2026): each candidate's committee is a list; the two
 // independents the pact backed informally (Zając, district 18; Jackowski, 39) one list of their own
@@ -69,12 +69,14 @@ function listElection() {
 // Wikipedia): KO, Third Way and the Left's candidates, its own independents, and the two it backed
 // informally (counted in its 66 seats by both sources)
 const PACT = ["ko", "td", "lewica", "pakt", "backed"];
+const hasPact = () => election().candidates.some(c => c.pact);
 RACES.senate = {
   election: listElection, spectrum: SPECTRUM, seats: 100, majority: 51, noun: "committees",
   named: [{ lists: PACT, name: "Senate Pact", lean: "Pact", logo: "senate-pact", real: true,
     title: "Pakt Senacki: the opposition's joint candidates, one a district (KO, Third Way, the Left and independents)" }],
-  presets: [{ id: "pact", label: "Senate Pact", title: "The pact's parties and independents as one", sets: [PACT] }],
-  preset: "pact",
+  // the pact where the data has it (2023; 2019's not yet: two sources needed)
+  get presets() { return hasPact() ? [{ id: "pact", label: "Senate Pact", title: "The pact's parties and independents as one", sets: [PACT] }] : []; },
+  preset: () => (hasPact() ? "pact" : null),
   smallRows: () => Object.values(listElection().units).map(u => u.row),
   addedNote: "A coalition's votes and seats are its committees' added up: what each won on its own, not what one joint candidate would have won.",
 };
@@ -250,7 +252,7 @@ export const senateView = {
     const facts = [`${fmtInt(total)} valid votes`, `turnout ${pct(v[1] / v[0])}`];
     html += `<div class="cand">${rowsHtml}</div><p class="note">${facts.join(" · ")}</p>`;
     // the Senate Pact in this district
-    if (s.type === "district") {
+    if (s.type === "district" && hasPact()) {
       const ds = l.cands.map(i => election().candidates[i]), p = ds.find(c => c.pact === "pact"), b = ds.find(c => c.pact === "backed");
       html += p ? `<p class="note">${p.name} was the Senate Pact's candidate, the opposition's one candidate here (KO, Third Way and the Left).</p>`
         : b ? `<p class="note">The Senate Pact did not stand here: it backed ${b.name} informally.</p>`

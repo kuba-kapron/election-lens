@@ -15,7 +15,7 @@ import { BINS } from "./president.js";
 import { RACES, SEJM_NAMED, SEJM_PRESETS, hasGroups, unitOfList, unitSums, units } from "./coalitions.js";
 import { U, bySeats, coalitionNotes, emptyWhy, leadFrom, leanSpan, listOf, logoPic, nationSeats, nationWon, natVotes, seatLeader, seatTiles, seatsBar, seatsLine, shareBins, single, spectrumIndex, tipRows, unitSpectrum, unitTiles, unitsLegend, votesRows } from "./lists.js";
 
-export const SEJM_YEARS = [2023];
+export const SEJM_YEARS = [2019, 2023];
 export const MAJORITY = 231;
 const election = () => sejm.elections[String(state.year)] ?? sejm.elections["2023"];
 // Winner | Margin (decided December 12, 2026, by the owner: Margin, though no two lists dominate,
@@ -32,7 +32,7 @@ setSeatsOf(() => (cmapS() !== "seats" ? null : Object.entries(election().distric
 })));
 const byDistrict = () => state.level === "districts";
 // lists left to right as on the political spectrum (the seats bar, the legend); minor ones in the middle
-const SPECTRUM = ["lewica", "ko", "td", null, "bs", "mn", "pis", "konf"];
+const SPECTRUM = ["lewica", "ko", "td", "kp", null, "bs", "mn", "pis", "konf"];
 // the Sejm as a race of lists (coalitions.js, lists.js)
 RACES.sejm = {
   election, spectrum: SPECTRUM, seats: 460, majority: MAJORITY, noun: "lists", named: SEJM_NAMED, presets: SEJM_PRESETS, preset: null,

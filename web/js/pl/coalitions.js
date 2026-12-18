@@ -50,11 +50,14 @@ const yearKey = () => `${state.office}|${state.year}`;
 const blank = () => ({ off: [], sets: Array.from({ length: GROUPS }, () => []), color: Array(GROUPS).fill(null) });
 // the race's preset on when the page opens (the Senate: its pact, a real alliance), else every list alone
 function initial() {
-  const s = blank(), p = race().presets?.find(x => x.id === race().preset);
+  const id = typeof race().preset === "function" ? race().preset() : race().preset;
+  const s = blank(), p = presetsHere().find(x => x.id === id);
   p?.sets.forEach((m, g) => { s.sets[g] = m.filter(c => codes().includes(c)); });
   return s;
 }
 const setting = () => (byYear[yearKey()] ??= initial());
+// the race's presets this election has every list of (the Sejm's of 2023: not in 2019, without Third Way)
+const presetsHere = () => (race().presets ?? []).filter(p => p.sets.flat().every(c => codes().includes(c)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function placeOf(code, s = setting()) {
   if (s.off.includes(code)) return "off";
@@ -185,7 +188,7 @@ export function drawPicker() {
       `<button type="button" role="radio" aria-checked="${i === u.lead}" data-pg-color="${u.group}" data-key="${cs[i]}" title="${attr(label(cs[i]))}'s color">${dot(committeeColor(cs[i]))}</button>`).join("")}</span>`;
     return `<li><span class="pg-glabel">Coalition ${u.group}</span><span class="pg-name" title="${attr(u.title ?? u.label)}">${dot(u.color)}${u.forms[u.forms.length - 1]}</span><span class="pg-pct">${pct(votes / v[2])} · ${seats} seats</span>${swatches}</li>`;
   }).join("");
-  const links = [["all", "All"], ["none", "None"], ...(race().presets ?? []).map(p => [p.id, p.label, p.title])].map(([k, l, t]) => `<button type="button" class="quiet" data-pg-preset="${k}"${t ? ` title="${attr(t)}"` : ""}>${l}</button>`).join(`<span aria-hidden="true">·</span>`);
+  const links = [["all", "All"], ["none", "None"], ...presetsHere().map(p => [p.id, p.label, p.title])].map(([k, l, t]) => `<button type="button" class="quiet" data-pg-preset="${k}"${t ? ` title="${attr(t)}"` : ""}>${l}</button>`).join(`<span aria-hidden="true">·</span>`);
   box.innerHTML = `<div class="pg-head"><strong>Coalitions</strong><button type="button" class="quiet pg-close" data-pg-close aria-label="Close">✕</button></div>
     <p class="pg-help">Tick the ${noun} the map shows, and put ${noun} in a coalition to add up their votes and seats. Whole country: share of the vote · seats.</p>
     <div class="pg-actions">${links}</div>
@@ -201,7 +204,7 @@ export function pickerClick(ev) {
   if (b.dataset.pgColor) { setting().color[+b.dataset.pgColor - 1] = b.dataset.key; return true; }
   if ("pgClear" in b.dataset || b.dataset.pgPreset === "all") { clear(); return true; }
   if (b.dataset.pgPreset === "none") { clear(); setting().off = [...codes()]; return true; }
-  const preset = (race().presets ?? []).find(p => p.id === b.dataset.pgPreset);
+  const preset = presetsHere().find(p => p.id === b.dataset.pgPreset);
   if (preset) { clear(); preset.sets.forEach((m, g) => m.forEach(c => codes().includes(c) && assign(c, g + 1))); return true; }
   if ("pgOpen" in b.dataset) { open = true; return false; }
   if ("pgClose" in b.dataset) { open = false; return false; }

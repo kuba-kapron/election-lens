@@ -16,6 +16,11 @@
 #   wyniki_gl_na_listy_po_gminach_sejm, wyniki_gl_na_listy_po_okregach_sejm,
 #   wyniki_gl_na_kandydatow_po_gminach_senat     PKW's own totals, to check our sums against
 # About 13 MB in all.
+#
+# 2019 (October 13): https://sejmsenat2019.pkw.gov.pl/sejmsenat2019/pl/dane_w_arkuszach, the same
+# kinds of files (data/csv/<name>_csv.zip), about 13 MB; no separate count files (protokoly): each
+# polling station's count is in its results file, and candidates' results are "kand", not
+# "kandydatow"
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -38,6 +43,14 @@ case $YEAR in
              wyniki_gl_na_kandydatow_po_obwodach_senat protokoly_po_obwodach_sejm protokoly_po_obwodach_senat \
              obwody_glosowania wyniki_gl_na_listy_po_gminach_sejm wyniki_gl_na_listy_po_okregach_sejm \
              wyniki_gl_na_kandydatow_po_gminach_senat; do
+      get "$BASE/${f}_csv.zip" "$DIR/$f.zip"
+    done ;;
+  2019)
+    BASE=https://sejmsenat2019.pkw.gov.pl/sejmsenat2019/data/csv
+    mkdir -p "$DIR"
+    for f in okregi_sejm okregi_senat wykaz_list_sejm kandydaci_sejm kandydaci_senat obwody_glosowania \
+             wyniki_gl_na_listy_po_obwodach_sejm wyniki_gl_na_kand_po_obwodach_sejm wyniki_gl_na_kand_po_obwodach_senat \
+             wyniki_gl_na_listy_po_gminach_sejm wyniki_gl_na_listy_po_okregach_sejm wyniki_gl_na_kand_po_gminach_senat; do
       get "$BASE/${f}_csv.zip" "$DIR/$f.zip"
     done ;;
   *) echo "no PKW files known for $YEAR"; exit 1 ;;

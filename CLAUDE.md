@@ -180,6 +180,9 @@ pipeline/                        run from the repository root: `uv run -m pipeli
   pl/president/fetch_data.sh <year>  PKW's files (stations, both rounds; 2025 or 2020)
                                  -> data/raw/pl/president/<year>/
   pl/sejmsenat/fetch_data.sh <year>  PKW's Sejm and Senate files -> data/raw/pl/sejmsenat/<year>/
+                                 (2019, 2023)
+  pl/sejmsenat/pkw.py            PKW's files read the same way for every election (2019's column
+                                 and file names to 2023's; votes abroad and on ships)
   pl/sejmsenat/build_districts.py -> web/data/pl/districts-<year>.json: Sejm and Senate districts,
                                  the split cities' pieces (city files in data/raw/pl/cities/)
   pl/sejmsenat/build_senate.py   -> web/data/pl/senate.json (stdlib only)
@@ -564,7 +567,13 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   crowned eagle alone (konf-icon.svg: the widely known mark, the name under it cut by the view box). Logo tiles: a grey outline in light mode, white in dark (--logo-tile), the same inner space in every
   tile; Lewica's square logo fills its tile in light mode and sits in the white tile in dark (--logo-full).
   Logos at one visual size: a few scaled in style.css (PiS 0.9, KO, the pact a little down; the wide
-  Konfederacja eagle 1.12 up), from each file's measured covered area. Not yet: 2019.
+  Konfederacja eagle 1.12 up), from each file's measured covered area. 2019 (December 18, 2026; year
+  ribbon 2019 | 2023): the same build (pkw.py), checked against English Wikipedia's 2019 Senate table
+  (PiS 48, KO 43, Polish Coalition 3, the Left 2, independents 4); six stations abroad without figures
+  in district 44 (official totals used, under 0.5%). No pact for 2019 yet (two sources needed), so
+  Coalitions opens with every committee alone and offers no pact preset. Districts as in 2023 (the
+  law's descriptions match; Łódź's line drawn from 2023's polling areas, 2019's list streets only;
+  Wrocław's osiedla as PKW spelled them in 2019 mapped to the city's files, OSIEDLA_2019).
 - Sejm 2023 (December 12, 2026; #race=sejm; President | Sejm | Senate, the Sejm button added by
   Poland's country.js): 460 seats in 41 districts. Map by Districts | Voivodeships | Powiats | Gminas,
   Winner | Margin, by default Districts and Winner (the seat dots; December 13, 2026). Margin though
@@ -621,7 +630,16 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   (December 17, 2026, one rule for every race, panelCands in components.js): 2% or more of the
   votes in the place in view, a seat there, or one of the top two (the German Minority shows in
   Opole Silesia); the rest in Others, with "All 12 lists".
-  Clicking All or Fewer keeps the button where it was on screen (panel.js). Not yet: 2019, MP photos.
+  Clicking All or Fewer keeps the button where it was on screen (panel.js). 2019 (December 18, 2026;
+  borders: geo-2019.json, PRG's 2019 gmina layer, made September 25, 2019): the same build,
+  checked against English Wikipedia's 2019 table (Law and Justice 8,051,935 votes, 18,470,710 valid;
+  seats PiS 235, KO 134, the Left 49, Polish Coalition 30, Konfederacja 11, German Minority 1). The
+  Left ran on SLD's committee and the Polish Coalition ("KP", the page's infobox) on PSL's: coded as
+  the names they campaigned under ("lewica", "kp", PSL's green); minor lists by English Wikipedia's
+  names (Effective, Action of Disappointed Retirees and Pensioners, Right Wing of the Republic).
+  Six stations abroad without figures (district 19: PKW's district total). Presets only where every
+  list of theirs stood (the 2023 ones need Third Way). Not yet: Shift, flips and History between
+  2019 and 2023, MP photos.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

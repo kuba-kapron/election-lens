@@ -41,7 +41,8 @@ export const hasColor = c => key(c) in colors.cand;
 // presidential candidates (KO orange, PiS blue, Trzecia Droga Hołownia's yellow, Lewica red,
 // Konfederacja navy); Bezpartyjni Samorządowcy the first extra color, the Senate Pact's
 // independents the second, the German Minority (Sejm) the third; everyone else grey
-const COMMITTEE = { ko: "trzaskowski", pis: "nawrocki", td: "holownia", lewica: "biejat", konf: "mentzen" };
+// 2019's Polish Coalition (PSL's list) in PSL's green, as Kosiniak-Kamysz
+const COMMITTEE = { ko: "trzaskowski", pis: "nawrocki", td: "holownia", lewica: "biejat", konf: "mentzen", kp: "kosiniak-kamysz" };
 const EXTRA = { bs: 0, pakt: 1, mn: 2 };
 export const committeeColor = code => (COMMITTEE[code] ? colors.cand[COMMITTEE[code]] : code in EXTRA ? colors.extra[EXTRA[code]] : colors.other);
 export const committeeRamp = code => (COMMITTEE[code] ? colors.ramp[COMMITTEE[code]] : code in EXTRA ? rampFrom(colors.extra[EXTRA[code]]) : colors.ramp.other);

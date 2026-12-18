@@ -36,6 +36,8 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
+from .pkw import table
+
 ROOT = Path(__file__).resolve().parents[3]
 # where a piece's edge and a city's outline nearly meet they leave crumbs (Łódź: up to 0.1 km²):
 # pieces of a piece under 0.2 km² are dropped, and the gaps this leaves go to the neighbor
@@ -49,16 +51,16 @@ def ms(*args):
         sys.exit(f"mapshaper failed: {r.stderr}")
 
 
-def read_csv(path):
-    with open(path, encoding="utf-8-sig") as f:
-        return list(csv.DictReader(f, delimiter=";"))
+def read_csv(raw, name):
+    """a PKW file's rows, by 2023's column names (pkw.py)"""
+    return table(raw, name)[1]
 
 
 def senate_lists(raw):
     """district -> the names after "Warszawa:", "Wrocław:" ... in PKW's border description"""
     out = {}
-    for r in read_csv(raw / "okregi_senat_utf8.csv"):
-        d, text = r["Numer okręgu"], r["Opis granic"]
+    for r in read_csv(raw, "okregi_senat"):
+        d, text = r["Nr okręgu"], r["Opis granic"]
         m = re.search(r"miasta na prawach powiatu (\w+): ([^;]*)", text)
         if m:
             out[d] = (m.group(1), [n.strip() for n in m.group(2).split(",") if n.strip()])
@@ -66,6 +68,14 @@ def senate_lists(raw):
 
 
 norm = lambda s: re.sub(r"\s*-\s*", "-", re.sub(r"\s+", " ", s.strip().rstrip(".").strip())).lower()
+# Wrocław's osiedla as PKW named them in 2019, by the names in the city's map files (December 18,
+# 2026): a misspelling ("Kużniki"), "Pd" for "Płd.", another word order, a name without its "Płn.",
+# and "Wojszyce-Ołtaszyn", the map files' two osiedla Wojszyce and Ołtaszyn
+OSIEDLA_2019 = {"kużniki": ["kuźniki"], "gądów-popowice pd": ["gądów-popowice płd"],
+                "swojczyce-strachocin-wojnów": ["strachocin-swojczyce-wojnów"],
+                "pilczyce-kozanów-popowice": ["pilczyce-kozanów-popowice płn"],
+                "wojszyce-ołtaszyn": ["wojszyce", "ołtaszyn"]}
+osiedla = lambda s: OSIEDLA_2019.get(norm(s), [norm(s)])
 
 
 # Łódź's two polling areas: the streets and house numbers PKW lists ("Okólna: nieparzyste od 33
@@ -154,10 +164,10 @@ def main(year):
     cities = ROOT / "data/raw/pl/cities"
     geo = ROOT / f"web/data/pl/geo-{year}.json"
     out = ROOT / f"web/data/pl/districts-{year}.json"
-    stations = read_csv(raw / "obwody_glosowania_utf8.csv")
+    stations = read_csv(raw, "obwody_glosowania")
     sejm, senate = {}, defaultdict(set)
     for s in stations:
-        g = s["TERYT gminy"]
+        g = s["TERYT Gminy"]
         if g:
             sejm[g] = s["Okręg Sejm"]
             senate[g].add(s["Okręg Senat"])
@@ -170,7 +180,7 @@ def main(year):
     first = {}
     # Wrocław: osiedla by name
     wro = [lists[d] for d in split["026401"]][0][1]
-    names = ",".join(json.dumps(norm(n)) for n in wro)
+    names = ",".join(json.dumps(n) for n in sorted({o for n in wro for o in osiedla(n)}))
     ms(cities / "wroclaw/GraniceOsiedli/GraniceOsiedli.shp", "encoding=utf8", "-proj", "EPSG:2180",
        "-each", f"k = [{names}].indexOf(NAZWAOSIED.trim().replace(/\\.$/, '').trim().replace(/\\s*-\\s*/g, '-').replace(/\\s+/g, ' ').toLowerCase()) >= 0",
        "-filter", "k", "-dissolve", "-o", tmp / "026401.shp")
@@ -186,7 +196,16 @@ def main(year):
     a05 = ROOT / "data/raw/pl/prg/2025/PRG_jednostki_administracyjne_2025/A05_Granice_jednostek_ewidnecyjnych.shp"
     ms(a05, "-filter", "/^1061/.test(JPT_KOD_JE)", "-each", "unit = JPT_NAZWA_.split(' - ')[0]",
        "-filter-fields", "unit", "-proj", "EPSG:2180", "-o", tmp / "lodz-units.shp")
-    blobs = lodz_areas(raw, cities, stations, tmp)
+    # 2019's polling areas in Łódź list only streets, not the city's former districts: the line
+    # between Senate districts 23 and 24 is the law's, the same in 2019 and 2023 (their descriptions
+    # match, checked), so 2023's polling areas draw it for both
+    lodz_raw, lodz_stations = raw, stations
+    if not any(s["TERYT Gminy"] == "106101" and s["Opis granic"].startswith("Łódź-") for s in stations):
+        lodz_raw = ROOT / "data/raw/pl/sejmsenat/2023"
+        desc = lambda r: {x["Nr okręgu"]: " ".join(x["Opis granic"].split()) for x in read_csv(r, "okregi_senat")}
+        assert all(desc(raw)[d] == desc(lodz_raw)[d] for d in ("23", "24")), "Łódź's Senate districts changed"
+        lodz_stations = read_csv(lodz_raw, "obwody_glosowania")
+    blobs = lodz_areas(lodz_raw, cities, lodz_stations, tmp)
     ms(tmp / "lodz-units.shp", "-filter", "/Bałuty|Polesie|Śródmieście/.test(unit)", "-dissolve",
        "-erase", blobs["72"], "-o", tmp / "lodz-a.shp")
     ms("-i", tmp / "lodz-a.shp", blobs["119"], "combine-files", "-merge-layers", "force",
@@ -242,7 +261,7 @@ def check_names(cities, lists, split):
     r = subprocess.run(["mapshaper", cities / "wroclaw/GraniceOsiedli/GraniceOsiedli.shp", "encoding=utf8",
                         "-o", "format=json", "-"], capture_output=True, text=True, check=True)
     shapes = {norm(p["NAZWAOSIED"]) for p in json.loads(r.stdout)}
-    listed = {norm(n) for d in split["026401"] for n in lists[d][1]}
+    listed = {o for d in split["026401"] for n in lists[d][1] for o in osiedla(n)}
     assert shapes == listed, ("Wrocław", shapes ^ listed)
     k = json.loads((cities / "krakow/Dzielnice.geojson").read_text())
     shapes = {f["properties"]["nr_dzielni"] for f in k["features"]}
@@ -252,7 +271,7 @@ def check_names(cities, lists, split):
 
 def lodz_areas(raw, cities, stations, tmp):
     """the two Łódź polling areas in the other district: approximate outlines from address points"""
-    lodz = [s for s in stations if s["TERYT gminy"] == "106101" and s["Typ obwodu"] == "stały"]
+    lodz = [s for s in stations if s["TERYT Gminy"] == "106101" and s["Typ obwodu"] == "stały"]
     home = {"23": ("Bałuty", "Polesie", "Śródmieście"), "24": ("Górna", "Widzew")}
     odd = [s for s in lodz if re.match(r"Łódź-(\w+)", s["Opis granic"]).group(1) not in home[s["Okręg Senat"]]]
     assert sorted(s["Numer"] for s in odd) == ["119", "72"], [s["Numer"] for s in odd]

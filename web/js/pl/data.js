@@ -22,7 +22,7 @@ export const depth = sel => (sel.type === "nation" ? 0 : sel.id.length / 2);
 export const typeOfId = id => ["", "voivodeship", "powiat", "gmina"][id.length / 2];
 // Each election on the borders it was held under (gminas split or moved between elections):
 // the map file of each year with results; the shapes below are those of the year in view
-export const MAP_OF_YEAR = { 2020: "2020", 2023: "2023", 2025: "2025" };
+export const MAP_OF_YEAR = { 2019: "2019", 2020: "2020", 2023: "2023", 2025: "2025" };
 const maps = {};
 function readMap(geo) {
   const shapes = Object.fromEntries(LEVELS.map(l => [l, topojson.feature(geo, geo.objects[l]).features]));
