@@ -59,7 +59,7 @@ async function setOffice(o) {
 
 // the map tools Poland adds (the US ones are hidden): Round 1 | Round 2, Winner | Margin | Shift,
 // Combine (groups.js), and the level as a menu (changed less often; decided December 3, 2026).
-// Arrows sit in the Shift legend, next to what they change
+// Arrows sit in the Shift legend, next to what they change (legendArrows in web/js/legend.js)
 const TOOLS = `
   <div class="mode" role="radiogroup" aria-label="Round" id="pl-round">
     <button type="button" role="radio" data-pl-round="0">Round 1</button>
@@ -74,7 +74,7 @@ const TOOLS = `
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11" cy="6.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1.5 13.5c.6-2.4 2-3.5 4-3.5s3.4 1.1 4 3.5M10 10.2c.4-.1.7-.2 1-.2 1.6 0 2.7.9 3.2 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     <span class="pl-cands-label">Combine</span>
   </button>
-  <label class="pl-level">Map by
+  <label class="map-level">Map by
     <select id="pl-level">
       <option value="voivodeships">Voivodeships</option>
       <option value="powiats">Powiats</option>
@@ -130,12 +130,6 @@ export default {
       state.cmap = b.dataset.plColor;
       render({ toggles: true, map: true, hash: true });
     }));
-    // Arrows (Shift only): a toggle in the legend
-    document.getElementById("legend").addEventListener("click", e => {
-      if (!e.target.closest("[data-legend-arrows]")) return;
-      state.arrows = !state.arrows;
-      render({ toggles: true, map: true, hash: true });
-    });
     // the Sejm: a district's elected MPs, a card under the map and panel, above the races card
     document.getElementById("races").insertAdjacentHTML("beforebegin", `<section class="races" id="pl-elected" aria-label="Elected" hidden></section>`);
     // Combine (groups.js): the panel over the map and the line under the tools
@@ -252,7 +246,7 @@ export default {
   syncToggles() {
     // the US tools stay hidden; Poland's show the round, the coloring and the level
     for (const el of [document.querySelector("[data-mode]").parentElement,
-      document.getElementById("level-toggle"), document.getElementById("cmap-toggle"), document.getElementById("round-toggle")]) el.hidden = true;
+      document.getElementById("level-menu-box"), document.getElementById("cmap-toggle"), document.getElementById("round-toggle")]) el.hidden = true;
     document.querySelectorAll("[data-office]").forEach(b => {
       b.hidden = !["president", "sejm", "senate"].includes(b.dataset.office);
       b.setAttribute("aria-checked", String(b.dataset.office === state.office));
@@ -280,7 +274,6 @@ export default {
       const m = document.querySelector('[data-pl-color="margin"]');
       m.textContent = t("margin");
       m.title = "Who led and by how much";
-      document.getElementById("arrows").hidden = true;
       levelMenu.value = state.level;
       return coalitions.drawPicker();
     }
@@ -292,7 +285,6 @@ export default {
     on("[data-pl-color]", b => b.dataset.plColor === cmap());
     document.querySelector('[data-pl-color="shift"]').hidden = !hasShift();
     document.querySelector('[data-pl-color="winner"]').title = "Who got the most votes";  // round 2 of 2025: 2020 before it
-    document.getElementById("arrows").hidden = true;  // Poland's is in the Shift legend
     // the second coloring: Margin where two candidates took nearly every vote, else Share
     const share = shading() === "share", second = document.querySelector('[data-pl-color="margin"]');
     second.textContent = t(share ? "share" : "margin");

@@ -49,27 +49,26 @@
   <main class="stage">
     <section class="map-wrap" aria-label="Map" data-t="aria-label:map">
       <div class="map-tools">
+        <div class="mode" role="radiogroup" aria-label="Round" id="round-toggle" hidden>
+          <button type="button" role="radio" aria-checked="false" data-round="november" title="Every race as counted in November: races that went to a runoff or a ranked-choice count had no winner yet">November</button>
+          <button type="button" role="radio" aria-checked="true" data-round="final" title="Every race as it was decided: runoffs and ranked-choice counts included">Final</button>
+        </div>
         <div class="mode" role="radiogroup" aria-label="Map shows" data-t="aria-label:mapShows">
           <button type="button" role="radio" aria-checked="true" data-mode="winner" title="Who won each state: solid if the party held it, striped if it flipped" data-t="winner">Winner</button>
           <button type="button" role="radio" aria-checked="false" data-mode="margin" title="Who won and by how much" data-t="margin">Margin</button>
           <button type="button" role="radio" aria-checked="false" data-mode="shift" title="How far the margin moved since the previous election" data-t="shift">Shift</button>
         </div>
-        <button type="button" id="arrows" class="chip" aria-pressed="false" title="Show the shift as arrows" hidden>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12L12 5M7.5 4.5L12 5L11.4 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Arrows
-        </button>
-        <div class="mode" role="radiogroup" aria-label="Color the map by" id="level-toggle">
-          <button type="button" role="radio" aria-checked="true" data-level="states">States</button>
-          <button type="button" role="radio" aria-checked="false" data-level="counties">Counties</button>
-        </div>
         <div class="mode" role="radiogroup" aria-label="Color races by" data-t="aria-label:colorBy" id="cmap-toggle" hidden>
           <button type="button" role="radio" aria-checked="true" data-cmap="winner" title="Solid once a race is won or called; stripes where the seat changed party" data-t="winner">Winner</button>
           <button type="button" role="radio" aria-checked="false" data-cmap="margin" title="Every race shaded by its margin" data-t="margin">Margin</button>
         </div>
-        <div class="mode" role="radiogroup" aria-label="Round" id="round-toggle" hidden>
-          <button type="button" role="radio" aria-checked="false" data-round="november" title="Every race as counted in November: races that went to a runoff or a ranked-choice count had no winner yet">November</button>
-          <button type="button" role="radio" aria-checked="true" data-round="final" title="Every race as it was decided: runoffs and ranked-choice counts included">Final</button>
-        </div>
+        <!-- the level as a menu, last in the tools, as on every country's map (December 18, 2026) -->
+        <label class="map-level" id="level-menu-box">Map by
+          <select id="level-menu">
+            <option value="states">States</option>
+            <option value="counties">Counties</option>
+          </select>
+        </label>
       </div>
       <nav class="crumbs" id="crumbs" aria-label="Where the map is" data-t="aria-label:whereMap"></nav>
       <div class="map-box">

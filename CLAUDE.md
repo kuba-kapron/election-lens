@@ -256,11 +256,15 @@ Python is managed with uv (pinned 3.14).
   counties list the local winner first. Winners are bold with a checkmark.
 - Side panel uses full public names without middle names (Donald Trump, Barack Obama;
   George W. Bush keeps the W.); everywhere else uses last names.
-- Default toggle option sits on the left (States | Counties, Electoral College | Popular vote).
+- Default toggle option sits on the left (Electoral College | Popular vote).
+- Map tools, every country (December 18, 2026): from the left, the round (where there are rounds),
+  what colors the map (Winner | Margin | Shift), the country's extras (Poland's Combine or
+  Coalitions), then the level as a "Map by" menu (US: States | Counties; hidden on a map with one
+  level, the US House); the finder on the right. Shift's Arrows toggle in the Shift legend.
 - Segmented controls share one style; the theme toggle is one button with a sliding thumb.
-- Focus (December 17, 2026): an amber ring (--focus) for keyboard focus on buttons and links; text
-  fields (Find a place, a list's filter) instead get a border in the text color, twice as thick
-  (browsers show the ring on text fields even after a click).
+- Focus (December 17-18, 2026): an amber ring (--focus) for keyboard focus on buttons and links; text
+  fields and menus (Find a place, a list's filter, Map by, Sort, the coalition menus) instead get a
+  border in the text color, twice as thick (browsers show the ring on them even after a click).
 - Frosted glass (decided December 11, 2026) only on what floats over the map and is not data: the
   hover box, Reset view, Poland's Combine panel, "Show fewer" while it floats over a list, the Find a place and country drop-down lists (--glass in style.css; solid without blur support or
   with reduced transparency). Never on the legend, the map tools or the cards: the map's colors are
@@ -507,8 +511,8 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   keep the candidates; kept per year and round; link #groups=biejat+zandberg,mentzen+braun&off=
   trzaskowski (a group's first key gives its color). For the Sejm it is to become "Coalitions"
   (parties, seats against the majority). Map tools (December 3, 2026): Round | Winner/Margin/Shift
-  | Combine | "Map by" menu; Poland's Arrows toggle sits in the Shift legend (the US one is still
-  in the tools row). History card: the round in view at the place in every
+  | Combine | "Map by" menu; the Arrows toggle sits in the Shift legend (every country since
+  December 18, 2026: legendArrows in web/js/legend.js). History card: the round in view at the place in every
   election (rows: winner and lead; bars: the finalists' margin), each year on its own borders, a
   note on the split gminas. 2020's candidate photos (December 1, 2026): all 11, approved by the
   owner (Biedroń, Żółtek and Piotrowski are EP portraits; Piotrowski and Tanajno are Commons

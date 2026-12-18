@@ -5,6 +5,7 @@ import { state } from "../state.js";
 import { attr, fmtInt, pct, points, stepOf } from "../format.js";
 import { othersRow, panelCands, raceRow, scaleLegend, scaleRows } from "../components.js";
 import { badgeMarks, stripes } from "../map.js";
+import { legendArrows } from "../legend.js";
 import { headline, partyTag, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, results } from "./data.js";
@@ -127,7 +128,6 @@ export function leanSpan(v) {
   return `<span class="mg" style="color:${colorOf(c)}">${surname(c)[0]}+${points(l.m * 100)}</span>`;
 }
 
-const ARROWS_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12L12 5M7.5 4.5L12 5L11.4 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 // the legend with candidate groups (groups.js): one unit, its share on its own scale; Winner, the
 // units that lead somewhere; Share, one row each; Margin, two units on one diverging scale (the
 // first on the left), more each on its own. The steps are fitted to the units' results
@@ -235,7 +235,7 @@ export const presidentView = {
       const [a, b] = finalists(), [a0, b0] = finalists(results.elections[PREV[year()]]);
       return scaleLegend([{ label: `Toward ${surname(a)}`, ramp: rampOf(a) }, { label: `Toward ${surname(b)}`, ramp: rampOf(b) }], SHIFT_BINS)
         + `<span>Change in the margin since ${PREV[year()]} (${surname(a0)} against ${surname(b0)}), in points</span>`
-        + `<button type="button" class="chip legend-arrows" data-legend-arrows aria-pressed="${!!state.arrows}" title="Show the shift as arrows: left toward ${surname(a)}, right toward ${surname(b)}">${ARROWS_ICON}Arrows</button>`
+        + legendArrows(`Show the shift as arrows: left toward ${surname(a)}, right toward ${surname(b)}`)
         + `<span class="legend-note">${BORDERS_NOTE}</span>`;
     }
     if (cmap() !== "margin") {

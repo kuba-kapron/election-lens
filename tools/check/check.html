@@ -31,10 +31,11 @@ const VIEWS = [
   V("year=2020&view=shift&place=48", { path: "/" }), V("race=senate&year=2024&place=13", { path: "/en/usa/" }),
   V("race=house&year=2024", { path: "/en/nowhere/" }),
 ];
-// clicks after opening a view: [selector, ...] clicked in order, the page recorded after each
+// clicks after opening a view: [selector, ...] clicked in order ("selector=value" sets a menu),
+// the page recorded after each
 const C = (h, clicks) => ({ h, clicks });
 VIEWS.push(
-  C("", ['[data-mode="margin"]', '[data-mode="shift"]', '#arrows', '[data-level="counties"]', '[data-mode="winner"]', '#theme']),
+  C("", ['[data-mode="margin"]', '[data-mode="shift"]', '[data-legend-arrows]', '#level-menu=counties', '[data-mode="winner"]', '#theme']),
   C("race=senate&year=2020", ['[data-cmap="margin"]', '[data-cmap="winner"]', '[data-round="november"]', '[data-race-st="13"][data-race-seat="special"]', '.tabs [data-seat="regular"]', '[data-round="final"]']),
   C("race=house&year=2026&place=22-05", ['[data-crumb="1"]', '[data-crumb="0"]', '[data-race-st]']),
   C("race=senate&year=2026", ['[data-race-st="13"]', '[data-crumb="0"]']),
@@ -72,8 +73,10 @@ async function grab(v) {
   await settle();
   const parts = [await record(v, "")];
   for (const c of v.clicks || []) {
-    const el = f.contentDocument.querySelector(c);
-    if (el) el.dispatchEvent(new f.contentWindow.MouseEvent("click", { bubbles: true }));
+    // "selector=value": a menu set to that value (the level menu), else a click
+    const [sel, value] = c.split(/=(?=[^"\]]*$)/), el = f.contentDocument.querySelector(sel);
+    if (el && value != null) { el.value = value; el.dispatchEvent(new f.contentWindow.Event("change", { bubbles: true })); }
+    else if (el) el.dispatchEvent(new f.contentWindow.MouseEvent("click", { bubbles: true }));
     await settle();
     parts.push(await record(v, `click ${c}${el ? "" : " (not found)"}`));
   }

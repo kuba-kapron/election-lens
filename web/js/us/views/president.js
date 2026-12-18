@@ -7,6 +7,7 @@ import { BINS, categorical, colors, countyFill, countyFlippedFrom, stateFill } f
 import { othersRow, raceRow, scaleLegend } from "../../components.js";
 import { candRow, countyName, evRow, fullName, headline, leanLabel, mlabel, noDataReason, partyTag, personCell, placeName, popSection } from "../components.js";
 import { badgeMarks } from "../../map.js";
+import { legendArrows } from "../../legend.js";
 import { countyPaths, countyTargets, statePaths, withNewConnecticut } from "../map.js";
 import { byName, countyLabel, marginBar, popBar, seatBar } from "../cards.js";
 
@@ -123,7 +124,8 @@ export const presidentView = {
       : [{ label: "Democratic", ramp: colors.dem }, { label: "Republican", ramp: colors.gop }];
     const note = state.mode === "margin" ? "Lead over the runner-up, in points"
       : prevYear(state.year) ? `Change in margin since ${prevYear(state.year)}, in points` : "No earlier election to compare with 2000";
-    return scaleLegend(sides, BINS[state.mode]) + `<span>${note}</span>`;
+    return scaleLegend(sides, BINS[state.mode]) + `<span>${note}</span>`
+      + (state.mode === "shift" && prevYear(state.year) ? legendArrows("Show the shift as arrows: left toward Democrats, right toward Republicans") : "");
   },
   // the races card: states, or every county when the map is by county (decided November 14,
   // 2026), or a state's counties

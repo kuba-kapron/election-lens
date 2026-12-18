@@ -41,7 +41,6 @@ export async function setOffice(o) {
   render({ toggles: true, headline: true, years: true, map: true });
   select(state.sel, true);
 }
-export const arrowsBtn = document.getElementById("arrows");
 export function syncToggles() {
   // the president's map has one Winner | Margin | Shift control; the other races Winner | Margin
   const v = view(), pres = v.shift;
@@ -57,25 +56,17 @@ export function syncToggles() {
   document.querySelectorAll("[data-round]").forEach(b => b.setAttribute("aria-checked", String((b.dataset.round === "november") === !!state.firstRound)));
   const shown = state.mode === "shift" ? "shift" : state.cmap;
   document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.mode === shown)));
-  document.querySelectorAll("[data-level]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.level === state.level)));
+  document.getElementById("level-menu").value = state.level;
   // Senate and House show the margin only (no Shift yet); the House map is by district
   document.querySelector("[data-mode]").parentElement.hidden = !pres;
-  document.getElementById("level-toggle").hidden = v.districts;
+  document.getElementById("level-menu-box").hidden = v.districts;
   document.querySelectorAll("[data-cmap]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.cmap === state.cmap)));
   // Winner | Margin: Senate, House and governor maps, at every level
   document.getElementById("cmap-toggle").hidden = pres;
-  arrowsBtn.hidden = !pres || state.mode !== "shift";
   // footer: only the sources of what is on screen (plus the lines every view needs)
   const src = isLive() ? "live" : state.office;
   document.querySelectorAll(".colophon [data-src]").forEach(el => { el.hidden = !el.dataset.src.split(" ").includes(src); });
-  arrowsBtn.setAttribute("aria-pressed", String(state.arrows));
 }
-arrowsBtn.addEventListener("click", () => {
-  state.arrows = !state.arrows;
-  syncToggles();
-  drawArrows();
-  writeHash();
-});
 // president: Winner | Margin | Shift in one control (Winner and Margin share the margin view)
 export function setMode(m) {
   ui.histMode = null;

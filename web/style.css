@@ -148,9 +148,10 @@ body {
 a { color: inherit; text-underline-offset: 2px; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* text fields (Find a place, a list's filter): no amber ring, which browsers show even after a click
-   there; the field's border in the text color, twice as thick (decided December 17, 2026) */
-.combo input:focus, .list-search:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+/* text fields and menus (Find a place, a list's filter, Map by, Sort, the coalition menus): no amber
+   ring, which browsers show there even after a click; the border in the text color, twice as thick
+   (decided December 17, 2026; every field and menu, December 18) */
+:is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 
 button {
   font: inherit;
@@ -362,7 +363,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  justify-content: space-between;
+  justify-content: flex-start;  /* the tools from the left on every map, the finder on the right (.combo) */
   align-items: center;
   margin-bottom: 8px;
 }
@@ -451,9 +452,10 @@ h1 {
 .map-box { position: relative; }
 .map-reset { position: absolute; top: 8px; right: 8px; cursor: pointer; }
 .map-reset:hover { color: var(--ink); border-color: var(--muted); }
-/* Poland's level menu ("Map by Gminas") */
-.pl-level { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
-.pl-level select, .pl-groups .pg-group { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface);
+/* the level menu ("Map by Counties", "Map by Gminas"), every country's */
+.map-level { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.map-level[hidden] { display: none; }
+.map-level select, .pl-groups .pg-group { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface);
   border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; }
 .legend .legend-arrows { cursor: pointer; padding: 3px 8px; font-size: 13px; }
 /* Poland: Combine (js/pl/groups.js). The panel over the map's top left; on phones a sheet from
@@ -493,7 +495,7 @@ h1 {
 .pl-groups-line .pg-line-btns { display: inline-flex; gap: 10px; }
 @media (max-width: 600px) {
   .pl-groups { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 75vh; border-radius: 12px 12px 0 0; padding: 12px 16px 16px; }
-  .pl-groups .pg-group, .pl-level select { font-size: 16px; } /* below 16px iOS Safari zooms the page on focus */
+  .pl-groups .pg-group, .map-level select { font-size: 16px; } /* below 16px iOS Safari zooms the page on focus */
 }
 
 .quiet {

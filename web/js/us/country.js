@@ -42,7 +42,7 @@ export default {
 
     document.querySelectorAll("[data-office]").forEach(b => b.addEventListener("click", () => setOffice(b.dataset.office)));
     document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
-    document.querySelectorAll("[data-level]").forEach(b => b.addEventListener("click", () => setLevel(b.dataset.level)));
+    document.getElementById("level-menu").addEventListener("change", e => setLevel(e.target.value));
     document.querySelectorAll("[data-cmap]").forEach(b => b.addEventListener("click", () => setCmap(b.dataset.cmap)));
     document.querySelectorAll("[data-round]").forEach(b => b.addEventListener("click", () => {
       state.firstRound = b.dataset.round === "november";
