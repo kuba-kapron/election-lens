@@ -4,7 +4,9 @@
 //   shift           true when the race has a Shift view (with arrows) and the one Winner |
 //                   Margin | Shift control
 //   countyShapes(y) the county shapes for a year's map
-//   target(f)       what a click on a shape picks
+//   weight          what a place's result counts for: "ev", "seat", "split" (seats shared out), null
+//   targets(f)      what a click on a shape could pick, outermost first (the rule: clickTarget in
+//                   web/js/map.js); groupFirst: a level a click never skips
 //   drawShapes()    colors the map's shapes
 //   badges()        the round badges inside states
 //   tip(f, target)  the hover box's HTML for a shape (target: what a click on it picks)

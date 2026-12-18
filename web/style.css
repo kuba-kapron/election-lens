@@ -148,6 +148,9 @@ body {
 a { color: inherit; text-underline-offset: 2px; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* text fields (Find a place, a list's filter): no amber ring, which browsers show even after a click
+   there; the field's border in the text color, twice as thick (decided December 17, 2026) */
+.combo input:focus, .list-search:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 
 button {
   font: inherit;
@@ -713,7 +716,10 @@ h1 {
 .note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 .ev-bar { position: relative; overflow: visible; }
 .ev-bar span { border-radius: 4px; }
-.ev-bar .need { position: absolute; left: calc(var(--need, 0.5019) * 100%); top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+/* the majority line at half the seats (decided December 17, 2026): a side with a majority crosses it,
+   a side with exactly half only touches it (230 of 460; 50 of 101 seats ends at 49.5%); centered on
+   that point */
+.ev-bar .need { position: absolute; left: calc(var(--need, 0.5) * 100%); top: -3px; bottom: -3px; width: 2px; transform: translateX(-50%); background: var(--ink); }
 .tip .ev { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
 
 .history { width: 100%; height: auto; display: block; }
@@ -787,11 +793,19 @@ h1 {
 .race-list .what { color: var(--muted); }
 /* the place in view, in a list of the level above it */
 .race-list [aria-current="true"] .who, .race-list [aria-current="true"] .what { font-weight: 700; color: var(--ink); }
-/* columns: label | name | status (✓ for a called race, else the share counted) | margin. Status
-   and margin have fixed widths so checkmarks line up down the list; lists without any status
-   (past years) leave that column out */
-.race-list { --what: 4.5em; --race-cols: var(--what) minmax(0, 1fr) 2.6em minmax(4.2em, auto); }
-.race-list:not(:has(.status:not(:empty))) { --race-cols: var(--what) minmax(0, 1fr) minmax(4.2em, auto); }
+/* columns: label | name | status (✓ for a called race, the share counted, a seat bar) | margin.
+   Each list measures its status and margin columns (fitNames sets --status-w, --lean-w: the widest
+   cell on screen), so they line up down the list; lists without any status (past years) leave
+   that column out. The name comes first (one winner per place: the place's label has a fixed
+   width), or the place's name where the name column holds only a list's label (grow-what: seats
+   shared out; the label as wide as the widest place name, the list's label shortening to fit) */
+.race-list { --what: 4.5em; --race-cols: var(--what) minmax(0, 1fr) var(--status-w, 2.6em) var(--lean-w, minmax(4.2em, auto)); }
+.race-list:not(:has(.status:not(:empty))) { --race-cols: var(--what) minmax(0, 1fr) var(--lean-w, minmax(4.2em, auto)); }
+.race-list.grow-what { --race-cols: min(var(--what-w, 8em), 60%) minmax(0, 1fr) var(--status-w, 2.6em) var(--lean-w, 4.2em); }
+.race-list.grow-what:not(:has(.status:not(:empty))) { --race-cols: min(var(--what-w, 8em), 60%) minmax(0, 1fr) var(--lean-w, 4.2em); }
+.race-list.grow-what .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* while fitNames measures: every cell at its natural width */
+.race-list.measuring { --race-cols: repeat(4, max-content) !important; }
 /* a list with a new seat ("38th new") gets a wider label column */
 .race-list:has(.what .new) { --what: 6.4em; }
 /* county names: a wider label, cut with "…" when even that is too short */
@@ -962,10 +976,15 @@ h1 {
    in place of a portrait, the elected MPs by list, and a district's seats as a small bar in the
    Races card */
 .seat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 12px 0 10px; }
-.seat-tile { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* from the top: a row's logos and numbers line up when a name wraps (December 18, 2026) */
+.seat-tile { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .seat-tile > span:last-child { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
 .seat-tile b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.seat-tile b + span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a long name wraps onto a second line (decided December 18, 2026: no shortened labels to keep up);
+   where a word is wider than a third of the panel ("independents"), the tiles go two to a row
+   (fitNames in web/js/components.js: .wide-names) */
+.seat-tile b + span { font-size: 13px; color: var(--muted); }
+.seat-tiles.wide-names { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .seat-tile .avatar { width: 34px; height: 34px; margin: 0; }
 .avatar.list-logo { background: var(--logo-tile); border: 1px solid var(--logo-tile-rule); border-radius: 8px; padding: 5px; box-sizing: border-box; }
 .avatar.list-logo img { position: static; object-fit: contain; }
@@ -983,7 +1002,6 @@ h3.sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-sp
 .races-sub { color: var(--muted); font-size: 14px; margin-right: auto; }
 .mps-votes { color: var(--muted); font-variant-numeric: tabular-nums; }
 .mini-seats { display: block; width: 64px; }
-.race-list:has(.mini-seats) { --race-cols: var(--what) minmax(0, 1fr) 64px minmax(4.2em, auto); }
 .race-list .status:has(.mini-seats) { display: flex; align-items: center; }
 .mini-seats .sides-bar { height: 8px; }
 /* a party without a logo (Poland): its abbreviation on its color, in the logos' rounded square */
@@ -1045,9 +1063,5 @@ html[data-page]:not([data-page="usa"]):not([data-ready]) :is(#headline, #dek, .s
 .logo-grid .lg-item.full { padding: calc(var(--logo-full) * 1px); border: 0; background: rgb(255 255 255 / var(--logo-full)); }
 .logo-grid .lg-item.full img { border-radius: 3px; }
 .logo-grid .party-tile.lg-item { border: 0; padding: 0; font-size: 6px; }
-/* the Sejm's districts: name | leader | seat bar | lead, fixed widths so the bars line up */
-.race-list.seat-list, .race-list.seat-list:not(:has(.status:not(:empty))) { --race-cols: minmax(0, 1fr) 3em 64px 4.6em; }
-.race-list.seat-list.units { --race-cols: minmax(0, 1fr) 8.5em 64px 3.6em; }
-.race-list.seat-list .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the lists between two camps (Poland), centered under the bar */
 .sides-mid { justify-content: center; }

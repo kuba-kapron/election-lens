@@ -1,4 +1,5 @@
-// Shareable links for Poland (the Senate and Sejm: #race=senate, #race=sejm, below): #year=2020&round=1&color=margin&map=powiats&place=1465 (color: margin,
+// Shareable links for Poland (the Senate and Sejm: #race=senate, #race=sejm, below; their coalitions
+// &groups=...&off=... as coalitions.js writes them, groups=none: the Senate without its pact): #year=2020&round=1&color=margin&map=powiats&place=1465 (color: margin,
 // share or shift); round 1's candidate groups: &groups=biejat+zandberg,mentzen+braun&off=nawrocki (groups.js)
 // Defaults (2025, round 2, Winner, gminas, the whole country) are left out.
 import { state } from "../state.js";
@@ -22,7 +23,7 @@ export function writeHash() {
     if (state.cmap === "margin") p.set("color", "margin");
     if (state.level === "gminas") p.set("map", "gminas");
     if (state.sel.type !== "nation") p.set("place", state.sel.type === "district" ? `d${state.sel.id}` : state.sel.id);
-    history.replaceState(null, "", location.pathname + location.search + "#" + p.toString());
+    history.replaceState(null, "", location.pathname + location.search + "#" + [p.toString(), coalitionParams()].filter(Boolean).join("&"));
     return;
   }
   // the Sejm: #race=sejm&color=margin&map=gminas&place=d13 (a district) or a TERYT code; by
@@ -57,6 +58,7 @@ export async function readHash() {
     state.round = null;
     state.cmap = p.get("color") === "margin" ? "margin" : "winner";
     state.level = p.get("map") === "gminas" ? "gminas" : "districts";
+    readCoalitions(p);
     state.arrows = false;
     const id = p.get("place") ?? "";
     const sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : { type: "unit", id };

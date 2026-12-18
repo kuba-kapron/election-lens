@@ -7,14 +7,15 @@ import { BINS, categorical, colors, countyFill, countyFlippedFrom, stateFill } f
 import { othersRow, raceRow, scaleLegend } from "../../components.js";
 import { candRow, countyName, evRow, fullName, headline, leanLabel, mlabel, noDataReason, partyTag, personCell, placeName, popSection } from "../components.js";
 import { badgeMarks } from "../../map.js";
-import { countyPaths, countyTarget, statePaths, withNewConnecticut } from "../map.js";
+import { countyPaths, countyTargets, statePaths, withNewConnecticut } from "../map.js";
 import { byName, countyLabel, marginBar, popBar, seatBar } from "../cards.js";
 
 export const presidentView = {
   districts: false,
   shift: true,
   countyShapes: y => withNewConnecticut(y),
-  target: f => countyTarget(f),
+  weight: "ev",  // what a place's result counts for (CLAUDE.md, "Kinds of race"): electoral votes
+  targets: f => countyTargets(f),
   drawShapes() {
     const y = String(state.year);
     countyPaths().attr("fill", f => countyFill(f.properties.id, y));

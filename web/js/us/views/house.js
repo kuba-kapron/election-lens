@@ -20,11 +20,15 @@ export const houseView = {
   districts: true,
   shift: false,
   countyShapes: y => withNewConnecticut(y),
-  // at the country level a click picks the state; inside it, a district (a state with one seat: the state)
-  target(f) {
-    const st = f.properties.st;
-    if (stateOf(state.sel) !== st || atLarge(st)) return { type: "state", id: st };
-    return { type: "district", id: f.properties.id };
+  // a click picks the state first, always (its delegation: groupFirst), then a district (a state
+  // with one seat: the state)
+  groupFirst: "state",
+  weight: "seat",
+  targets(f) {
+    const st = f.properties.st, state_ = { type: "state", id: st };
+    if (atLarge(st)) return [state_];
+    const d = { type: "district", id: f.properties.id };
+    return stateOf(state.sel) === st ? [d] : [state_, d];
   },
   drawShapes() {
     const races = hRaces();

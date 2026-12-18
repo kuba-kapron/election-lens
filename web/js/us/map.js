@@ -91,12 +91,13 @@ export function drawArrows() {
     });
 }
 
-// At country level a click picks the state; inside the chosen state it picks a county
-export function countyTarget(f) {
-  const st = f.properties.st;
-  const inState = stateOf(state.sel) === st;
-  if (!inState || SINGLE.has(st)) return { type: "state", id: st };
-  return { type: "county", id: f.properties.id };
+// what a click on a county could pick (the rule: clickTarget in web/js/map.js): its state, then
+// the county; inside the chosen state the county. Alaska and DC are one place
+export function countyTargets(f) {
+  const st = f.properties.st, state_ = { type: "state", id: st };
+  if (SINGLE.has(st) || !f.properties.id) return [state_];
+  const county = { type: "county", id: f.properties.id };
+  return stateOf(state.sel) === st ? [county] : [state_, county];
 }
 
 export function drawSelection() {

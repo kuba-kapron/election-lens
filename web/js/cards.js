@@ -72,7 +72,10 @@ export function racesCard() {
   if (!spec || !spec.items.length) return "";
   const cur = `data-go="${country.listKey?.(state.sel) ?? selKey(state.sel)}"`;
   for (const x of spec.items) if (x.html.includes(cur + ">")) x.html = x.html.replace(cur, `${cur} aria-current="true"`);
-  return raceList(spec.title, spec.items, spec.first, spec.cls);
+  // the column that comes first: the place's name where a place's result is a share of seats (the
+  // name column holds only a list's label), else the winner's name (see view().weight)
+  const grow = spec.grow ?? (view().weight === "split" ? "what" : "who");
+  return raceList(spec.title, spec.items, spec.first, [spec.cls, grow === "what" ? "grow-what" : ""].filter(Boolean).join(" "));
 }
 export const histRow = (y, seat, label, who, lean, cur = y === state.year) =>
   raceRow(`data-hist="${y}"${seat ? ` data-hist-seat="${seat}"` : ""}${cur ? ' aria-current="true"' : ""}`, label, who, "", lean);

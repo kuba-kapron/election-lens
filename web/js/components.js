@@ -57,22 +57,60 @@ export function fitNames() {
     }
     return right > box.left + el.clientWidth + 0.01;
   };
-  // each list's party column: as wide as its widest label on screen, the same in every row
-  for (const ul of document.querySelectorAll(".race-list:has(.party-col)")) {
-    ul.style.setProperty("--party-w", "auto");
-    const w = Math.max(0, ...[...ul.querySelectorAll(".party-col")].map(c => c.getBoundingClientRect().width));
-    ul.style.setProperty("--party-w", `${Math.ceil(w)}px`);
-  }
   // groups of names that take the same step (both party names in a bar; one person in a row).
   // Every group is set to a form, then all are measured: a long list costs a few layouts, not one per row
   let groups = [
     ...[...document.querySelectorAll(".tug-head")].map(h => ({ names: [...h.querySelectorAll(".pname")], box: n => n })),
     ...[...document.querySelectorAll(".who .fit")].map(n => ({ names: [n], box: m => m })),
   ].filter(g => g.names.length);
+  groups.forEach(g => g.names.forEach(n => show(n, 0)));  // the columns are measured at the full names
+  // each list's party column: as wide as its widest label on screen, the same in every row
+  for (const ul of document.querySelectorAll(".race-list:has(.party-col)")) {
+    ul.style.setProperty("--party-w", "auto");
+    const w = Math.max(0, ...[...ul.querySelectorAll(".party-col")].map(c => c.getBoundingClientRect().width));
+    ul.style.setProperty("--party-w", `${Math.ceil(w)}px`);
+  }
+  for (const ul of document.querySelectorAll(".race-list")) fitColumns(ul);
+  // seat tiles (Poland's panels): three to a row, two where a name has a word wider than its tile
+  for (const box of document.querySelectorAll(".seat-tiles:not(.units)")) {
+    box.classList.remove("wide-names");
+    if ([...box.querySelectorAll(".seat-tile b + span")].some(n => n.scrollWidth > n.clientWidth + 0.5)) box.classList.add("wide-names");
+  }
   for (let i = 0; groups.length; i++) {
     groups.forEach(g => g.names.forEach(n => show(n, i)));
     groups = groups.filter(g => g.names.some(n => forms(n).length > i + 1) && g.names.some(n => over(g.box(n))));
   }
+}
+// A race list's columns (label | name | status | margin): the status and margin columns as wide as
+// their widest cell on screen, and the place's label too where it comes first (grow-what), so everything lines up down the list whatever the cells hold (a ✓, a seat bar, a
+// lead of "PiS+38.9" or "KO+0.6"). Each row is a grid of its own: measured once with every cell at
+// its natural width (.measuring), then fixed for the whole list. Hidden rows measure as nothing
+function fitColumns(ul) {
+  const rows = [...ul.querySelectorAll(":scope > li > :is(button, .prev-row)")];
+  const widest = () => {
+    const w = [0, 0, 0, 0];
+    for (const row of rows) [...row.children].forEach((c, i) => { if (i < 4) w[i] = Math.max(w[i], c.getBoundingClientRect().width); });
+    return w;
+  };
+  const rowW = Math.max(0, ...rows.map(r => r.getBoundingClientRect().width));
+  ul.classList.add("measuring");
+  const w = widest();
+  const growWhat = ul.classList.contains("grow-what");
+  let whoMin = 0;
+  if (growWhat) {  // the labels at their shortest forms: the room the place names leave them
+    const fits = [...ul.querySelectorAll(".who .fit")];
+    fits.forEach(n => { const f = n.dataset.forms.split("|"); n.textContent = f[f.length - 1]; });
+    whoMin = widest()[1];
+    fits.forEach(n => { n.textContent = n.dataset.forms.split("|")[0]; });
+  }
+  ul.classList.remove("measuring");
+  const set = (name, px) => (px ? ul.style.setProperty(name, `${Math.ceil(px)}px`) : ul.style.removeProperty(name));
+  const gaps = 8 * (w.filter(Boolean).length - 1);
+  // the other columns are rounded up: the place names' room rounded down, so the labels still fit
+  const room = Math.floor(rowW - Math.ceil(whoMin) - Math.ceil(w[2]) - Math.ceil(w[3]) - gaps - 1);
+  set("--what-w", growWhat ? Math.max(0, Math.min(Math.ceil(w[0]), room)) : 0);
+  set("--status-w", w[2]);
+  set("--lean-w", w[3]);
 }
 // measure again whenever the cards change width (window, phone rotation, columns) and once the
 // page font has loaded: measured with the narrower fallback font, everything seems to fit
@@ -181,7 +219,7 @@ export function panelCands(order, votes, total, { keep, noun = "cands", count } 
   // one left over: shown, not folded behind a button that would only swap "Others" for its name
   // (decided December 13, 2026)
   if (order.length - short.length <= 1) return { shown: order, more: "" };
-  const all = ui.allCands, words = { cands: ["allCands", "fewerCands"], lists: ["allLists", "fewerLists"] }[noun];
+  const all = ui.allCands, words = { cands: ["allCands", "fewerCands"], lists: ["allLists", "fewerLists"], committees: ["allCommittees", "fewerCommittees"] }[noun];
   const more = `<button type="button" class="quiet list-more cand-more" data-all-cands aria-expanded="${all}">${all ? t(words[1]) : t(words[0], count ?? order.length)}</button>`;
   return { shown: all ? order : short, more };
 }
@@ -232,7 +270,7 @@ export function sidesBar(left, right, middle, total, need, needText) {
   const mid = middle.filter(p => p.seats);
   return `<div class="sides">
     <div class="sides-head">${who(left, "l")}${who(right, "r")}</div>
-    <div class="bar ev-bar stacked sides-bar" style="--need:${need / total}">${left.parts.map(seg).join("")}<i class="gap"></i>${mid.map(seg).join("")}${[...right.parts].reverse().map(seg).join("")}<i class="need" title="${attr(needText)}"></i></div>
+    <div class="bar ev-bar stacked sides-bar" style="--need:0.5">${left.parts.map(seg).join("")}<i class="gap"></i>${mid.map(seg).join("")}${[...right.parts].reverse().map(seg).join("")}<i class="need" title="${attr(needText)}"></i></div>
     <p class="tug-need">${needText}</p>
     ${left.noList && right.noList ? "" : `<div class="sides-foot">${left.noList ? "" : `<ul class="l">${list(left)}</ul>`}${right.noList ? "" : `<ul class="r">${list(right)}</ul>`}</div>`}
     ${mid.length ? `<div class="sides-foot sides-mid"><ul>${list({ parts: mid })}</ul></div>` : ""}</div>`;  // the middle: under the bar's middle, as the camps' lists

@@ -9,7 +9,7 @@ import { headline, partyTag, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, results } from "./data.js";
 import { WARSAW, hintFor, parentName, placeName, shortName, sortName, surname } from "./names.js";
-import { layer, listPlaces, shownPlaces, targetOf } from "./map.js";
+import { layer, listPlaces, shownPlaces, targetsOf } from "./map.js";
 import { custom, gBins, gLean, gListM, gNotes, gShading, gSpectrum, gTipRows, groupFill, uLead, unitCell, units } from "./groups.js";
 
 export const BINS = [0.05, 0.15, 0.3, 0.5];  // lead over the runner-up, as in the US Margin map
@@ -154,7 +154,8 @@ function groupLegend() {
 export const presidentView = {
   districts: false,
   shift: false,
-  target: f => targetOf(f.properties.id),
+  weight: null,  // one national vote: a place's result is a share of it
+  targets: f => targetsOf(f.properties.id),
   drawShapes() {
     // flip stripes in this theme's colors of the two finalists (left, right)
     finalists().forEach((c, i) => stripes(`flip-pl-${i}`, rampOf(c)[0], colorOf(c)));

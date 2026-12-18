@@ -138,5 +138,31 @@ export const badgeMarks = items => gBadges.selectAll("g.ev-badge").data(items, d
     return e;
   })
   .attr("transform", d => `translate(${d.xy[0]},${d.xy[1]})`);
-// what a click on a shape picks (each view decides: see its views/)
-export const clickTarget = f => view().target(f);
+// What a click on a shape picks (decided December 15, 2026, one rule for every country and race).
+// The view lists the places a click could pick there, outermost first: from the first one not
+// opened yet down to the shape's own place (view().targets(f)). The click picks the deepest of them
+// big enough on screen to aim at, else the outermost; a level the race names as "group first"
+// (view().groupFirst: the US House's states, with their delegations) is never skipped. Hover names
+// the same place, so the two never disagree. To change the rule: CLICK below (minimum 0: always
+// the shape's own place, as the map's level; minimum Infinity: always one step down from the
+// selection)
+export const CLICK = { minPx: 14, minPxTouch: 24 };
+const areas = new WeakMap();  // feature -> its area in map units (the projection does not change)
+// a place's size on screen in pixels: the side of a square of its area, at the zoom in view
+export function screenSize(sel) {
+  const f = country.zoomTarget(sel)[0];
+  if (!f) return Infinity;
+  if (!areas.has(f)) areas.set(f, country.path.area(f));
+  return Math.sqrt(areas.get(f)) * d3.zoomTransform(svg.node()).k * mapWidth / country.W;
+}
+// the map's width on screen, kept up to date (read on every hover: no layout of the page each time)
+let mapWidth = 0;
+new ResizeObserver(([e]) => { mapWidth = e.contentRect.width; }).observe(svg.node());
+export function pickTarget(chain, groupFirst) {
+  const g = groupFirst ? chain.findIndex(t => t.type === groupFirst) : -1;
+  if (g >= 0) chain = chain.slice(0, g + 1);
+  const min = lastPointer === "touch" ? CLICK.minPxTouch : CLICK.minPx;
+  for (let i = chain.length - 1; i > 0; i--) if (screenSize(chain[i]) >= min) return chain[i];
+  return chain[0];
+}
+export const clickTarget = f => { const v = view(); return pickTarget(v.targets(f), v.groupFirst); };

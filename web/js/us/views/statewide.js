@@ -8,7 +8,7 @@ import { colors, countyRaceFill, raceFill } from "../colors.js";
 import { raceRow } from "../../components.js";
 import { CAUCUS_NAME, SENATE_POP_NOTE, countyName, flipLine, headline, leanLabel, liveWhen, personCell, placeName, popSection, seatLabel, seatSpan, senateNeed, tugBar, wonLeadParts } from "../components.js";
 import { badgeMarks } from "../../map.js";
-import { countyPaths, countyTarget, statePaths } from "../map.js";
+import { countyPaths, countyTargets, statePaths } from "../map.js";
 import { liveTip, raceTip } from "../tooltip.js";
 import { flipNote, raceLegend } from "../legend.js";
 import { countyBody, raceBody } from "../panel.js";
@@ -19,7 +19,8 @@ export const statewideView = {
   districts: false,
   shift: false,
   countyShapes: () => counties, // Senate county figures use the old Connecticut counties
-  target: f => countyTarget(f),
+  weight: "seat",  // one seat (or office) per race
+  targets: f => countyTargets(f),
   drawShapes() {
     countyPaths().attr("fill", f => {
       const r = senateRace(f.properties.st), l = countyLean(r, f.properties.id);

@@ -9,8 +9,9 @@ carries over what was decided there.
 
 US presidential results 2000–2024 on one static page (`web/`):
 
-- Map colored by state (default) or county; click a state to zoom in and see its counties,
-  click a county to zoom to it. Typeahead state finder (combobox).
+- Map colored by state (default) or county; click a state to zoom in and see its counties (on the
+  county map a county big enough on screen opens directly: Clicks on the map), click a county to
+  zoom to it. Typeahead state finder (combobox).
 - Map control **Winner | Margin | Shift** (president; Senate, House and governors have
   Winner | Margin): Winner = states (or seats) solid for a hold, striped for a flip, and
   tonight called races solid, leads in one light shade; Margin = shaded by margin; Shift =
@@ -36,16 +37,42 @@ US presidential results 2000–2024 on one static page (`web/`):
 - Country panels: electoral votes (president) or one totals bar per office (Senate, House,
   governors; also a state's House delegation): logos and big counts of certain seats, ▲ gained
   ▼ lost (green/red), Democrats from the left, Republicans from the right, light = leading,
-  a mark at control (or half); then a "Popular vote" section with the same layout.
+  a line at half the seats (decided December 17, 2026, every country: a side with a majority
+  crosses it, one with exactly half only touches it; 269 of 538, 230 of 460, 50 of 100), the number
+  needed under the bar; then a "Popular vote" section with the same layout.
 - Side panel: results with candidate portraits (or initials), full names, winner checkmark
   and bold, margin history chart. Tooltips with share bars (Margin) or a compact shift line.
 - Party after a name: "(D)", "(PO)" with the full name on hover, no icon (decided November 30,
   2026: party icons only where they stand for a whole party, in totals bars and party rows). In
   the Races and History lists the party has a column of its own (whoCell in web/js/components.js),
-  as wide as the list's widest label; only the name shortens. Built for one winner per place: a
-  list of seats shared out (Poland's Sejm) will need a card of its own.
+  as wide as the list's widest label; only the name shortens. Every list measures its own columns
+  (December 15, 2026; fitColumns in web/js/components.js): status and margin as wide as their widest
+  cell, so a ✓, a seat bar or a lead line up down the list; where a place's result is a share of
+  seats (view().weight "split", the Sejm) the place's name comes first and the list's label
+  shortens to fit (grow-what), else the person's name takes the room.
 - Reset view (November 30, 2026): a button over the map's top right corner once it was zoomed or
   dragged away from the view of the place in view; back to that view (breadcrumbs go up a level).
+- Clicks on the map (decided December 15, 2026; one rule for every country and race, clickTarget
+  in web/js/map.js): each view lists what a click on a shape could pick, outermost first, from the
+  first place not open yet down to the shape's own place (view().targets(f)); the click picks the
+  deepest one at least 14 pixels on screen (24 on touch; the side of a square of its area at the
+  zoom in view), else the outermost. Hover outlines and names the same place. A race can name a
+  level a click never skips (view().groupFirst): the US House's states (their delegations). So Los
+  Angeles County opens straight from the country's county map, small counties through their state;
+  big gminas directly, small ones through their powiat, district or voivodeship. To change it: CLICK
+  in web/js/map.js (0: always the shape itself; Infinity: always one level down) or groupFirst.
+- Kinds of race (December 15, 2026): the shared code goes by voting system, not by country. Each
+  view says what a place's result counts for (view().weight):
+
+  | Race | Rounds | A place's result counts for (weight) | Races list status column | Sides |
+  |---|---|---|---|---|
+  | US president | one | electoral votes ("ev"), Maine and Nebraska split | ✓ tonight | two |
+  | US Senate, House, governor; Poland's Senate | one (US runoffs: November \| Final) | one seat ("seat") | ✓ tonight | two (Poland: many, the pact as a camp) |
+  | Poland's president | two (Round 1 \| Round 2) | nothing: one national vote (null) | none | many in round 1 (Share), two in round 2 |
+  | Sejm | one | a district's seats shared out ("split") | seat bar | many: two-sided legend when two lead, else a row each by votes |
+
+  Rounds use the map tools' round control; sides decide the legend (scaleLegend or scaleRows) and
+  the sorting, from how many lead, not from the country.
 - Light/dark toggle (follows the system until clicked, then remembered in localStorage).
 - Navigation is race first, then year (decided November 10, 2026): the races (President |
   Senate | House | Governor) are the site navigation in the top bar (own row on phones); the
@@ -188,7 +215,9 @@ web/js/us/views/             one view per kind of race (president; statewide: Se
                              a view, a new country its own folder
 web/js/pl/                   Poland (November 13, 2026): country.js, data (map and results; the
                              map box takes Poland's proportions), president (the view), senate
-                             (the Senate view), sejm (the Sejm view), groups (round 1's candidate groups), map
+                             (the Senate view), sejm (the Sejm view), coalitions (Coalitions for a race
+                             of lists, and the races' register), lists (what the Sejm and Senate draw
+                             alike: seats, votes, legend), groups (round 1's candidate groups), map
                              (voivodeship, powiat, gmina layers; a selected place opens one level
                              deeper), names (English names), colors (candidates, from --pl-* in
                              style.css), components (headline, candidate rows), hash (links)
@@ -227,6 +256,9 @@ Python is managed with uv (pinned 3.14).
   George W. Bush keeps the W.); everywhere else uses last names.
 - Default toggle option sits on the left (States | Counties, Electoral College | Popular vote).
 - Segmented controls share one style; the theme toggle is one button with a sliding thumb.
+- Focus (December 17, 2026): an amber ring (--focus) for keyboard focus on buttons and links; text
+  fields (Find a place, a list's filter) instead get a border in the text color, twice as thick
+  (browsers show the ring on text fields even after a click).
 - Frosted glass (decided December 11, 2026) only on what floats over the map and is not data: the
   hover box, Reset view, Poland's Combine panel, "Show fewer" while it floats over a list, the Find a place and country drop-down lists (--glass in style.css; solid without blur support or
   with reduced transparency). Never on the legend, the map tools or the cards: the map's colors are
@@ -427,7 +459,8 @@ COUNTRIES in web/js/site.js); web/img/ is still shared.
 
 Poland, 2025 presidential election (data and page built November 13, 2026; /en/poland/):
 - Page: Round 1 | Round 2 (default 2), Winner | Margin (Share in round 1), Voivodeships | Powiats | Gminas (default
-  gminas). A click opens one level deeper: voivodeship, then powiat, then gmina; the selected place
+  gminas). A click opens one level deeper: voivodeship, then powiat, then gmina (a place big enough on screen
+  directly: Clicks on the map); the selected place
   shows the next level inside it while the rest of the map keeps its level. Warsaw's gminas are its
   18 districts; a city with powiat rights (Kraków) is its own lowest level. Panel: candidates with
   2% or more and the top two, then Others; turnout = valid ballots / eligible voters. Colors per candidate (orange Trzaskowski, blue Nawrocki, dark navy
@@ -481,11 +514,24 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   approved photo; named people (--year 2020,2025 braun ...) to replace one.
 - Senate 2023 (December 11, 2026; #race=senate; President | Senate in the top bar, the US race
   buttons reused): 100 districts, one seat each. Map by Districts | Gminas, Winner | Margin; a
-  selected district opens into its gminas. Panel: the seats for the country as two camps (sidesBar in
-  web/js/components.js, laid out like the US totals bar: each camp's logo or initials, big count
-  and name on top; Senate Pact 66 against PiS 34, each camp's parties inside the bar, a mark at 51;
-  the pact's parties in one line under it, by logo), a pact note under each district,
-  a district's candidates (no photos yet). Colors by committee (committeeColor in
+  selected district opens into its gminas. Panel: the country's seats and votes as the Sejm's, through
+  the same code (December 17, 2026, the owner: generalization first): a race of lists (RACES in
+  coalitions.js, lists.js), each committee a list of its candidates' votes, plus "Backed by the pact"
+  (Zając, Jackowski: kept in the pact, as the sources count its 66) and "Other candidates" (every
+  other voters' committee and minor party). Coalitions as the Sejm's, opening with the Senate Pact
+  on (the race's preset: an alliance that stood as one, so no note that its votes are only added up;
+  its own logo instead of its parties'); Senate Pact 66 against PiS 34 (one list on the other side:
+  named by itself), the line at half; a link without the pact: #race=senate&groups=none. Winner by
+  district: who won the seat (a coalition's color when the winner is in one); the hover box gives
+  the candidates, last name and committee or coalition ("Zawiła (Senate Pact)", "Mróz (PiS)"; a group's
+  name where it has several candidates there), and "Won by" where a coalition's votes added up came
+  first but not its seat. The Races card names the winner and puts a short name before each lead
+  (December 17, 2026): "Pact+6.9", "PiS+20.9", the pact's own independents "Pact ind.+35.9" (their short label, the
+  owner's choice, December 18, 2026: no official abbreviation), every other independent "Ind.+3.5" (lean in the race's
+  committees and named coalitions; a coalition you build: "PiS+Konf."). A district's (or gmina's) candidates by coalition (December 17, 2026):
+  each in their coalition's color, the coalition in parentheses instead of the committee ("Marcin
+  Zawiła (Senate Pact)", as the country's results; the committee on hover, or with coalitions off); a coalition with several candidates there one row (their votes added up,
+  their names under it); committees switched off in Others. A pact note under each district, a district's candidates (no photos yet). Colors by committee (committeeColor in
   web/js/pl/colors.js: KO, PiS, TD, Lewica, Konfederacja as their presidential candidates; BS an
   extra color; others grey). Committee abbreviations and English names from English Wikipedia
   (COMMITTEES in pipeline/pl/sejmsenat/build_senate.py). Results: PKW's station counts summed, checked
@@ -518,13 +564,15 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   Winner | Margin, by default Districts and Winner (the seat dots; December 13, 2026). Margin though
   five lists split the vote, an override of the Share rule (the owner, December 12, 2026); places nest voivodeship › district › powiat › gmina (districts are whole powiats in one
   voivodeship; checked in the data): a click opens the next one down (district 19, one powiat: its
-  gminas; a city with powiat rights is a powiat with nothing below), never above the map's level
-  (sejParent, sejKids, sejShown, sejTarget in pl/map.js; December 13, 2026); an opened district keeps
+  gminas; a city with powiat rights is a powiat with nothing below)
+  (sejParent, sejKids, sejShown, sejTargets in pl/map.js; December 13, 2026; since December 15 a
+  click follows the shared size rule, see Clicks on the map, so a big gmina opens directly); an opened district keeps
   its seat dots over its powiats. A voivodeship that is one district (Lubusz, Opole, Podlaskie, Holy Cross)
   is that district: hovered as a voivodeship it shows its name over "District 21, Opole: the whole
   voivodeship", a click or link opens the district ("All of Opole"; sejFit, soleDistrict); its crumb keeps
   both names ("Holy Cross · District 33, Kielce"). Panel: the country's
-  seats as tiles (logo, count, name), a seats bar with the mark at 231, each list's votes (under the
+  seats as tiles (logo, count, name; three to a row, two where a name has a word too wide for a third,
+  long names wrapping, December 18, 2026), a seats bar with the line at half (231 needed), each list's votes (under the
   threshold noted); a district: its seats and votes, and under the map and panel (above the
   gminas) a card of its elected MPs by list with their personal votes (#pl-elected); other places: votes only. Races card by district: each district's seats as a small
   bar. Districts named by PKW's district commission town ("7. Chełm"; Siedziba OKW in okregi_sejm),
@@ -532,7 +580,8 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   29 Gliwice, 30 Rybnik, 32 Sosnowiec; the owner's choice, two sources in build_sejm.py); a town with
   more districts numbered as English Wikipedia does ("19. Warsaw I", "20. Warsaw II"), the hover line "Around" its largest places (19: "The city of Warsaw, abroad and
   ships"). Senate districts keep their largest places (commission towns repeat: Katowice 7 times),
-  Warsaw's districts as "Warsaw-Mokotów". Results: PKW's station counts summed, checked against PKW's gmina and district tables; the
+  Warsaw's districts as "Warsaw-Mokotów" (in the Races list; a district inside Warsaw lists its places as "Warsaw: Białołęka,
+  Bielany, Śródmieście", December 17, 2026). Results: PKW's station counts summed, checked against PKW's gmina and district tables; the
   threshold (5%, 8% coalitions, the German Minority exempt) and D'Hondt rebuild PKW's seats in every
   district; the 460 elected match. District 19 is the city of Warsaw plus the votes abroad and on ships; two
   military stations abroad without figures (district 19: PKW's district total). Committee names: the Senate's, plus the German Minority and five minor committees
@@ -560,12 +609,12 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   instead of their lists (December 13, 2026; each list's own figures: switch coalitions off): their
   counts and the seats bars in the coalition's color, the Votes list by coalition (lists alone in it,
   lists switched off in Others), a district's seats by coalition; inside a coalition, lists by
-  national votes. The panel's "Smaller lists" are those not on the ballot in every district (stood,
-  per district, in sejm.json); the hover box says "PJJ was not on the ballot here" (neutral: the data does not say whether it
-  did not stand or was not registered) where a list on the map was not on the ballot (stoodIn in sejm.js). The panel's Votes list shows the national lists, any list
-  with seats there, and any list with more votes there than a national one (the German Minority in
-  Opole Silesia); the rest in Others, with "All 12 lists": the shared panelCands (components.js) with the
-  Sejm's rule (keep, noun); the president and the US keep its default (2% or more, the top two).
+  national votes. The picker's "Smaller lists": under 2% of the national vote and no seats
+  (December 17, 2026, the panel's rule); the hover box says "PJJ was not on the ballot here" (neutral: the data does not say whether it
+  did not stand or was not registered) where a list on the map was not on the ballot (stoodIn in sejm.js; on the ballot: stood, per district, in sejm.json). The panel's Votes list
+  (December 17, 2026, one rule for every race, panelCands in components.js): 2% or more of the
+  votes in the place in view, a seat there, or one of the top two (the German Minority shows in
+  Opole Silesia); the rest in Others, with "All 12 lists".
   Clicking All or Fewer keeps the button where it was on screen (panel.js). Not yet: 2019, MP photos.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.

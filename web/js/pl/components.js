@@ -30,12 +30,13 @@ const partyTitle = p => {
 export const partyTag = c => (c.party ? ` <span class="party-tag" title="${partyTitle(c.party)}">(${c.party.abbr})</span>` : "");
 // one candidate: portrait | name | share, the bar, then votes (and the lead on the leader's row);
 // winner: true (✓, bold), or the round they advanced to ("second round": →, bold, as in the US)
-export function personRow(c, votes, total, winner, ahead = 0, paint = colorOf(c)) {
+// extra: more of the grey line ("Senate Pact": the coalition the candidate is in)
+export function personRow(c, votes, total, winner, ahead = 0, paint = colorOf(c), extra = "") {
   const share = total ? votes / total : 0;
   const pic = portrait(c, paint);
   const mark = typeof winner === "string" ? ` ${advancedMark(winner)}` : winner ? ` ${WIN_MARK}` : "";
-  return candRowHtml({ pic, label: `${c.name}${partyTag(c)}`, mark, big: pct(share), winner: !!winner,
-    bar: shareBar(share, paint), small: `${fmtInt(votes)} votes${ahead > 0 ? ` · <span class="lead" title="Margin over the runner-up">+${fmtInt(ahead)}</span>` : ""}` });
+  return candRowHtml({ pic, label: `${c.name}${c.tagHtml ?? partyTag(c)}`, mark, big: pct(share), winner: !!winner,
+    bar: shareBar(share, paint), small: `${fmtInt(votes)} votes${ahead > 0 ? ` · <span class="lead" title="Margin over the runner-up">+${fmtInt(ahead)}</span>` : ""}${extra}` });
 }
 // a list row's name: the full name, shortening to fit, and the party in its own column
 export const personCell = c => whoCell(fitName(c), c.party?.abbr, c.party && partyTitle(c.party));

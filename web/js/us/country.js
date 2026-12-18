@@ -81,8 +81,9 @@ export default {
   drawArrows,
   zoomTarget,
   beforeSelect: usBeforeSelect,
-  // hovering over a state at country level outlines the whole state
-  hoverShape: t => (t.type === "state" ? stateById.get(t.id) : null),
+  // hovering outlines what a click picks: a whole state, or a county or district picked from
+  // outside its state (inside the chosen state they outline themselves: .pickable)
+  hoverShape: t => (t.type === "state" ? stateById.get(t.id) : stateOf(t) === stateOf(state.sel) ? null : zoomTarget(t)[0]),
   // "United States › Ohio › Franklin County" (or "› 5th district")
   crumbs(sel) {
     const st = stateOf(sel), parts = [[{ type: "nation" }, `${flagBox()}${COUNTRY.name}`]];

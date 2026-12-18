@@ -74,12 +74,16 @@ function shown(id, sel = state.sel) {
   if (a === d) return d === 3;  // the selection and what holds it open up (a gmina is the last level)
   return d === Math.min(3, Math.max(base, a + 1));
 }
-// what a click on a shape picks: the place one level below what it shares with the selection
-export function targetOf(id) {
-  const d = id.length / 2;
-  let t = Math.min(d, shared(id, state.sel) + 1);
-  if (t === 3 && !hasGminas(id.slice(0, 4))) t = 2;
-  return { type: typeOfId(id.slice(0, 2 * t)), id: id.slice(0, 2 * t) };
+// what a click on a shape could pick (the rule: clickTarget in web/js/map.js): from the place one
+// level below what it shares with the selection down to the shape's own place (a gmina that is a
+// whole city with powiat rights is that powiat)
+export function targetsOf(id) {
+  const out = [];
+  for (let t = Math.min(id.length / 2, shared(id, state.sel) + 1); t <= id.length / 2; t++) {
+    if (t === 3 && !hasGminas(id.slice(0, 4))) break;
+    out.push({ type: typeOfId(id.slice(0, 2 * t)), id: id.slice(0, 2 * t) });
+  }
+  return out.length ? out : [{ type: "powiat", id: id.slice(0, 4) }];
 }
 export const parentOf = sel => (depth(sel) <= 1 ? { type: "nation" } : { type: typeOfId(sel.id.slice(0, -2)), id: sel.id.slice(0, -2) });
 // the Races card's places: the map's level (Voivodeships | Powiats | Gminas), or one below the
@@ -169,12 +173,12 @@ function drawSenateSelection() {
     .classed("dim", d => open != null && d.properties.id !== open)
     .classed("pickable", () => false);
 }
-// what a click picks: a district, then (inside the selected district) its gmina
-export function senTarget(f) {
+// what a click could pick: a district, then its gmina (inside the selected district: the gmina)
+export function senTargets(f) {
   const id = f.properties.id;
-  if (!sen.unitDistrict[id]) return { type: "district", id };
+  if (!sen.unitDistrict[id]) return [{ type: "district", id }];
   const d = sen.unitDistrict[id];
-  return d === senDistrictOf(state.sel) ? { type: "unit", id } : { type: "district", id: d };
+  return d === senDistrictOf(state.sel) ? [{ type: "unit", id }] : [{ type: "district", id: d }, { type: "unit", id }];
 }
 // the places on the Senate map right now
 export const senShown = () => (state.level === "gminas" ? sen.units.map(f => ({ type: "unit", id: f.properties.id }))
@@ -253,16 +257,14 @@ function drawSejmSelection() {
   for (const l of LEVELS) style(d => ({ type: TYPE_OF_LEVEL[l], id: d.properties.id }), layer(l));
   style(d => ({ type: "district", id: d.properties.id }), sejLayer());
 }
-// what a click picks: the next place down from the deepest one open around the shape clicked
-export function sejTarget(f) {
+// what a click could pick: from the next place down from the deepest one open around the shape
+// clicked, to the shape's own place
+export function sejTargets(f) {
   const me = sejFit(sej.isDistrict.has(f) ? { type: "district", id: f.properties.id } : { type: TYPE_OF_LEVEL[LEVELS[f.properties.id.length / 2 - 1]], id: f.properties.id });
   const path = []; for (let p = me; p.type !== "nation"; p = sejParent(p)) path.unshift(p);
   const chain = chainOf(state.sel);
   let i = path.length - 1; while (i >= 0 && !chain.has(key(path[i]))) i--;
-  // never above the map's level: by district a click on a district picks it, not its voivodeship
-  const base = ["voivodeships", "districts", "powiats", "gminas"].indexOf(state.level) + 1;
-  let j = i + 1; while (j < path.length - 1 && LEVEL_OF[path[j].type] < base) j++;
-  return path[Math.min(j, path.length - 1)];
+  return path.slice(Math.min(i + 1, path.length - 1));
 }
 
 // Seats (decided December 12, 2026): on the Sejm's district map, each district's seats as dots,

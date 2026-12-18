@@ -17,7 +17,7 @@ import { readHash, writeHash } from "./hash.js";
 import * as combine from "./groups.js";
 import * as coalitions from "./coalitions.js";
 import { drawArrows, drawSelection, gSeats, seatScale, listPlaces, parentOf, plLayers, senDistrictOf, senShape, zoomTarget } from "./map.js";
-import { SENATE_YEARS, districtPlaces, senPlaceName, senateView, unitName } from "./senate.js";
+import { SENATE_YEARS, placesLine, senPlaceName, senateView, unitName } from "./senate.js";
 import { refreshFinder } from "../finder.js";
 import { sen, useSenate, sej, useSejm } from "./data.js";
 import { SEJM_YEARS, districtName as sejDistrictName, sejParent, sejPlaceName, sejmView } from "./sejm.js";
@@ -140,8 +140,8 @@ export default {
     // Combine (groups.js): the panel over the map and the line under the tools
     document.querySelector(".map-tools").insertAdjacentHTML("afterend", `<div class="pl-groups-line" id="pl-groups-line" hidden></div>`);
     document.querySelector(".map-box").insertAdjacentHTML("beforeend", `<div class="pl-groups" id="pl-groups" role="dialog" aria-label="Candidates" hidden></div>`);
-    // the president's Combine (groups.js) or the Sejm's Coalitions (coalitions.js): one panel and button
-    const picker = () => (sejmOn() ? coalitions : combine);
+    // the president's Combine (groups.js) or the Sejm's and Senate's Coalitions (coalitions.js): one panel and button
+    const picker = () => (sejmOn() || senateOn() ? coalitions : combine);
     const drawPicker = () => picker().drawPicker(), pickerOpen = () => picker().pickerOpen(), setPicker = v => picker().setPicker(v);
     const pickerClick = e => picker().pickerClick(e), pickerChange = e => picker().pickerChange(e);
     document.getElementById("pl-cands").addEventListener("click", () => { setPicker(!pickerOpen()); drawPicker(); });
@@ -235,7 +235,7 @@ export default {
     none: q => `No place matches “${q}”`,
     // the Senate: its districts ("District 7", around Wrocław) and its gminas (with their district)
     items: () => (senateOn() ? [
-      ...sen.districts.map(f => ({ id: `d${f.properties.id}`, name: `District ${f.properties.id}`, abbr: districtPlaces(f.properties.id, 2).join(", ") })),
+      ...sen.districts.map(f => ({ id: `d${f.properties.id}`, name: `District ${f.properties.id}`, abbr: placesLine(f.properties.id, 2).replace(/^Around /, "") })),
       ...sen.units.map(f => ({ id: f.properties.id, name: unitName(f.properties.id), abbr: `District ${sen.unitDistrict[f.properties.id]}` })),
     ] : [...(sejmOn() ? sej.districts.map(f => ({ id: `d${f.properties.id}`, name: `District ${f.properties.id}`, abbr: `Sejm · ${sejDistrictName(f.properties.id)}` })) : []),
       ...LEVELS.flatMap(l => shapes[l].map(f => {
@@ -261,11 +261,11 @@ export default {
     document.querySelectorAll("[data-pl-sejm]").forEach(p => { p.hidden = !sejmOn(); });
     document.querySelectorAll("[data-pl-pres]").forEach(p => { p.hidden = state.office !== "president"; });
     document.getElementById("pl-round").hidden = state.office !== "president";
-    document.getElementById("pl-cands").hidden = senateMode;
-    const cands = document.getElementById("pl-cands");
-    cands.querySelector(".pl-cands-label").textContent = sejmOn() ? "Coalitions" : "Combine";
-    cands.title = sejmOn() ? "Choose which lists the map shows, and add lists up into coalitions" : "Choose which candidates the map shows, and add some together";
-    document.getElementById("pl-groups").setAttribute("aria-label", sejmOn() ? "Coalitions" : "Candidates");
+    const cands = document.getElementById("pl-cands"), lists = sejmOn() || senateMode;
+    cands.querySelector(".pl-cands-label").textContent = lists ? "Coalitions" : "Combine";
+    cands.title = sejmOn() ? "Choose which lists the map shows, and add lists up into coalitions"
+      : senateMode ? "Choose which committees the map shows, and add them up into coalitions" : "Choose which candidates the map shows, and add some together";
+    document.getElementById("pl-groups").setAttribute("aria-label", lists ? "Coalitions" : "Candidates");
     const levelMenu = document.getElementById("pl-level");
     const levels = LEVEL_MENU[state.office] ?? LEVEL_MENU.president;
     if ([...levelMenu.options].map(o => o.value).join() !== levels.map(l => l[0]).join()) levelMenu.innerHTML = levels.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
@@ -280,10 +280,7 @@ export default {
       m.title = "Who led and by how much";
       document.getElementById("arrows").hidden = true;
       levelMenu.value = state.level;
-      if (sejmOn()) return coalitions.drawPicker();
-      document.getElementById("pl-groups").hidden = true;
-      document.getElementById("pl-groups-line").hidden = true;
-      return;
+      return coalitions.drawPicker();
     }
     const on = (sel, val) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-checked", String(val(b))));
     on("[data-pl-round]", b => +b.dataset.plRound === roundIndex());
