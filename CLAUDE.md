@@ -98,7 +98,9 @@ US presidential results 2000–2024 on one static page (`web/`):
   any other one (`/`, old links) is shown as `/en/usa/` with what follows it kept. File paths in
   the page start at the root (`/data/...`), not relative: a `<base>` tag would break the map's
   `url(#flip-dem)` stripes in some browsers.
-  The grey line under a panel's place keeps a number with its word ("9 seats", keepTogether).
+  The grey line under a panel's place keeps a number with its word ("9 seats", keepTogether); so do
+  every note, legend line and "no results" line (December 18, 2026: keepTogetherIn with RUNNING_TEXT
+  in web/js/format.js, after the panel, cards and legend are drawn; never inside an SVG).
   index.html is the US page's frame: on another country its US headline, race buttons, country
   button, map tools and sources stay hidden until that country has drawn its own (data-page set in
   index.html's head, data-ready by main.js; December 13, 2026). The country menu: the country in

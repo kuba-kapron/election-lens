@@ -3,6 +3,7 @@ import { t } from "./texts.js";
 import { state, ui } from "./state.js";
 import { country, view } from "./country.js";
 import { fitNames } from "./components.js";
+import { RUNNING_TEXT, keepTogetherIn } from "./format.js";
 import { filterList, historyCard, listView, racesCard } from "./cards.js";
 import { render, select } from "./actions.js";
 
@@ -26,6 +27,7 @@ export function drawPanel() {
   // a row in a whole-country race list opens that state's race (past years and tonight)
   racesEl.innerHTML = racesCard();
   racesEl.hidden = !racesEl.innerHTML;
+  keepTogetherIn(racesEl, RUNNING_TEXT);
   // a Senate or governor race opens its state with that race chosen; other rows open the place
   racesEl.querySelectorAll("[data-race-st]").forEach(b => b.addEventListener("click", () => {
     select({ type: "state", id: b.dataset.raceSt }, true);
@@ -56,6 +58,7 @@ export function drawPanel() {
   // this race at this level in every election: its own card under the races card
   historyEl.innerHTML = historyCard();
   historyEl.hidden = !historyEl.innerHTML;
+  keepTogetherIn(historyEl, RUNNING_TEXT);
   historyEl.querySelectorAll("[data-hist-mode]").forEach(b => b.addEventListener("click", () => {
     ui.histMode = b.dataset.histMode;
     drawPanel();
@@ -88,6 +91,7 @@ export function splitPanel() {
 export function drawPanelBody() {
   country.beforePanel?.();
   panel.innerHTML = view().panel();
+  keepTogetherIn(panel, RUNNING_TEXT);
   bindSeatTabs();
   // every candidate, or back to those with 2% or more
   panel.querySelector("[data-all-cands]")?.addEventListener("click", e => {

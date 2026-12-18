@@ -4,6 +4,7 @@
 // Loading this module loads Poland's data (pl/data.js).
 import { site } from "../site.js";
 import { state } from "../state.js";
+import { RUNNING_TEXT, keepTogetherIn } from "../format.js";
 import { t } from "../texts.js";
 import { drawPhotoCredits, flagBox } from "../components.js";
 import { arrowScale, gArrows, gPlaces, sizeStripes } from "../map.js";
@@ -225,6 +226,7 @@ export default {
   afterCards: () => {
     const el = document.getElementById("pl-elected");
     el.innerHTML = sejmOn() ? sejmView.elected() : "";
+    keepTogetherIn(el, RUNNING_TEXT);
     el.hidden = !el.innerHTML;
     drawPhotoCredits(photos);
   },

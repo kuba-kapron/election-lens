@@ -26,6 +26,16 @@ export const possessive = name => (name.endsWith("s") ? `${name}'` : `${name}'s`
 // with one-letter words; numbers stay with the word they count. For plain text only (not HTML)
 const SHORT = /(?<=^|[\s(])(a|an|the|of|in|on|at|to|by|for|and|or|as|no|w|z|i|o|u)\s+/gi;
 export const keepTogether = t => String(t).replace(SHORT, "$1\u00a0").replace(/(\d)\s+(?=\p{L})/gu, "$1\u00a0");
+// the same for text already on the page (decided December 18, 2026: every note and legend line): the
+// text inside the elements that match `sel` under root, never inside an SVG (a swatch or chart)
+export function keepTogetherIn(root, sel) {
+  for (const el of root.querySelectorAll(sel)) {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement.closest("svg") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) { const t = keepTogether(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  }
+}
+// running text: notes, the legend's lines, "no results", the majority line
+export const RUNNING_TEXT = ".note, .legend-note, .empty, .tug-need, .races-sub, .legend-side > span, #legend > span:not(.key)";
 export const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 // election night 2026 (live)
