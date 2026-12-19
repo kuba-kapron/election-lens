@@ -130,15 +130,19 @@ PACT_SEATS = 66
 # (28: SLD and PSL; 34: KO and PSL; both sources, and PKW's list), so 72 KO, 14 KP and 6 Left (the
 # table's counts); none in 37 (both). Its own independents, on their own committees, where two
 # sources name them: Tyszkiewicz (22) and Dębniak (82) (the table; OKO.press: the remaining places
-# of the agreed candidates), Gawłowski (100) (the table; OKO.press: KO did not stand against him).
-# The table also lists Bagieński (29) and Masłowski (56), with no second source: left out until
-# the owner checks them (both lost: no seat changes). Seats: 50, the table's count for the pact's
+# of the agreed candidates), Gawłowski (100) (the table; OKO.press: KO did not stand against him),
+# Bagieński (29) (the table; Dziennik Łódzki, "Wybory parlamentarne 2019. Kolejni kandydaci opozycji
+# do Senatu z Łódzkiego": the opposition's candidate, as an independent; checked by the owner,
+# December 19, 2026). The table also lists Masłowski (56), with no second source (czytajrzeszow.pl,
+# August 28, 2019: his side hoped KO, the Left and PSL would not stand, "no official agreement"):
+# left out (he lost: no seat changes). Seats: 50, the table's count for the pact's
 # candidates (English Wikipedia's 51 adds Krzysztof Kwiatkowski, 24, who ran against the pact's
 # Left candidate)
 PACT_2019_PARTIES = {"ko", "kp", "lewica"}
-PACT_2019_OWN = {"22": "Wadim TYSZKIEWICZ", "82": "Marzena Magdalena DĘBNIAK", "100": "Stanisław GAWŁOWSKI"}
-PACT_2019_SINGLE_SOURCE = {"29": "Artur Jan BAGIEŃSKI", "56": "Maciej Przemysław MASŁOWSKI"}  # not in the pact here
-PACT_2019_COUNTS = {"ko": 72, "kp": 14, "lewica": 6, "pakt": 3}
+PACT_2019_OWN = {"22": "Wadim TYSZKIEWICZ", "29": "Artur Jan BAGIEŃSKI", "82": "Marzena Magdalena DĘBNIAK",
+                 "100": "Stanisław GAWŁOWSKI"}
+PACT_2019_SINGLE_SOURCE = {"56": "Maciej Przemysław MASŁOWSKI"}  # not in the pact here
+PACT_2019_COUNTS = {"ko": 72, "kp": 14, "lewica": 6, "pakt": 4}
 PACT_2019_SEATS = 50
 
 
@@ -278,7 +282,7 @@ def build(year):
             if c["pact"] == "pact":
                 counts[c["committee"]] += 1
         assert dict(counts) == PACT_2019_COUNTS, dict(counts)
-        assert {d for d in districts if not any(cands[i]["pact"] for i in by_district[d])} == {"28", "29", "34", "37", "56"}
+        assert {d for d in districts if not any(cands[i]["pact"] for i in by_district[d])} == {"28", "34", "37", "56"}
         assert sum(1 for c in cands if c["won"] and c["pact"]) == PACT_2019_SEATS
     # every unit on the map
     geo = json.loads((ROOT / f"web/data/pl/geo-{year}.json").read_text())

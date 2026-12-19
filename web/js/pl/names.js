@@ -19,7 +19,8 @@ export function committeeFull(code, k) {
 // a square tile in the party's color with its abbreviation, where it has no logo (else the
 // initials of its Polish name: "PJJ"); the same shape as the logos' tiles
 export function partyTile(code, k, color, cls = "") {
-  const text = committeeShort(code, k) ?? k.pl.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 3);
+  // k.tile: a member taken out of its list keeps its list's tile ("Ind.": coalitions.js)
+  const text = k.tile ?? committeeShort(code, k) ?? k.pl.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 3);
   // two words ("Pact ind."): one a line, so neither is cut (December 18, 2026)
   const words = text.split(" ");
   const inner = words.length > 1 ? words.map(w => `<span>${w}</span>`).join("") : text;

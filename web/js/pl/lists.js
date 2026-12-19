@@ -16,7 +16,7 @@ import { hasGroups, race, unitOfList, unitSums, units } from "./coalitions.js";
 export const election = () => race().election();
 // lists left to right as on the political spectrum (the seats bar, the legend); minor ones in the
 // middle (null in the race's spectrum)
-export const spectrumIndex = code => { const s = race().spectrum; return s.indexOf(s.includes(code) ? code : null); };
+export const spectrumIndex = c => { const s = race().spectrum, code = c?.split("~")[0] ?? c; return s.indexOf(s.includes(code) ? code : null); };  // a member: its list's
 // a list's national votes: inside a coalition its lists go by these, most first (decided December 13, 2026)
 export const natVotes = i => -election().national[3 + i];
 // a unit's place on the spectrum: its largest list's
@@ -164,8 +164,15 @@ export function unitPic(u, size) {
   if (u.logo && partyLogos[u.logo]) return `<span class="avatar list-logo" aria-hidden="true"><img src="${logoOf(u.logo)}" alt=""></span>`;  // as a list's logo
   return u.group ? logoStack(u.members, size) : logoPic(listOf(u.members[0]));
 }
-export function logoStack(members, size, room = members.length) {
-  const items = [...members].sort((a, b) => natVotes(a) - natVotes(b)).map(i => {
+// a coalition's lists for its picture, smallest first: members taken out of one list (independents,
+// coalitions.js) once, as their list's tile
+function picLists(members) {
+  const by = new Map();
+  for (const i of members) { const b = listOf(i).code.split("~")[0], x = by.get(b); by.set(b, x ? { i: natVotes(i) > natVotes(x.i) ? i : x.i, v: x.v + natVotes(i) } : { i, v: natVotes(i) }); }
+  return [...by.values()].sort((a, b) => a.v - b.v).map(x => x.i);
+}
+export function logoStack(members, size, room = picLists(members).length) {
+  const items = picLists(members).map(i => {
     const c = listOf(i);
     return c.logo ? `<span class="ls-item${c.code === "lewica" ? " full" : ""}"><img src="${c.logo}" alt=""></span>` : partyTile(c.code, c.k, c.color, " ls-item");
   }).join("");
@@ -175,11 +182,12 @@ export function logoStack(members, size, room = members.length) {
 // two a row (decided December 13, 2026: every row's name and bar start at one line, without blank space)
 export function logoGrid(u) {
   if (u.logo && partyLogos[u.logo]) return `<span class="avatar list-logo" aria-hidden="true"><img src="${logoOf(u.logo)}" alt=""></span>`;
-  const items = [...u.members].sort((a, b) => natVotes(a) - natVotes(b)).slice(0, 4).map(i => {
+  const ls = picLists(u.members);
+  const items = ls.slice(0, 4).map(i => {
     const c = listOf(i);
     return c.logo ? `<span class="lg-item${c.code === "lewica" ? " full" : ""}"><img src="${c.logo}" alt=""></span>` : partyTile(c.code, c.k, c.color, " lg-item");
   }).join("");
-  return `<span class="logo-grid n${Math.min(u.members.length, 4)}" aria-hidden="true">${items}</span>`;
+  return `<span class="logo-grid n${Math.min(ls.length, 4)}" aria-hidden="true">${items}</span>`;
 }
 // a coalition's votes, as a list's row: its picture, the total and its share
 function coalitionRow(u, v, won) {
@@ -195,8 +203,10 @@ function coalitionRow(u, v, won) {
 export function votesRows(v, won, nation) {
   const order = listOrder(v), noun = race().noun ?? "lists";
   const keepList = (i, rank) => rank < 2 || v[3 + i] / v[2] >= 0.02 || !!(won && won[i]);
+  // "All 22 committees": members taken out of a list (independents one by one) are not counted again
+  const count = order.filter(i => !listOf(i).code.includes("~")).length;
   if (!hasGroups()) {
-    const { shown, more } = panelCands(order, v.slice(3), v[2], { keep: keepList, noun });
+    const { shown, more } = panelCands(order, v.slice(3), v[2], { keep: keepList, noun, count });
     const rest = v[2] - shown.reduce((a, i) => a + v[3 + i], 0);
     return shown.map(i => listRow(i, v, won, nation)).join("") + (rest ? othersRow(rest, v[2]) : "") + more;
   }
@@ -204,7 +214,7 @@ export function votesRows(v, won, nation) {
   const ks = us.map((u, k) => k).filter(k => sums[k] > 0).sort((a, b) => sums[b] - sums[a]);
   const seatsOf = k => (won ? us[k].members.reduce((a, i) => a + won[i], 0) : 0);
   // by block: coalitions always, single lists by the same rule; lists switched off are in Others
-  const { shown, more } = panelCands(ks, sums, v[2], { keep: (k, rank) => !!us[k].group || rank < 2 || sums[k] / v[2] >= 0.02 || !!seatsOf(k), noun, count: order.length });
+  const { shown, more } = panelCands(ks, sums, v[2], { keep: (k, rank) => !!us[k].group || rank < 2 || sums[k] / v[2] >= 0.02 || !!seatsOf(k), noun, count });
   const rest = v[2] - shown.reduce((a, k) => a + sums[k], 0);
   return shown.map(k => (us[k].group ? coalitionRow(us[k], v, won) : listRow(us[k].members[0], v, won, nation))).join("") + (rest ? othersRow(rest, v[2]) : "") + more;
 }

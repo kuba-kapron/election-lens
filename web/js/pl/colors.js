@@ -44,5 +44,7 @@ export const hasColor = c => key(c) in colors.cand;
 // 2019's Polish Coalition (PSL's list) in PSL's green, as Kosiniak-Kamysz
 const COMMITTEE = { ko: "trzaskowski", pis: "nawrocki", td: "holownia", lewica: "biejat", konf: "mentzen", kp: "kosiniak-kamysz" };
 const EXTRA = { bs: 0, pakt: 1, mn: 2 };
-export const committeeColor = code => (COMMITTEE[code] ? colors.cand[COMMITTEE[code]] : code in EXTRA ? colors.extra[EXTRA[code]] : colors.other);
-export const committeeRamp = code => (COMMITTEE[code] ? colors.ramp[COMMITTEE[code]] : code in EXTRA ? rampFrom(colors.extra[EXTRA[code]]) : colors.ramp.other);
+// a member taken out of its list (coalitions.js: "ind~13-staron") in its list's colors
+const own = code => (typeof code === "string" ? code.split("~")[0] : code);
+export const committeeColor = c => { const code = own(c); return COMMITTEE[code] ? colors.cand[COMMITTEE[code]] : code in EXTRA ? colors.extra[EXTRA[code]] : colors.other; };
+export const committeeRamp = c => { const code = own(c); return COMMITTEE[code] ? colors.ramp[COMMITTEE[code]] : code in EXTRA ? rampFrom(colors.extra[EXTRA[code]]) : colors.ramp.other; };

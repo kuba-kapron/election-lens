@@ -9,8 +9,15 @@
 //
 // Each race of lists registers itself in RACES (sejm.js, senate.js): { election() (lists, committees,
 // national row, districts with their row, seats won per list, lists on the ballot), named, presets,
-// preset (the one on when the page opens, or none), noun ("lists"), ... }; lists.js draws their
-// shared parts (seats, votes, legend)
+// preset (the one on when the page opens, or none), noun ("lists"), members() ... }; lists.js draws
+// their shared parts (seats, votes, legend)
+//
+// Members (December 19, 2026, the owner: independents are not a party): a list that is only a heading
+// for people who each ran on their own (the Senate's independents) names them, race().members():
+// { list code: [{ code, name, note }] }. Each can be taken out of the list ("apart") and then is a list
+// of its own, off, alone or in a coalition; the rest stay together under the list's row. A member's
+// code is its list's, a "~" and its own ("ind~13-staron"): its color and place on the spectrum are its
+// list's. In the link as apart=ind~13-staron,ind~24-kwiatkowski (the race builds its lists from apart())
 import { state } from "../state.js";
 import { attr, pct } from "../format.js";
 import { colors, committeeColor, committeeRamp } from "./colors.js";
@@ -47,17 +54,36 @@ const election = () => race().election();
 const codes = () => election().lists;
 const byYear = {};  // per race and election
 const yearKey = () => `${state.office}|${state.year}`;
+// the members taken out of their list, per race and election (kept apart from setting(): the race's
+// lists are built from it, and setting() starts from those lists)
+const apartBy = {};
+export const memberOf = code => code.split("~")[0];  // a member's list ("ind"), a list's own code as it is
+const isMember = code => code.includes("~");
+const members = () => race().members?.() ?? {};
+// every code a setting can name: the lists, and every member (apart or not)
+const allCodes = () => new Set([...codes(), ...Object.values(members()).flat().map(m => m.code)]);
 const blank = () => ({ off: [], sets: Array.from({ length: GROUPS }, () => []), color: Array(GROUPS).fill(null) });
-// the race's preset on when the page opens (the Senate: its pact, a real alliance), else every list alone
+// the race's preset on when the page opens (the Senate: its pact, a real alliance, its independents
+// in it one by one), else every list alone: { s (the setting), ap (the members apart) }
 function initial() {
   const id = typeof race().preset === "function" ? race().preset() : race().preset;
-  const s = blank(), p = presetsHere().find(x => x.id === id);
-  p?.sets.forEach((m, g) => { s.sets[g] = m.filter(c => codes().includes(c)); });
-  return s;
+  const s = blank(), p = presetsHere().find(x => x.id === id), known = allCodes();
+  p?.sets.forEach((m, g) => { s.sets[g] = m.filter(c => known.has(c)); });
+  return { s, ap: s.sets.flat().filter(isMember) };
 }
-const setting = () => (byYear[yearKey()] ??= initial());
+// a race and election's setting and members apart, made from its opening preset the first time either
+// is asked for (the lists are built from apart(): while initial() runs, none are apart yet)
+let starting = false;
+function start() {
+  const k = yearKey();
+  if (byYear[k] || starting) return;
+  starting = true;
+  try { const i = initial(); byYear[k] = i.s; apartBy[k] = i.ap; } finally { starting = false; }
+}
+export const apart = () => { start(); return apartBy[yearKey()] ?? []; };
+const setting = () => { start(); return byYear[yearKey()]; };
 // the race's presets this election has every list of (the Sejm's of 2023: not in 2019, without Third Way)
-const presetsHere = () => (race().presets ?? []).filter(p => p.sets.flat().every(c => codes().includes(c)));
+const presetsHere = () => { const known = allCodes(); return (race().presets ?? []).filter(p => p.sets.flat().every(c => known.has(c))); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function placeOf(code, s = setting()) {
   if (s.off.includes(code)) return "off";
@@ -65,15 +91,20 @@ export function placeOf(code, s = setting()) {
   return g < 0 ? "alone" : g + 1;
 }
 function assign(code, to) {
+  // a member: back with its list ("with"), or apart from it in any other place
+  if (isMember(code)) {
+    const was = apart(), now = to === "with" ? was.filter(k => k !== code) : was.includes(code) ? was : [...was, code];
+    if (now !== was) apartBy[yearKey()] = now;
+  }
   const s = setting();
   s.off = s.off.filter(k => k !== code);
   s.sets.forEach((m, g) => { s.sets[g] = m.filter(k => k !== code); if (s.color[g] === code) s.color[g] = null; });
   if (to === "off") s.off.push(code);
-  else if (to !== "alone") s.sets[to - 1].push(code);
+  else if (to !== "alone" && to !== "with") s.sets[to - 1].push(code);
 }
-const clear = () => { byYear[yearKey()] = blank(); };
-// anything other than every list alone
-export const custom = () => codes().some(c => placeOf(c) !== "alone");
+const clear = () => { apartBy[yearKey()] = []; byYear[yearKey()] = blank(); };
+// anything other than every list alone and together
+export const custom = () => apart().length > 0 || codes().some(c => placeOf(c) !== "alone");
 export const hasGroups = () => setting().sets.some(m => m.length);
 
 // a list's short label ("KO", "Left"), its name ("German Minority") where it has no abbreviation
@@ -122,17 +153,21 @@ export const unitSums = arr => units().map(u => u.members.reduce((a, i) => a + a
 export function groupsParams() {
   const s = setting(), e = election(), votes = c => e.national[3 + codes().indexOf(c)];
   const strip = x => ({ off: x.off, sets: x.sets });
-  if (same(strip(s), strip(initial()))) return "";
-  if (!custom()) return "groups=none";
+  const ap = apart().length ? `&apart=${apart().join(",")}` : "", init = initial();
+  if (same(strip(s), strip(init.s)) && same([...apart()].sort(), [...init.ap].sort())) return "";
+  if (codes().every(c => placeOf(c) === "alone")) return `groups=none${ap}`;
   const sets = s.sets.map((m, g) => {
     const by = [...m].sort((a, b) => votes(b) - votes(a)), c = s.color[g];
     return (c ? [c, ...by.filter(k => k !== c)] : by).join("+");
   });
   while (sets.length && !sets[sets.length - 1]) sets.pop();
-  return [sets.length ? `groups=${sets.join(",")}` : "", s.off.length ? `off=${s.off.join(",")}` : ""].filter(Boolean).join("&");
+  return [sets.length ? `groups=${sets.join(",")}` : "", s.off.length ? `off=${s.off.join(",")}` : ""].filter(Boolean).join("&") + ap;
 }
 export function readGroups(p) {
-  if (!p.has("groups") && !p.has("off")) { byYear[yearKey()] = initial(); return; }
+  const all = new Set(Object.values(members()).flat().map(m => m.code));
+  if (!p.has("groups") && !p.has("off") && !p.has("apart")) { delete byYear[yearKey()]; start(); return; }
+  byYear[yearKey()] = blank();  // started: the opening preset is not made over this link's
+  apartBy[yearKey()] = (p.get("apart") ?? "").split(",").filter(k => all.has(k));  // first: the lists are built from it
   const known = new Set(codes()), s = blank();
   (p.get("groups") ?? "").split(",").slice(0, GROUPS).forEach((g, i) => {
     const m = g.split(/[ +]/).filter(k => known.has(k));
@@ -148,7 +183,7 @@ export function readGroups(p) {
 // decided December 17, 2026): a
 // checkbox and a coalition menu; then each coalition with its votes and seats, and its color.
 // The line under the map tools says what is set while the panel is closed
-let open = false, moreOpen = false;  // moreOpen: "Smaller lists" stays open while ticking them (the panel is drawn again on each change)
+let open = false, moreOpen = false, openMembers = new Set();  // moreOpen: "Smaller lists" stays open while ticking them (the panel is drawn again on each change)
 export const pickerOpen = () => open;
 export function setPicker(v) { open = v; }
 const nationWon = () => {
@@ -174,17 +209,40 @@ export function drawPicker() {
   line.innerHTML = `<span class="pg-units">${parts.length ? parts.join(`<span class="pg-vs">vs</span>`) : rest ? "" : "Every list is off"}${alone}</span>${off}
     <span class="pg-line-btns"><button type="button" class="quiet" data-pg-open>Edit</button><button type="button" class="quiet" data-pg-clear>Show all</button></span>`;
   if (!open) return;
+  const menu = (k, name, at, on, first = []) => `<select class="pg-group" data-pg-group="${k}" aria-label="${attr(`${name}'s coalition`)}"${on ? "" : " disabled"}>${[...first, ["alone", "Alone"], ...Array.from({ length: GROUPS }, (_, g) => [g + 1, `Coalition ${g + 1}`])].map(([to, l]) =>
+    `<option value="${to}"${at === to ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+  const ms = members();
+  // a list's members under its row, each with its own checkbox and menu: "With Ind." (the
+  // list's row decides), alone or in a coalition; open while picking (the panel is drawn again on each change)
+  const memberRows = k => {
+    const m = ms[k];
+    if (!m) return "";
+    const list = label(k), withLabel = `With ${list}`;  // "With Ind.": short, the name needs the room on phones
+    const rows = m.map(x => {
+      const out = apart().includes(x.code), at = out ? placeOf(x.code, s) : "with", on = out ? at !== "off" : cs.includes(k) && placeOf(k, s) !== "off";
+      // the last name (the full name on hover), bold for a seat won
+      return `<li class="${on ? "" : "is-off"}"><label class="pg-check" title="${attr(`${x.name}${x.won ? `, won ${x.note.toLowerCase()}` : ""}`)}"><input type="checkbox" data-pg-on="${x.code}"${on ? " checked" : ""}><span class="pg-name${x.won ? " pg-won" : ""}">${x.short ?? x.name}</span></label><span class="pg-pct">${x.note}</span>${menu(x.code, x.name, at, on || !out, [["with", withLabel]])}</li>`;
+    }).join("");
+    // all of them, then where they are: "27 independents: 19 with Ind., 7 in Coalition 1, 1 alone"
+    const where = {};
+    for (const x of m) if (apart().includes(x.code)) { const at = placeOf(x.code, s); where[at] = (where[at] ?? 0) + 1; }
+    const places = [...Array.from({ length: GROUPS }, (_, g) => g + 1), "alone", "off"].filter(at => where[at])
+      .map(at => `${where[at]} ${at === "alone" ? "alone" : at === "off" ? "off" : `in Coalition ${at}`}`);
+    const noun = race().memberNoun?.[k] ?? "candidates";
+    return `<details class="pg-members" data-pg-members="${k}"${openMembers.has(k) ? " open" : ""}><summary title="${attr(`Put the ${noun} in coalitions one by one`)}">${m.length} ${noun}${places.length ? `: ${[`${m.length - Object.values(where).reduce((a, b) => a + b, 0)} with ${list}`, ...places].join(", ")}` : ", one by one"}</summary><ul class="pg-list">${rows}</ul></details>`;
+  };
   const row = i => {
     const k = cs[i], at = placeOf(k, s), on = at !== "off", name = label(k), full = site.lang === "pl" ? e.committees[k].pl : e.committees[k].en;
-    const group = `<select class="pg-group" data-pg-group="${k}" aria-label="${attr(`${name}'s coalition`)}"${on ? "" : " disabled"}>${[["alone", "Alone"], ...Array.from({ length: GROUPS }, (_, g) => [g + 1, `Coalition ${g + 1}`])].map(([to, l]) =>
-      `<option value="${to}"${at === to ? " selected" : ""}>${l}</option>`).join("")}</select>`;
-    return `<li class="${on ? "" : "is-off"}"><label class="pg-check" title="${attr(full)}"><input type="checkbox" data-pg-on="${k}"${on ? " checked" : ""}>${dot(committeeColor(k))}<span class="pg-name">${name}</span></label><span class="pg-pct">${pct(v[3 + i] / v[2])}${won[i] ? ` · ${won[i]}` : ""}</span>${group}</li>`;
+    return `<li class="${on ? "" : "is-off"}"><label class="pg-check" title="${attr(full)}"><input type="checkbox" data-pg-on="${k}"${on ? " checked" : ""}>${dot(committeeColor(k))}<span class="pg-name">${name}</span></label><span class="pg-pct">${pct(v[3 + i] / v[2])}${won[i] ? ` · ${won[i]}` : ""}</span>${menu(k, name, at, on)}${memberRows(k)}</li>`;
   };
   const main = i => won[i] > 0 || v[3 + i] / v[2] >= 0.02;
-  const big = order.filter(main), small = order.filter(i => !main(i));
+  // a member taken apart is listed under its list, not as a list of its own
+  const big = order.filter(i => !isMember(cs[i]) && main(i)), small = order.filter(i => !isMember(cs[i]) && !main(i));
   const groups = us.filter(u => u.group).map(u => {
     const votes = u.members.reduce((a, i) => a + v[3 + i], 0), seats = u.members.reduce((a, i) => a + won[i], 0);
-    const swatches = u.members.length < 2 ? "" : `<span class="pg-colors" role="radiogroup" aria-label="Coalition ${u.group}'s color">${u.members.map(i =>
+    // one swatch a list: members taken out of one list share its color
+    const pick = u.members.filter((i, j) => u.members.findIndex(x => memberOf(cs[x]) === memberOf(cs[i])) === j);
+    const swatches = pick.length < 2 ? "" : `<span class="pg-colors" role="radiogroup" aria-label="Coalition ${u.group}'s color">${pick.map(i =>
       `<button type="button" role="radio" aria-checked="${i === u.lead}" data-pg-color="${u.group}" data-key="${cs[i]}" title="${attr(label(cs[i]))}'s color">${dot(committeeColor(cs[i]))}</button>`).join("")}</span>`;
     return `<li><span class="pg-glabel">Coalition ${u.group}</span><span class="pg-name" title="${attr(u.title ?? u.label)}">${dot(u.color)}${u.forms[u.forms.length - 1]}</span><span class="pg-pct">${pct(votes / v[2])} · ${seats} seats</span>${swatches}</li>`;
   }).join("");
@@ -196,6 +254,7 @@ export function drawPicker() {
     ${small.length ? `<details class="pg-more"${moreOpen ? " open" : ""}><summary title="Under 2% of the national vote, and no seats">Smaller ${noun}</summary><ul class="pg-list">${small.map(row).join("")}</ul></details>` : ""}
     ${groups ? `<ul class="pg-list pg-groups">${groups}</ul>` : ""}`;
   box.querySelector(".pg-more")?.addEventListener("toggle", e => { moreOpen = e.target.open; });
+  box.querySelectorAll("[data-pg-members]").forEach(d => d.addEventListener("toggle", () => { if (d.open) openMembers.add(d.dataset.pgMembers); else openMembers.delete(d.dataset.pgMembers); }));
 }
 // a click in the picker or the line: true (draw again), false (the picker only), null (nothing)
 export function pickerClick(ev) {
@@ -205,18 +264,21 @@ export function pickerClick(ev) {
   if ("pgClear" in b.dataset || b.dataset.pgPreset === "all") { clear(); return true; }
   if (b.dataset.pgPreset === "none") { clear(); setting().off = [...codes()]; return true; }
   const preset = presetsHere().find(p => p.id === b.dataset.pgPreset);
-  if (preset) { clear(); preset.sets.forEach((m, g) => m.forEach(c => codes().includes(c) && assign(c, g + 1))); return true; }
+  if (preset) { clear(); const known = allCodes(); preset.sets.forEach((m, g) => m.forEach(c => known.has(c) && assign(c, g + 1))); return true; }
   if ("pgOpen" in b.dataset) { open = true; return false; }
   if ("pgClose" in b.dataset) { open = false; return false; }
   return null;
 }
+const place = v => (v === "alone" || v === "with" ? v : +v);
 export function pickerChange(ev) {
   const el = ev.target;
   if (el.dataset.pgOn) {
     const menu = el.closest("li").querySelector("[data-pg-group]");
-    assign(el.dataset.pgOn, !el.checked ? "off" : menu && menu.value !== "alone" ? +menu.value : "alone");
+    let to = !el.checked ? "off" : menu ? place(menu.value) : "alone";
+    if (to === "with" && placeOf(memberOf(el.dataset.pgOn)) === "off") to = "alone";  // its list is off: on its own
+    assign(el.dataset.pgOn, to);
     return true;
   }
-  if (el.dataset.pgGroup) { assign(el.dataset.pgGroup, el.value === "alone" ? "alone" : +el.value); return true; }
+  if (el.dataset.pgGroup) { assign(el.dataset.pgGroup, place(el.value)); return true; }
   return false;
 }

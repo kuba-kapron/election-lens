@@ -274,7 +274,8 @@ Python is managed with uv (pinned 3.14).
   border in the text color, twice as thick (browsers show the ring on them even after a click).
 - Frosted glass (decided December 11, 2026) only on what floats over the map and is not data: the
   hover box, Reset view, Poland's Combine panel, "Show fewer" (and the panel's "Fewer candidates", December 19, 2026) while it floats over a list, the Find a place and country drop-down lists (--glass in style.css; solid without blur support or
-  with reduced transparency). Never on the legend, the map tools or the cards: the map's colors are
+  with reduced transparency). The list buttons get a thinner glass (--glass-thin, 60%, 6 px blur; December 19, 2026): a strong
+  blur smears the rows of small text under them into plain surface. Never on the legend, the map tools or the cards: the map's colors are
   the content.
 - Plain, short UI labels; longer explanations go in `title` hover text or the legend. No
   summary sentences under totals or results: facts go in grey lines ("Called by AP ·
@@ -531,9 +532,16 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   buttons reused): 100 districts, one seat each. Map by Districts | Gminas, Winner | Margin; a
   selected district opens into its gminas. Panel: the country's seats and votes as the Sejm's, through
   the same code (December 17, 2026, the owner: generalization first): a race of lists (RACES in
-  coalitions.js, lists.js), each committee a list of its candidates' votes, plus "Backed by the pact"
-  (Zając, Jackowski: kept in the pact, as the sources count its 66) and "Other candidates" (every
-  other voters' committee and minor party). Coalitions as the Sejm's, opening with the Senate Pact
+  coalitions.js, lists.js), each committee a list of its candidates' votes, every independent (voters' committees) one list,
+  "Independents". Independents one by one (December 19, 2026, the owner: they are not a party): in the
+  Coalitions picker the Independents row still sets them all, and "32 independents, one by one" under
+  it opens each (last name, full name on hover; winners first in bold, then by district) with their own
+  checkbox and menu (With Ind., Alone, Coalition 1-3); one taken apart is a list of its own in the
+  list's colors and tile ("ind~86-staron"; race().members() in coalitions.js, generic for any race of
+  lists), link apart=ind~86-staron. The pact's own independents and the two it backed informally
+  (Zając, Jackowski: in the pact, as the sources count its 66) are no longer lists of their own
+  ("Pact ind.", "Backed by the pact" until December 19, 2026): the Senate Pact preset puts them in
+  its coalition one by one, and their district's note says whose they were. Coalitions as the Sejm's, opening with the Senate Pact
   on (the race's preset: an alliance that stood as one, so no note that its votes are only added up;
   its own logo instead of its parties'); Senate Pact 66 against PiS 34 (one list on the other side:
   named by itself), the line at half; a link without the pact: #race=senate&groups=none. Winner by
@@ -545,8 +553,7 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   the candidates, last name and committee or coalition ("Zawiła (Senate Pact)", "Mróz (PiS)"; a group's
   name where it has several candidates there), and "Won by" where a coalition's votes added up came
   first but not its seat. The Races card names the winner and puts a short name before each lead
-  (December 17, 2026): "Pact+6.9", "PiS+20.9", the pact's own independents "Pact ind.+35.9" (their short label, the
-  owner's choice, December 18, 2026: no official abbreviation), every other independent "Ind.+3.5" (lean in the race's
+  (December 17, 2026): "Pact+6.9", "PiS+20.9", every independent outside a coalition "Ind.+3.5" (lean in the race's
   committees and named coalitions; a coalition you build: "PiS+Konf."). A district's (or gmina's) candidates by coalition (December 17, 2026):
   each in their coalition's color, the coalition in parentheses instead of the committee ("Marcin
   Zawiła (Senate Pact)", as the country's results; the committee on hover, or with coalitions off); a coalition with several candidates there one row (their votes added up,
@@ -582,10 +589,11 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   (PiS 48, KO 43, Polish Coalition 3, the Left 2, independents 4); six stations abroad without figures
   in district 44 (official totals used, under 0.5%). The 2019 pact (December 18, 2026; build_senate.py
   PACT_2019_*): KO, the Polish Coalition and the Left, except where two of them stood (28, 34; none in
-  37), and its independents Tyszkiewicz (22), Dębniak (82), Gawłowski (100): Polish Wikipedia's table
+  37), and its independents Tyszkiewicz (22), Bagieński (29; Dziennik Łódzki, checked by the owner December 19,
+  2026), Dębniak (82), Gawłowski (100): Polish Wikipedia's table
   plus English Wikipedia ("Senate Pact 2023") and OKO.press (September 24, 2019); 50 seats (Polish
-  Wikipedia's count; the legend notes English Wikipedia's 51, with Kwiatkowski). Bagieński (29) and
-  Masłowski (56), in the table only, left out for the owner to check. The 2023 logo only for 2023.
+  Wikipedia's count; the legend notes English Wikipedia's 51, with Kwiatkowski). Masłowski (56), in the table only, left out
+  (GazetaPrawna's article said to carry PSL's backing is gone, 404). The 2023 logo only for 2023.
   In 28 and 34 the pact's parties' candidates are in the coalition (their committees are), noted
   in the district. Districts as in 2023 (the
   law's descriptions match; Łódź's line drawn from 2023's polling areas, 2019's list streets only;
@@ -647,7 +655,8 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   votes in the place in view, a seat there, or one of the top two (the German Minority shows in
   Opole Silesia); the rest in Others, with "All 12 lists".
   Clicking All or Fewer leaves the rows above where they were: the list unfolds or folds below them
-  (panel.js; December 19, 2026, replacing December 13's "the button keeps its spot"). 2019 (December 18, 2026;
+  (panel.js; December 19, 2026, replacing December 13's "the button keeps its spot"); folding with the
+  Races card on screen, the card stays where it was instead and the panel's rows move up. 2019 (December 18, 2026;
   borders: geo-2019.json, PRG's 2019 gmina layer, made September 25, 2019): the same build,
   checked against English Wikipedia's 2019 table (Law and Justice 8,051,935 votes, 18,470,710 valid;
   seats PiS 235, KO 134, the Left 49, Polish Coalition 30, Konfederacja 11, German Minority 1). The

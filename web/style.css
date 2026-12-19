@@ -10,6 +10,7 @@
   --surface: #ffffff;
   /* frosted surfaces over the map: the surface, mostly opaque, its edge and top highlight */
   --glass: rgba(255, 255, 255, 0.74);
+  --glass-thin: rgba(255, 255, 255, 0.6);  /* the list buttons floating over rows: more see-through */
   --glass-rule: rgba(21, 32, 43, 0.12);
   --glass-edge: rgba(255, 255, 255, 0.7);
   /* party logos are drawn for light backgrounds: a grey outline in light mode, a white tile in dark */
@@ -56,6 +57,7 @@
     --bg: #11161c;
     --surface: #19212a;
     --glass: rgba(25, 33, 42, 0.74);
+    --glass-thin: rgba(25, 33, 42, 0.6);
     --glass-rule: rgba(255, 255, 255, 0.1);
     --glass-edge: rgba(255, 255, 255, 0.07);
     --logo-tile: #fff;
@@ -96,6 +98,7 @@
   --bg: #11161c;
   --surface: #19212a;
   --glass: rgba(25, 33, 42, 0.74);
+  --glass-thin: rgba(25, 33, 42, 0.6);
   --glass-rule: rgba(255, 255, 255, 0.1);
   --glass-edge: rgba(255, 255, 255, 0.07);
   --logo-tile: #fff;
@@ -608,6 +611,9 @@ h1 {
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px rgba(0, 0, 0, 0.12);
   }
   .pl-groups { box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 28px rgba(0, 0, 0, 0.18); }
+  /* the list buttons float over rows of small text, which a strong blur smears into plain surface:
+     a thinner glass, so the rows show through (December 19, 2026) */
+  .list-more[aria-expanded="true"] { background: var(--glass-thin); -webkit-backdrop-filter: blur(6px) saturate(1.5); backdrop-filter: blur(6px) saturate(1.5); }
 }
 @media (prefers-reduced-transparency: reduce) {
   .tip, .map-reset, .pl-groups, .list-more, .combo ul, .country-menu { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--rule); }
@@ -775,7 +781,7 @@ h1 {
 .list-more[aria-expanded="true"] { position: sticky; bottom: 16px; }
 /* the panel's "All 13 candidates": the same pill under the list; open ("Fewer candidates"), it floats at
    the bottom of the screen while the list is in view, as the Races card's (December 19, 2026) */
-.cand-more { margin-top: 12px; box-shadow: none; }
+.cand-more { margin-top: 12px; }
 .cand-more[aria-expanded="true"] { position: sticky; bottom: 16px; }
 .list-none { margin: 8px 0 0; }
 .races .race-list { columns: 260px 4; column-gap: 32px; }
@@ -1046,6 +1052,11 @@ html[data-page]:not([data-page="usa"]):not([data-ready]) :is(#headline, #dek, .s
 /* Coalitions (the Sejm): the smaller lists folded under their own heading */
 .pl-groups .pg-more { margin-top: 6px; }
 .pl-groups .pg-more summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 2px 0; }
+/* a list's members (the Senate's independents, one by one; December 19, 2026): under its row, indented */
+.pl-groups .pg-members { grid-column: 1 / -1; margin: 0 0 4px 24px; }
+.pl-groups .pg-members summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 2px 0; }
+.pl-groups .pg-members .pg-list { max-height: 260px; overflow-y: auto; padding-right: 4px; }
+.pl-groups .pg-members .pg-won { font-weight: 700; }
 
 /* a coalition's picture (the Sejm): its parties' logos side by side, each on a white tile; as wide
    as `--room` logos so the rows line up */

@@ -96,8 +96,11 @@ export function drawPanelBody() {
   // every candidate, or back to those with 2% or more
   panel.querySelector("[data-all-cands]")?.addEventListener("click", e => {
     // the list just unfolds (decided December 19, 2026; until then the button kept its spot): the
-    // rows above stay where they are on screen, the new ones open below them
-    const top = () => panel.querySelector(".cand-row")?.getBoundingClientRect().top ?? 0;
+    // rows above stay where they are on screen, the new ones open below them. Folding with the
+    // Races card in view, the card stays put instead and the panel's top rows move up
+    const anchor = ui.allCands && racesEl.offsetParent && racesEl.getBoundingClientRect().top < window.innerHeight
+      ? racesEl : null;
+    const top = () => (anchor ?? panel.querySelector(".cand-row"))?.getBoundingClientRect().top ?? 0;
     const before = top();
     ui.allCands = !ui.allCands;
     drawPanelBody();

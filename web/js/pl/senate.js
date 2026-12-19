@@ -17,38 +17,57 @@ import { senDistrictOf, senLayer, senShown, senTargets } from "./map.js";
 import { BINS } from "./president.js";
 import { flagBox } from "../components.js";
 import { site } from "../site.js";
-import { RACES, unitOfList, units } from "./coalitions.js";
+import { RACES, apart, unitOfList, units } from "./coalitions.js";
 import { U, coalitionNotes, emptyWhy, leadFrom, leanSpan, logoGrid, nationSeats, nationWon, seatLeader, shareBins, single, unitSpectrum, unitsLegend, votesRows } from "./lists.js";
 
 export const SENATE_YEARS = [2019, 2023];
 const election = () => senate.elections[String(state.year)] ?? senate.elections["2023"];
 const cmapS = () => (state.cmap === "margin" ? "margin" : "winner");
-// committees left to right as on the political spectrum (the seats bar, the legend); the pact's own
-// independents and those it backed next to its parties
-const SPECTRUM = ["lewica", "ko", "td", "kp", "pakt", "backed", null, "bs", "pis", "konf"];
+// committees left to right as on the political spectrum (the seats bar, the legend); independents
+// in the middle with the minor committees (null)
+const SPECTRUM = ["lewica", "ko", "td", "kp", null, "bs", "pis", "konf"];
 
-// The Senate as lists (December 17, 2026): each candidate's committee is a list; the two
-// independents the pact backed informally (Zając, district 18; Jackowski, 39) one list of their own
-// ("backed"), every other voters' committee and minor party one more ("other"), so the picker stays short
-// a voters' committee ("KOMITET WYBORCZY WYBORCÓW ...": an independent) apart from a minor party's
-// (December 18, 2026: "Independents", not "Other candidates")
-const independent = c => !c.committee && (c.committee_name ?? "").startsWith("KOMITET WYBORCZY WYBORCÓW");
-const listCode = c => (c.pact === "backed" ? "backed" : c.committee ?? (independent(c) ? "ind" : "other"));
+// The Senate as lists (December 17, 2026): each candidate's committee is a list; every independent
+// (a voters' committee, "KOMITET WYBORCZY WYBORCÓW ...") one list, "Independents" (December 18, 2026),
+// the pact's own and those it backed too (December 19, 2026, the owner: they are not a party; the
+// pact puts them in its coalition one by one, and its district notes say whose they were)
+const independent = c => (!c.committee || c.committee === "pakt") && (c.committee_name ?? "").startsWith("KOMITET WYBORCZY WYBORCÓW");
+const ownList = c => (independent(c) ? "ind" : c.committee ?? "other");
+// Independents one by one (December 19, 2026): the list's candidates are its members (coalitions.js);
+// one taken apart is a list of its own, "ind~86-staron"
+const MEMBER_LISTS = new Set(["ind"]);
+const ascii = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").toLowerCase().replace(/[^a-z]+/g, "-");
+const lastName = c => c.name.split(" ").slice(1).join(" ");
+const memberCode = c => `${ownList(c)}~${c.district}-${ascii(lastName(c))}`;
+const listCode = c => (MEMBER_LISTS.has(ownList(c)) && apart().includes(memberCode(c)) ? memberCode(c) : ownList(c));
+function senateMembers() {
+  const out = {};
+  for (const c of election().candidates) {
+    if (MEMBER_LISTS.has(ownList(c))) (out[ownList(c)] ??= []).push({ code: memberCode(c), name: c.name, short: lastName(c), note: `District ${c.district}`, won: c.won, votes: c.votes });
+  }
+  // a list of one has nothing to split; winners first, then by district (the owner, December 19, 2026)
+  return Object.fromEntries(Object.entries(out).filter(([, m]) => m.length > 1).map(([k, m]) => [k, m.sort((a, b) => b.won - a.won || a.note.localeCompare(b.note, "en", { numeric: true }))]));
+}
 const EXTRA = {
-  // the 5 voters' committees named "Pakt Senacki": the pact's logo is theirs
-  // lean: before a lead in the Races card, "Ind.+35.9" as every independent had before (December 17, 2026)
-  // their short label "Pact ind." (the owner, December 18, 2026; no official abbreviation)
-  pakt: { abbr: "Pact ind.", en: "Pact independents", pl: "Niezależni Paktu Senackiego" },
-  backed: { abbr: null, en: "Backed by the pact", pl: "Poparci przez Pakt Senacki", lean: "Ind." },
   ind: { abbr: "Ind.", en: "Independents", pl: "Niezależni" },
   other: { abbr: null, en: "Other parties", pl: "Pozostałe partie", lean: "Other" },
 };
-const asLists = new WeakMap();
+const asLists = new WeakMap();  // per election, then per set of members apart
 function listElection() {
-  const e = election();
-  if (asLists.has(e)) return asLists.get(e);
-  const total = {};
-  for (const c of e.candidates) total[listCode(c)] = (total[listCode(c)] ?? 0) + c.votes;
+  const e = election(), key = apart().join(",");
+  if (!asLists.has(e)) asLists.set(e, new Map());
+  if (asLists.get(e).has(key)) return asLists.get(e).get(key);
+  // every list, even one whose members are all apart (its row in the picker stays)
+  const total = {}, people = {};
+  for (const c of e.candidates) {
+    total[ownList(c)] ??= 0;
+    total[listCode(c)] = (total[listCode(c)] ?? 0) + c.votes;
+    // a member apart: its name stands for its list ("Staroń"; the full name on hover)
+    // and its picture is its list's ("Ind.", the pact's logo)
+    if (listCode(c) !== ownList(c)) {
+      people[listCode(c)] = { abbr: lastName(c), tile: EXTRA[ownList(c)].abbr, en: c.name, pl: c.name, lean: lastName(c) };
+    }
+  }
   const lists = Object.keys(total).sort((a, b) => total[b] - total[a]), at = Object.fromEntries(lists.map((k, i) => [k, i]));
   // a place's row by list: [eligible voters, valid ballots, valid votes, votes per list]
   const byList = (row, cands) => {
@@ -63,27 +82,30 @@ function listElection() {
   }));
   const out = {
     // the pact's logo ("Pakt Senacki '23") for 2023's only
-    date: e.date, lists, committees: { ...e.committees, ...EXTRA, pakt: { ...EXTRA.pakt, logo: pactLogo() } }, districts,
+    date: e.date, lists, committees: { ...e.committees, ...EXTRA, ...people }, districts,
     national: [...e.national, ...lists.map(k => total[k])],
     units: Object.fromEntries(Object.entries(e.units).map(([id, u]) => [id, { d: u.d, row: byList(u.row, e.districts[u.d].cands) }])),
   };
-  asLists.set(e, out);
+  asLists.get(e).set(key, out);
   return out;
 }
 // the Senate Pact (build_senate.py, two sources each): 2023, KO, Third Way and the Left's candidates,
 // its own independents and the two it backed informally (counted in its 66 seats by both sources);
-// 2019, KO, the Polish Coalition and the Left's and three independents (50 seats). Its committees
-// are those of its candidates in the year's data
+// 2019, KO, the Polish Coalition and the Left's and four independents (50 seats). Its parties are
+// those of its candidates in the year's data; its independents are in it one by one (taken out of
+// Independents: coalitions.js members)
 const hasPact = () => election().candidates.some(c => c.pact);
-const pactLists = () => [...new Set(election().candidates.filter(c => c.pact).map(listCode))];
+const pactLists = () => [...new Set(election().candidates.filter(c => c.pact && !independent(c)).map(ownList))];
+const pactMembers = () => election().candidates.filter(c => c.pact && independent(c)).map(memberCode);
+const pactAll = () => [...pactLists(), ...pactMembers()];
 const pactLogo = () => (state.year === 2023 ? "senate-pact" : null);
 RACES.senate = {
-  election: listElection, spectrum: SPECTRUM, seats: 100, majority: 51, noun: "committees",
+  election: listElection, members: senateMembers, memberNoun: { ind: "independents" }, spectrum: SPECTRUM, seats: 100, majority: 51, noun: "committees",
   get named() {
-    return hasPact() ? [{ lists: pactLists(), name: "Senate Pact", lean: "Pact", logo: pactLogo(), real: true,
+    return hasPact() ? [{ lists: pactAll(), name: "Senate Pact", lean: "Pact", logo: pactLogo(), real: true,
       title: `Pakt Senacki: the opposition's joint candidates, one a district (${election().pactParties} and independents)` }] : [];
   },
-  get presets() { return hasPact() ? [{ id: "pact", label: "Senate Pact", title: "The pact's parties and independents as one", sets: [pactLists()] }] : []; },
+  get presets() { return hasPact() ? [{ id: "pact", label: "Senate Pact", title: "The pact's parties and independents as one", sets: [pactAll()] }] : []; },
   preset: () => (hasPact() ? "pact" : null),
   smallRows: () => Object.values(listElection().units).map(u => u.row),
   addedNote: "A coalition's votes and seats are its committees' added up: what each won on its own, not what one joint candidate would have won.",
@@ -102,9 +124,9 @@ const stoodIn = (sel, i) => { const d = senDistrictOf(sel); return d ? listElect
 // a candidate as the shared rows want it: the name, and the committee as a party tag ("(KO)",
 // the full name on hover); a voters' committee or minor party has no tag, its name on hover
 export function candOf(i) {
-  const c = election().candidates[i], k = listElection().committees[c.committee];
+  const c = election().candidates[i], k = independent(c) ? null : listElection().committees[c.committee];
   // a minor committee without an abbreviation by its name: "(Polish Left)" (December 18, 2026)
-  return { ...c, party: k ? { abbr: committeeShort(c.committee, k) ?? (site.lang === "pl" ? k.pl : k.en), en: k.en, pl: k.pl } : null, color: committeeColor(c.committee), noPhoto: true };
+  return { ...c, party: k ? { abbr: committeeShort(c.committee, k) ?? (site.lang === "pl" ? k.pl : k.en), en: k.en, pl: k.pl } : null, color: committeeColor(ownList(c)), noPhoto: true };
 }
 // a place's row: [eligible voters, valid ballots, valid votes, votes per candidate of its district]
 // and those candidates (indices), for a district or a gmina (unit)
@@ -167,11 +189,12 @@ function fill(sel) {
   return cmapS() === "margin" ? u.ramp[stepOf(l.m, BINS)] : u.color;
 }
 const partyTitle = p => (site.lang === "pl" ? p.pl : p.en);
+// an independent: "Independent" and the voters' committee's name (one the pact backed informally: so
+// noted, December 19, 2026)
+const indTitle = c => `Independent: ${c.committee_name}${c.pact === "backed" ? ", backed by the Senate Pact informally" : ""}`;
 const tag = c => (c.party ? ` <span class="party-tag" title="${attr(partyTitle(c.party))}">(${c.party.abbr})</span>`
-  : c.pact === "backed" ? ` <span class="party-tag" title="${attr(c.committee_name)}">(backed by the pact)</span>`
-  // an independent as "(Ind.)", the abbreviation as for a party (December 18, 2026), "Independent"
-  // and the voters' committee's name on hover
-  : c.committee_name ? (independent(c) ? ` <span class="party-tag" title="${attr(`Independent: ${c.committee_name}`)}">(Ind.)</span>`
+  // an independent as "(Ind.)", the abbreviation as for a party (December 18, 2026)
+  : c.committee_name ? (independent(c) ? ` <span class="party-tag" title="${attr(indTitle(c))}">(Ind.)</span>`
     : ` <span class="party-tag" title="${attr(c.committee_name)}">(other)</span>`) : "");
 // a candidate's affiliation: their coalition's name where coalitions are on ("(Senate Pact)", as the
 // country's results; decided December 17, 2026), the committee on hover (switch coalitions off to
@@ -179,7 +202,7 @@ const tag = c => (c.party ? ` <span class="party-tag" title="${attr(partyTitle(c
 function affil(c) {
   const u = U(unitOfList(listElection().lists.indexOf(listCode(c))));
   if (!u?.group) return tag(c);
-  const committee = c.party ? partyTitle(c.party) : c.pact === "backed" ? `${c.committee_name}, backed by the pact` : c.committee_name;
+  const committee = c.party ? partyTitle(c.party) : independent(c) ? indTitle(c) : c.committee_name;
   return ` <span class="party-tag" title="${attr(committee ?? "")}">(${u.label})</span>`;
 }
 // The hover box's rows (decided December 17, 2026): the race is between people, so each committee or
@@ -278,10 +301,10 @@ export const senateView = {
     if (s.type === "district" && hasPact()) {
       const ds = l.cands.map(i => election().candidates[i]), p = ds.find(c => c.pact === "pact"), b = ds.find(c => c.pact === "backed");
       // 2019, districts 28 and 34: two of the pact's parties stood (no agreement)
-      const apart = ds.filter(c => !c.pact && c.committee && c.committee !== "pakt" && pactLists().includes(c.committee));
+      const twoOfIt = ds.filter(c => !c.pact && c.committee && c.committee !== "pakt" && pactLists().includes(c.committee));
       html += p ? `<p class="note">${p.name} was the Senate Pact's candidate, the opposition's one candidate here (${election().pactParties}).</p>`
         : b ? `<p class="note">The Senate Pact did not stand here: it backed ${b.name} informally.</p>`
-        : apart.length > 1 ? `<p class="note">The Senate Pact's parties did not agree on one candidate here: ${apart.map(c => `${c.name} (${candOf(election().candidates.indexOf(c)).party?.abbr ?? ""})`).join(" and ")} both stood.</p>`
+        : twoOfIt.length > 1 ? `<p class="note">The Senate Pact's parties did not agree on one candidate here: ${twoOfIt.map(c => `${c.name} (${candOf(election().candidates.indexOf(c)).party?.abbr ?? ""})`).join(" and ")} both stood.</p>`
         : `<p class="note">The Senate Pact had no candidate here.</p>`;
     }
     if (s.type === "district" && s.id === "44") html += `<p class="note">With the votes cast abroad and on ships.</p>`;
@@ -290,9 +313,10 @@ export const senateView = {
   },
   yearResult(y) {
     const e = senate.elections[String(y)], seats = {};
-    for (const c of e.candidates) if (c.won) seats[c.committee ?? "other"] = (seats[c.committee ?? "other"] || 0) + 1;
-    const top = Object.keys(seats).sort((a, b) => seats[b] - seats[a])[0];
-    return { party: top, color: committeeColor(top === "other" ? null : top), text: `${y}: ${Object.entries(seats).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${committeeShort(k, e.committees[k]) ?? "Others"} ${n}`).join(", ")}` };
+    // independents as one, "Ind. 4" (the pact's too: December 19, 2026)
+    for (const c of e.candidates) if (c.won) seats[ownList(c)] = (seats[ownList(c)] || 0) + 1;
+    const top = Object.keys(seats).sort((a, b) => seats[b] - seats[a])[0], ks = { ...e.committees, ...EXTRA };
+    return { party: top, color: committeeColor(top === "other" ? null : top), text: `${y}: ${Object.entries(seats).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${committeeShort(k, ks[k]) ?? "Others"} ${n}`).join(", ")}` };
   },
   roundRaces: () => [],
   headline: () => [`How Poland voted, <span class="nowrap">${state.year} Senate election</span>`,
