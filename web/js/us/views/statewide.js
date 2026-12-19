@@ -3,7 +3,7 @@
 import { state } from "../../state.js";
 import { LIVE_YEAR, counties, data, extra, liveFile, path, stateById } from "../data.js";
 import { possessive } from "../../format.js";
-import { SINGLE, byStateSeat, countyLean, isLive, lean, liveHouseTally, liveRaces, pastGains, pastMark, raceLean, roundOf, sYear, senateBalance, senateControl, senatePopular, senateRace, senateRaces, senateSecured, stateOf, tieBreaker } from "../rules.js";
+import { SINGLE, byStateSeat, countyLean, isLive, lean, liveHouseTally, liveRaces, pastGains, pastMark, raceLean, roundOf, sYear, senateBalance, senateControl, senatePopular, senateRace, senateRaces, senateSecured, stateOf, tieBreaker, yearAndDay } from "../rules.js";
 import { colors, countyRaceFill, raceFill } from "../colors.js";
 import { raceRow } from "../../components.js";
 import { CAUCUS_NAME, SENATE_POP_NOTE, countyName, flipLine, headline, leanLabel, liveWhen, personCell, placeName, popSection, seatLabel, seatSpan, senateNeed, tugBar, wonLeadParts } from "../components.js";
@@ -168,7 +168,7 @@ export const statewideView = {
 function pastPanel() {
   const s = state.sel, y = String(state.year), st = stateOf(s);
   // seats and the popular vote together; the map's Winner | Margin control is separate
-  if (s.type === "nation") return headline("senate", s, y) + senateSeatsBody(y);
+  if (s.type === "nation") return headline("senate", s, yearAndDay(y)) + senateSeatsBody(y);
   const rs = senateRaces(st), r = senateRace(st);
   const kind = r && rs.length > 1 ? (r.seat === "special" ? ", special election" : ", regular election") : r && r.seat === "special" ? ", special election" : "";
   let html = headline("senate", s, `${y}${kind}`);

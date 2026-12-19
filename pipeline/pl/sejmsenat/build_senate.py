@@ -59,6 +59,49 @@ COMMITTEES_2019 = {
     "KOMITET WYBORCZY KONFEDERACJA WOLNOŚĆ I NIEPODLEGŁOŚĆ": ("konf", "Konf.", "Confederation Liberty and Independence", "Konfederacja Wolność i Niepodległość"),
     "KOMITET WYBORCZY WYBORCÓW KOALICJA BEZPARTYJNI I SAMORZĄDOWCY": ("bs", "BS", "Nonpartisan Local Government Activists", "Bezpartyjni Samorządowcy"),
 }
+# The minor committees, each its own (December 18, 2026, the owner: not "other parties"): every
+# party's committee, and the voters' committees English Wikipedia names in its Senate table (the
+# rest of the voters' committees are independents, one candidate each). English names as those
+# tables ("2019 ..." and "2023 Polish parliamentary election", Senate party breakdown), each matched
+# by its national votes, which the build checks; MN and PJJ as on the Sejm page (the owner's
+# decision, December 12, 2026). PKW's name: (code, abbreviation, English, Polish, votes)
+MINOR = {
+    "2019": {
+        "KOMITET WYBORCZY POLSKA LEWICA": ("polska-lewica", None, "Polish Left", "Polska Lewica", 94988),
+        "KOMITET WYBORCZY WYBORCÓW PRZYWRÓCIĆ PRAWO": ("przywrocic-prawo", None, "Restore the Law", "Przywrócić Prawo", 92006),
+        "KOMITET WYBORCZY WYBORCÓW RUCHU „OBYWATELE RP”": ("obywatele-rp", None, "Movement \"Citizens RP\"", "Ruch „Obywatele RP”", 85720),
+        "KOMITET WYBORCZY ŚLONZOKI RAZEM": ("slonzoki-razem", None, "Silesians Together", "Ślonzoki Razem", 50071),
+        "KOMITET WYBORCZY WYBORCÓW MNIEJSZOŚĆ NIEMIECKA": ("mn", "MN", "German Minority", "Mniejszość Niemiecka", 49138),
+        "KOMITET WYBORCZY WYBORCÓW KUKIZ15 DO SENATU": ("kukiz15", None, "Kukiz'15 to the Senate", "Kukiz'15 do Senatu", 46210),
+        "KOMITET WYBORCZY WYBORCÓW LISTA MIROSŁAWA PIOTROWSKIEGO DO SENATU": ("piotrowski", None, "Mirosław Piotrowski to the Senate", "Lista Mirosława Piotrowskiego do Senatu", 33967),
+        "KOMITET WYBORCZY WYBORCÓW RAZEM PODHALE SPISZ ORAWA": ("podhale", None, "Together Podhale Spisz Orawa", "Razem Podhale Spisz Orawa", 26273),
+        "KOMITET WYBORCZY PRAWICA": ("prawica", None, "Right Wing of the Republic", "Prawica", 21943),
+        "KOMITET WYBORCZY JEDNOŚĆ NARODU": ("jednosc-narodu", None, "Unity of the Nation", "Jedność Narodu", 18327),
+        "KOMITET WYBORCZY NARODOWEGO ODRODZENIA POLSKI": ("nop", None, "National Rebirth of Poland", "Narodowe Odrodzenie Polski", 13859),
+        "KOMITET WYBORCZY NORMALNY KRAJ": ("nk", None, "Normal Country", "Normalny Kraj", 13687),
+        "KOMITET WYBORCZY SAMOOBRONA": ("samoobrona", None, "Self-Defence", "Samoobrona", 13510),
+        "KOMITET WYBORCZY STRONNICTWO PRACY": ("stronnictwo-pracy", None, "Labour Party", "Stronnictwo Pracy", 11532),
+        "KOMITET WYBORCZY ZWIĄZKU SŁOWIAŃSKIEGO": ("zwiazek-slowianski", None, "Slavic Union", "Związek Słowiański", 8469),
+    },
+    "2023": {
+        "KOMITET WYBORCZY NOWA DEMOKRACJA - TAK": ("nowa-demokracja", None, "New Democracy - Yes", "Nowa Demokracja – Tak", 95691),
+        "KOMITET WYBORCZY WYBORCÓW MIROSŁAWA PIASECKIEGO KANDYDATA NA SENATORA RZECZYPOSPOLITEJ POLSKIEJ": ("piasecki", None, "Mirosław Piasecki Candidate for Senator RP", "Mirosław Piasecki Kandydat na Senatora RP", 58102),
+        "KOMITET WYBORCZY POLSKA JEST JEDNA": ("pjj", "PJJ", "There is One Poland", "Polska Jest Jedna", 55418),
+        "KOMITET WYBORCZY ZJEDNOCZENIE CHRZEŚCIJAŃSKICH RODZIN": ("zchr", None, "Union of Christian Families", "Zjednoczenie Chrześcijańskich Rodzin", 51206),
+        "KOMITET WYBORCZY ŚLONZOKI RAZEM": ("slonzoki-razem", None, "Silesians Together", "Ślonzoki Razem", 50274),
+        "KOMITET WYBORCZY WOLNI I SOLIDARNI": ("wolni-i-solidarni", None, "Free and Solidary", "Wolni i Solidarni", 42956),
+        "KOMITET WYBORCZY WYBORCÓW POROZUMIENIE OBYWATELSKIE": ("porozumienie-obywatelskie", None, "Civic Agreement", "Porozumienie Obywatelskie", 41592),
+        "KOMITET WYBORCZY POLSKA 2050": ("polska-2050", None, "Polska 2050", "Polska 2050", 30763),
+        "KOMITET WYBORCZY WYBORCÓW MNIEJSZOŚĆ NIEMIECKA": ("mn", "MN", "German Minority", "Mniejszość Niemiecka", 29390),
+        "KOMITET WYBORCZY POLSKIEJ PARTII PIRATÓW": ("piraci", None, "Polish Pirate Party", "Polska Partia Piratów", 27286),
+        "KOMITET WYBORCZY ZWIĄZKU SŁOWIAŃSKIEGO": ("zwiazek-slowianski", None, "Slavic Union", "Związek Słowiański", 25802),
+        "KOMITET WYBORCZY WYBORCÓW RUCHU DOBROBYTU I POKOJU": ("rdp", None, "Prosperity and Peace Movement", "Ruch Dobrobytu i Pokoju", 20672),
+        "KOMITET WYBORCZY RUCH NAPRAWY POLSKI": ("rnp", None, "Repair Poland Movement", "Ruch Naprawy Polski", 15236),
+        "KOMITET WYBORCZY ZJEDNOCZENI": ("zjednoczeni", None, "United", "Zjednoczeni", 13422),
+        "KOMITET WYBORCZY WOLNOŚCIOWCY": ("wolnosciowcy", None, "Wolnościowcy", "Wolnościowcy", 4053),
+        "KOMITET WYBORCZY NORMALNY KRAJ": ("nk", None, "Normal Country", "Normalny Kraj", 2177),
+    },
+}
 BY_YEAR = {"2019": COMMITTEES_2019, "2023": COMMITTEES}
 # English Wikipedia's 2019 Senate table (read December 18, 2026): seats by committee
 CHECK_SEATS = {"2019": {"pis": 48, "ko": 43, "kp": 3, "lewica": 2, None: 4}}
@@ -78,6 +121,25 @@ PACT_PARTIES = {"ko", "td", "lewica"}
 PACT_BACKED = {"18": "Józef ZAJĄC", "39": "Jan Maria JACKOWSKI"}
 PACT_COUNTS = {"ko": 49, "td": 28, "lewica": 14, "pakt": 5}
 PACT_SEATS = 66
+
+# Pakt Senacki 2019 (December 18, 2026): KO, the Polish Coalition (PSL's committee) and the Left
+# (SLD's) not standing against each other. Polish Wikipedia's "Pakt senacki" (its 2019 table,
+# district by district), English Wikipedia's "Senate Pact 2023" ("The first informal Senate pact was
+# concluded before the parliamentary elections in 2019") and OKO.press's "Kto wygra Senat?"
+# (September 24, 2019). Every KO, KP and Left candidate is the pact's, except where two of them stood
+# (28: SLD and PSL; 34: KO and PSL; both sources, and PKW's list), so 72 KO, 14 KP and 6 Left (the
+# table's counts); none in 37 (both). Its own independents, on their own committees, where two
+# sources name them: Tyszkiewicz (22) and Dębniak (82) (the table; OKO.press: the remaining places
+# of the agreed candidates), Gawłowski (100) (the table; OKO.press: KO did not stand against him).
+# The table also lists Bagieński (29) and Masłowski (56), with no second source: left out until
+# the owner checks them (both lost: no seat changes). Seats: 50, the table's count for the pact's
+# candidates (English Wikipedia's 51 adds Krzysztof Kwiatkowski, 24, who ran against the pact's
+# Left candidate)
+PACT_2019_PARTIES = {"ko", "kp", "lewica"}
+PACT_2019_OWN = {"22": "Wadim TYSZKIEWICZ", "82": "Marzena Magdalena DĘBNIAK", "100": "Stanisław GAWŁOWSKI"}
+PACT_2019_SINGLE_SOURCE = {"29": "Artur Jan BAGIEŃSKI", "56": "Maciej Przemysław MASŁOWSKI"}  # not in the pact here
+PACT_2019_COUNTS = {"ko": 72, "kp": 14, "lewica": 6, "pakt": 3}
+PACT_2019_SEATS = 50
 
 
 VALID = "Liczba głosów ważnych oddanych łącznie na wszystkich kandydatów"
@@ -100,22 +162,32 @@ def proper(name):
 def build(year):
     raw = ROOT / f"data/raw/pl/sejmsenat/{year}"
     known = BY_YEAR[year]
-    has_pact = year == "2023"  # the 2019 pact: not yet (two sources needed)
+    has_pact = year in ("2019", "2023")
     _, crows = table(raw, "kandydaci_senat")
     cands, by_district = [], defaultdict(list)
     for r in crows:
         d, pos, full, committee, party = r["Nr okręgu"], int(r["Pozycja na liście"]), r["Nazwisko i imiona"], r["Nazwa komitetu"], r["Przynależność do partii"]
-        code = known.get(committee, (None,))[0]
-        if code is None and has_pact and "PAKT SENACKI" in committee:
+        code = known.get(committee, (None,))[0] or MINOR[year].get(committee, (None,))[0]
+        if year == "2023" and code is None and "PAKT SENACKI" in committee:
             code = "pakt"  # a voters' committee of the pact ("KWW Wadim Tyszkiewicz – Pakt Senacki")
-        pact = None if not has_pact else "pact" if code in PACT_PARTIES or code == "pakt" else "backed" if PACT_BACKED.get(d) == full else None
+        if year == "2019" and code is None and PACT_2019_OWN.get(d) == full:
+            code = "pakt"  # the pact's independent on their own committee
+        if year == "2023":
+            pact = "pact" if code in PACT_PARTIES or code == "pakt" else "backed" if PACT_BACKED.get(d) == full else None
+        else:
+            pact = "pact" if code in PACT_2019_PARTIES or code == "pakt" else None  # two of them: undone below
         cands.append({"name": proper(full), "full": full, "district": d, "ballot": pos, "committee": code, "pact": pact,
-                      "committee_name": committee if code in (None, "pakt") else None,
+                      "committee_name": committee if code in (None, "pakt") or committee in MINOR[year] else None,
                       "party": party.split(": ", 1)[1] if party.startswith("członek") else None,
                       "votes": int(r["Liczba głosów"]), "won": r["Czy przyznano mandat"] == "Tak"})
         by_district[d].append(len(cands) - 1)
     for d in by_district:
         by_district[d].sort(key=lambda i: cands[i]["ballot"])
+        # 2019: where two of the pact's parties stood, neither was its candidate (28, 34)
+        mine = [i for i in by_district[d] if cands[i]["pact"] == "pact"]
+        if year == "2019" and len(mine) > 1:
+            for i in mine:
+                cands[i]["pact"] = None
 
     # every station's votes per candidate (matched to the candidates by name), and its count: in
     # its own row (2019), or in PKW's count file (2023, protokoly_po_obwodach_senat)
@@ -185,13 +257,29 @@ def build(year):
         win = max(order, key=lambda i: cands[i]["votes"])
         assert [i for i in order if cands[i]["won"]] == [win], d
     assert len(districts) == 100 and sum(c["won"] for c in cands) == 100
+    # every party's committee is named (the rest are voters' committees: independents), and each minor
+    # committee's national votes are English Wikipedia's
+    for c in cands:
+        assert c["committee"] or c["committee_name"].startswith("KOMITET WYBORCZY WYBORCÓW"), c["committee_name"]
+    for name, (code, *_, votes) in MINOR[year].items():
+        got = sum(c["votes"] for c in cands if c.get("committee_name") == name)
+        assert got == votes, (year, name, got, votes)
     if year in CHECK_SEATS:
         seats = defaultdict(int)
         for c in cands:
             seats[c["committee"]] += c["won"]
+        seats[None] += seats.pop("pakt", 0)  # Wikipedia's independents include the pact's own
         assert {k: v for k, v in seats.items() if v} == CHECK_SEATS[year], dict(seats)
-    if has_pact:
+    if year == "2023":
         check_pact(cands, districts)
+    if year == "2019":
+        counts = defaultdict(int)
+        for c in cands:
+            if c["pact"] == "pact":
+                counts[c["committee"]] += 1
+        assert dict(counts) == PACT_2019_COUNTS, dict(counts)
+        assert {d for d in districts if not any(cands[i]["pact"] for i in by_district[d])} == {"28", "29", "34", "37", "56"}
+        assert sum(1 for c in cands if c["won"] and c["pact"]) == PACT_2019_SEATS
     # every unit on the map
     geo = json.loads((ROOT / f"web/data/pl/geo-{year}.json").read_text())
     parts = json.loads((ROOT / f"web/data/pl/districts-{year}.json").read_text())
@@ -204,9 +292,11 @@ def build(year):
         del c["ballot"]
     national = [sum(r[k] for r in districts.values()) for k in range(3)]
     committees = {code: {"abbr": a, "en": en, "pl": pl} for code, a, en, pl in known.values()}
+    committees.update({code: {"abbr": a, "en": en, "pl": pl} for code, a, en, pl, _ in MINOR[year].values()})
     if has_pact:
         committees["pakt"] = {"abbr": "Pact", "en": "Senate Pact (independent)", "pl": "Pakt Senacki (niezależny)"}
-    return {"date": ELECTIONS[year]["date"], "committees": committees, "candidates": cands,
+    pact_note = {"2019": "KO, the Polish Coalition and the Left", "2023": "KO, Third Way and the Left"}[year]
+    return {"date": ELECTIONS[year]["date"], "committees": committees, "candidates": cands, "pactParties": pact_note,
             "districts": {d: {"cands": by_district[d], "row": districts[d]} for d in sorted(districts, key=int)},
             "units": units, "national": national}
 

@@ -243,3 +243,12 @@ export function liveHouseTally(races) {
   }
   return t;
 }
+
+// Election Day, every federal election year on the site: the Tuesday after the first Monday in
+// November (2 U.S.C. § 7 for Congress, 3 U.S.C. § 1 for presidential electors), written out
+// (December 19, 2026); shown in the country panel's grey line, as every country's ("2024 · November 5")
+export const ELECTION_DAY = { 2000: "2000-11-07", 2002: "2002-11-05", 2004: "2004-11-02", 2006: "2006-11-07",
+  2008: "2008-11-04", 2010: "2010-11-02", 2012: "2012-11-06", 2014: "2014-11-04", 2016: "2016-11-08",
+  2018: "2018-11-06", 2020: "2020-11-03", 2022: "2022-11-08", 2024: "2024-11-05", 2026: "2026-11-03" };
+// "2024 · November 5" (the year alone where the table has no date)
+export const yearAndDay = y => (ELECTION_DAY[y] ? `${y} · ${new Date(`${ELECTION_DAY[y]}T12:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" })}` : String(y));

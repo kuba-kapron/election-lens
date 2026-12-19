@@ -12,7 +12,9 @@
 # the owner's decision (December 11, 2026) for the pact's camp, traced to an SVG
 # (pipeline/pl/photos/trace_pact_logo.py, needs potrace). Konfederacja's (English Wikipedia only,
 # non-free, fair use; no free version on Commons or Polish Wikipedia): used at the owner's decision
-# (December 12, 2026), unchanged.
+# (December 12, 2026), unchanged. The Polish Coalition's (2019's list; English Wikipedia only,
+# non-free, fair use; uploaded December 2021, so possibly its later logo): used at the owner's
+# decision (December 18, 2026).
 # One file every few seconds, from Commons' image server (robots.txt allows it).
 #
 # Every logo is shown in a square tile (decided December 11, 2026): KO's is its heart, cut from the
@@ -34,7 +36,8 @@ lewica Lewica_01.svg
 bs Nonpartisan_Local_Government_Activists_Logo.png
 pis en:Logo_of_the_Law_and_Justice.svg
 pakt en:Logo_of_the_Senate_Pact_2023.png
-konf en:Logo_of_the_Confederation_Liberty_and_Independence.svg"
+konf en:Logo_of_the_Confederation_Liberty_and_Independence.svg
+kp en:Polish_Coalition_logo.svg"
 echo "{" > "$OUT/parties.json.part"
 first=1
 while read -r code name; do

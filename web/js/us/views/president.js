@@ -2,7 +2,7 @@
 import { state } from "../../state.js";
 import { data, path, stateById, years } from "../data.js";
 import { WIN_MARK, fmtInt, pct, possessive } from "../../format.js";
-import { SINGLE, byCount, ec, evOf, flippedFrom, margin, prevYear, record, shift, signedMargin, stateOf, wonBy } from "../rules.js";
+import { SINGLE, byCount, ec, evOf, flippedFrom, margin, prevYear, record, shift, signedMargin, stateOf, wonBy, yearAndDay } from "../rules.js";
 import { BINS, categorical, colors, countyFill, countyFlippedFrom, stateFill } from "../colors.js";
 import { othersRow, raceRow, scaleLegend } from "../../components.js";
 import { candRow, countyName, evRow, fullName, headline, leanLabel, mlabel, noDataReason, partyTag, personCell, placeName, popSection } from "../components.js";
@@ -70,7 +70,7 @@ export const presidentView = {
     const where = s.type === "county" && !SINGLE.has(st) ? data.states[st].name
       : s.type === "nation" ? "Electoral votes won, 270 needed to win"
       : `Statewide, ${evOf(st, y)} electoral votes`;
-    let html = headline("president", s, `${y} · ${where}`);
+    let html = headline("president", s, `${s.type === "nation" ? yearAndDay(y) : y} · ${where}`);
     // country: electoral votes, then the popular vote (the same section as Senate and House)
     if (s.type === "nation") {
       html += electoralBody(y, c, v) + popSection(v);

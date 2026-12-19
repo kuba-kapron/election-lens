@@ -6,7 +6,7 @@ import { attr, fmtInt, pct, points, stepOf } from "../format.js";
 import { othersRow, panelCands, raceRow, scaleLegend, scaleRows } from "../components.js";
 import { badgeMarks, stripes } from "../map.js";
 import { legendArrows } from "../legend.js";
-import { headline, partyTag, personCell, personRow } from "./components.js";
+import { groupRow, headline, partyTag, personCell, personRow } from "./components.js";
 import { colorOf, colors, rampOf } from "./colors.js";
 import { LEVELS, LEVEL_OF_TYPE, TYPE_OF_LEVEL, depth, results } from "./data.js";
 import { WARSAW, hintFor, parentName, placeName, shortName, sortName, surname } from "./names.js";
@@ -190,17 +190,35 @@ export const presidentView = {
   panel() {
     const s = state.sel, rd = round(), v = row(s), n = roundIndex() + 1;
     const where = s.type === "nation" ? "Whole country, abroad and ships included" : parentName(s);
-    let html = headline(s, `${year()} · Round ${n}${where ? ` · ${where}` : ""}`);
+    // the round's date at the country level, as every country's grey line (December 19, 2026)
+    let html = headline(s, `${year()} · Round ${n}${s.type === "nation" ? ` · ${monthDay(rd.date)}` : ""}${where ? ` · ${where}` : ""}`);
     if (!v) return html + `<p class="empty">No results for this place.</p>`;
     const l = lead(v), total = v[2];
-    const { shown, more } = panelCands(l.order, v.slice(3), total);
-    const rest = total - shown.reduce((a, i) => a + v[3 + i], 0);
     // the whole country: the winner (✓) after the last round, those who advanced (→) after round 1
     const final = n === election().rounds.length && s.type === "nation";
     const next = s.type === "nation" && !final ? election().rounds[n].cands : [];
     const mark = (i, k) => (next.includes(rd.cands[i]) ? "second round" : final && k === 0);
-    const rowsHtml = shown.map((i, k) => personRow(cand(i), v[3 + i], total, mark(i, k), k === 0 ? v[3 + l.order[0]] - v[3 + l.order[1]] : 0)).join("")
-      + (rest > 0 ? othersRow(rest, total) : "") + more;
+    let rowsHtml;
+    if (grouped()) {
+      // with groups (decided December 19, 2026, as the Sejm's and Senate's coalitions): the groups
+      // instead of their candidates, the candidates left alone, by votes; those switched off in Others
+      const us = units(), sums = us.map(u => u.members.reduce((a, i) => a + v[3 + i], 0));
+      const ks = us.map((u, k) => k).filter(k => sums[k] > 0).sort((a, b) => sums[b] - sums[a]);
+      const { shown, more } = panelCands(ks, sums, total, { keep: (k, rank) => !!us[k].group || rank < 2 || sums[k] / total >= 0.02, count: rd.cands.length });
+      const rest = total - shown.reduce((a, k) => a + sums[k], 0);
+      rowsHtml = shown.map((k, j) => {
+        const u = us[k], adv = u.members.find(i => next.includes(rd.cands[i]));
+        const m = adv != null ? "second round" : final && j === 0;
+        if (!u.group) return personRow(cand(u.members[0]), sums[k], total, m, 0, u.color);
+        const ms = [...u.members].sort((a, b) => v[3 + b] - v[3 + a]);
+        return groupRow(ms.map(i => cand(i)), ms.map(i => v[3 + i] / total), u.label, sums[k], total, u.color, m);
+      }).join("") + (rest > 0 ? othersRow(rest, total) : "") + more;
+    } else {
+      const { shown, more } = panelCands(l.order, v.slice(3), total);
+      const rest = total - shown.reduce((a, i) => a + v[3 + i], 0);
+      rowsHtml = shown.map((i, k) => personRow(cand(i), v[3 + i], total, mark(i, k), k === 0 ? v[3 + l.order[0]] - v[3 + l.order[1]] : 0)).join("")
+        + (rest > 0 ? othersRow(rest, total) : "") + more;
+    }
     const facts = [`${fmtInt(total)} valid votes`, `turnout ${pct(v[1] / v[0])}`];
     const sh = hasShift() && shiftOf(s);
     if (sh) facts.push(`Shift: ${points(Math.abs(sh.shift) * 100)} points toward ${surname(finalists()[sh.shift >= 0 ? 0 : 1])} since ${sh.prev}${joinedWith(s) ? ` (with ${placeName({ type: "gmina", id: joinedWith(s) })})` : ""}`);

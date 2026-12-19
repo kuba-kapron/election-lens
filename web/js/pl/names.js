@@ -20,7 +20,10 @@ export function committeeFull(code, k) {
 // initials of its Polish name: "PJJ"); the same shape as the logos' tiles
 export function partyTile(code, k, color, cls = "") {
   const text = committeeShort(code, k) ?? k.pl.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 3);
-  return `<span class="party-tile${cls}${text.length > 3 ? " long" : ""}" style="background:${color}" aria-hidden="true">${text}</span>`;
+  // two words ("Pact ind."): one a line, so neither is cut (December 18, 2026)
+  const words = text.split(" ");
+  const inner = words.length > 1 ? words.map(w => `<span>${w}</span>`).join("") : text;
+  return `<span class="party-tile${cls}${words.length > 1 ? " two" : text.length > 3 ? " long" : ""}" style="background:${color}" aria-hidden="true">${inner}</span>`;
 }
 
 // the voivodeships' usual English names

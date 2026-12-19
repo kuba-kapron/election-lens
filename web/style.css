@@ -600,7 +600,7 @@ h1 {
    drop-down lists (Find a place, the country menu). Mostly opaque with a light blur, so the map shows faintly through;
    solid where the browser cannot blur or the visitor asks for less transparency */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .tip, .map-reset, .pl-groups, .list-more[aria-expanded="true"]:not(.cand-more), .combo ul, .country-menu {
+  .tip, .map-reset, .pl-groups, .list-more[aria-expanded="true"], .combo ul, .country-menu {
     background: var(--glass);
     -webkit-backdrop-filter: blur(14px) saturate(1.5);
     backdrop-filter: blur(14px) saturate(1.5);
@@ -680,6 +680,7 @@ h1 {
   min-width: 0;
   display: grid;
   grid-template-columns: 1fr auto;
+  column-gap: 12px;  /* a long name never touches its share (December 18, 2026) */
 }
 
 /* candidate portrait, or initials when no photo has been added */
@@ -696,6 +697,12 @@ h1 {
 }
 
 .avatar.empty { background: none; }
+/* a group of candidates (Poland's Combine): two portraits overlapping in one avatar's place */
+.avatar-pair { position: relative; flex: none; width: 36px; height: 36px; margin-top: 2px; }
+.avatar-pair .avatar { position: absolute; width: 24px; height: 24px; margin: 0; box-shadow: 0 0 0 2px var(--surface); }
+.avatar-pair .avatar:first-child { left: 0; top: 0; }
+.avatar-pair .avatar:last-child:not(:first-child) { right: 0; bottom: 0; }
+.avatar-pair .avatar .ini { font-size: 9px; }
 .avatar .ini { color: #ffffff; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .avatar.party-pic { background: none; }
@@ -766,8 +773,10 @@ h1 {
 .list-more { display: block; margin: 10px auto 0; padding: 6px 14px; font-size: 14px; background: var(--surface);
   border: 1px solid var(--rule); border-radius: 999px; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .list-more[aria-expanded="true"] { position: sticky; bottom: 16px; }
-/* the panel's "All 13 candidates": the same pill, staying under the list */
-.cand-more, .cand-more[aria-expanded="true"] { position: static; margin-top: 12px; box-shadow: none; }
+/* the panel's "All 13 candidates": the same pill under the list; open ("Fewer candidates"), it floats at
+   the bottom of the screen while the list is in view, as the Races card's (December 19, 2026) */
+.cand-more { margin-top: 12px; box-shadow: none; }
+.cand-more[aria-expanded="true"] { position: sticky; bottom: 16px; }
 .list-none { margin: 8px 0 0; }
 .races .race-list { columns: 260px 4; column-gap: 32px; }
 /* Poland's places: long names ("bieruńsko-lędziński") and a party after the winner's name */
@@ -1010,6 +1019,8 @@ h3.sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-sp
 .party-tile { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 8px;
   color: #fff; font-weight: 800; font-size: 12px; letter-spacing: -0.01em; line-height: 1; overflow: hidden; white-space: nowrap; }
 .party-tile.long { font-size: 10px; }
+.party-tile.two { flex-direction: column; gap: 1px; font-size: 10px; }
+.party-tile.small.two { font-size: 7px; }
 .party-tile.avatar { position: relative; }
 .party-tile.small { width: 26px; height: 26px; border-radius: 5px; font-size: 9px; }
 .party-tile.small.long { font-size: 8px; }

@@ -2,7 +2,7 @@
 import { state } from "../../state.js";
 import { LIVE_YEAR, data, extra, loadLive, path, redrawn } from "../data.js";
 import { possessive } from "../../format.js";
-import { atLarge, counted, hRaces, houseMajority, houseNet, houseRaces, houseVotes, isLive, isNewSeat, liveHouseTally, pastMark, raceLean, roundOf, samePlan, stateDistricts, stateOf } from "../rules.js";
+import { atLarge, counted, hRaces, houseMajority, houseNet, houseRaces, houseVotes, isLive, isNewSeat, liveHouseTally, pastMark, raceLean, roundOf, samePlan, stateDistricts, stateOf, yearAndDay } from "../rules.js";
 import { raceFill } from "../colors.js";
 import { notesList } from "../../components.js";
 import { CAUCUS_NAME, districtLabel, districtName, flipLine, headline, leanLabel, liveWhen, personCell, popSection, seatSpan, tugBar, wonLeadParts, wonParts } from "../components.js";
@@ -164,7 +164,7 @@ export function houseNote(y) {
 function pastPanel() {
   const s = state.sel, y = String(state.year), st = stateOf(s);
   // seats and the popular vote together; the map's Winner | Margin control is separate
-  if (s.type === "nation") return headline("house", s, y) + houseSeatsBody(y);
+  if (s.type === "nation") return headline("house", s, yearAndDay(y)) + houseSeatsBody(y);
   if (s.type === "district" || atLarge(st)) {
     const id = s.type === "district" ? s.id : `${st}-00`, r = hRaces()[id];
     return headline("house", { type: "district", id }, y) + (r ? raceBody(r) : `<p class="empty">No result.</p>`);

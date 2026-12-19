@@ -95,19 +95,17 @@ export function drawPanelBody() {
   bindSeatTabs();
   // every candidate, or back to those with 2% or more
   panel.querySelector("[data-all-cands]")?.addEventListener("click", e => {
-    // the page stays in place (decided December 13, 2026): the button keeps its spot on screen, the
-    // rows open or close above it
-    const before = e.currentTarget.getBoundingClientRect().top;
+    // the list just unfolds (decided December 19, 2026; until then the button kept its spot): the
+    // rows above stay where they are on screen, the new ones open below them
+    const top = () => panel.querySelector(".cand-row")?.getBoundingClientRect().top ?? 0;
+    const before = top();
     ui.allCands = !ui.allCands;
     drawPanelBody();
     splitPanel();
     fitNames();
     country.afterCards?.();  // the footer credits the photos now on screen
-    const btn = panel.querySelector("[data-all-cands]");
-    if (btn) {
-      window.scrollBy(0, btn.getBoundingClientRect().top - before);
-      btn.focus({ preventScroll: true });
-    }
+    window.scrollBy(0, top() - before);  // the browser's scroll anchoring could move them otherwise
+    panel.querySelector("[data-all-cands]")?.focus({ preventScroll: true });
   });
   country.afterPanel?.();
 }

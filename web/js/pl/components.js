@@ -38,5 +38,14 @@ export function personRow(c, votes, total, winner, ahead = 0, paint = colorOf(c)
   return candRowHtml({ pic, label: `${c.name}${c.tagHtml ?? partyTag(c)}`, mark, big: pct(share), winner: !!winner,
     bar: shareBar(share, paint), small: `${fmtInt(votes)} votes${ahead > 0 ? ` · <span class="lead" title="Margin over the runner-up">+${fmtInt(ahead)}</span>` : ""}${extra}` });
 }
+// a group of candidates (Combine) as one row (December 19, 2026, as the Sejm's coalitions): two of
+// their portraits overlapping, their surnames, their votes added up, each one's share under it
+export function groupRow(cs, shares, label, votes, total, paint, mark = false) {
+  const share = total ? votes / total : 0;
+  const pic = `<span class="avatar-pair" aria-hidden="true">${cs.slice(0, 2).map(c => portrait(c, colorOf(c))).join("")}</span>`;
+  const sign = typeof mark === "string" ? ` ${advancedMark(mark)}` : mark ? ` ${WIN_MARK}` : "";
+  return candRowHtml({ pic, label, mark: sign, big: pct(share), winner: !!mark, bar: shareBar(share, paint),
+    small: `${fmtInt(votes)} votes · ${cs.map((c, k) => `${c.name.split(" ").pop()} ${pct(shares[k])}`).join(" · ")}` });
+}
 // a list row's name: the full name, shortening to fit, and the party in its own column
 export const personCell = c => whoCell(fitName(c), c.party?.abbr, c.party && partyTitle(c.party));

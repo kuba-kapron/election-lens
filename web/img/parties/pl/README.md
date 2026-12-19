@@ -38,5 +38,13 @@ the SVG's view box changes): English Wikipedia's
 version exists on Commons or Polish Wikipedia. Used here at the owner's decision (December 12, 2026)
 only to identify the party next to its seats and votes on the Sejm results page.
 
+The Polish Coalition (`kp.svg`, shown as it is): English Wikipedia's
+[Polish_Coalition_logo.svg](https://en.wikipedia.org/wiki/File:Polish_Coalition_logo.svg)
+(source: koalicjapolska.com.pl), **Not free**: the file page marks it copyrighted, used there under
+US fair use; no file of the coalition on Commons. It is the coalition's barcode logo, presented in
+December 2020 (Polish Wikipedia's "Koalicja Polska"), after the 2019 election it is shown for. Used
+here at the owner's decision (December 18, 2026) only to identify the list next to its seats and
+votes on the 2019 Sejm and Senate results pages.
+
 The logos are party symbols and may be protected as trademarks. They are used here only to
 identify each party next to its seats, not to suggest any endorsement.
