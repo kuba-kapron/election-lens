@@ -102,6 +102,15 @@ MINOR = {
         "KOMITET WYBORCZY NORMALNY KRAJ": ("nk", None, "Normal Country", "Normalny Kraj", 2177),
     },
 }
+# Changed by hand (the owner, December 19, 2026: keep the general rules, decide a case by hand where it
+# is reasonable): minor committees whose candidates count as independents. Each with its reason
+AS_INDEPENDENTS = {
+    "2023": {
+        # a voters' committee in one man's name, two candidates (Piasecki, 92; Kobylarz, 66), neither in
+        # a party (PKW's list): two independents under one banner, not a group like the others
+        "KOMITET WYBORCZY WYBORCÓW MIROSŁAWA PIASECKIEGO KANDYDATA NA SENATORA RZECZYPOSPOLITEJ POLSKIEJ",
+    },
+}
 BY_YEAR = {"2019": COMMITTEES_2019, "2023": COMMITTEES}
 # English Wikipedia's 2019 Senate table (read December 18, 2026): seats by committee
 CHECK_SEATS = {"2019": {"pis": 48, "ko": 43, "kp": 3, "lewica": 2, None: 4}}
@@ -172,6 +181,8 @@ def build(year):
     for r in crows:
         d, pos, full, committee, party = r["Nr okręgu"], int(r["Pozycja na liście"]), r["Nazwisko i imiona"], r["Nazwa komitetu"], r["Przynależność do partii"]
         code = known.get(committee, (None,))[0] or MINOR[year].get(committee, (None,))[0]
+        if committee in AS_INDEPENDENTS.get(year, ()):
+            code = None  # independents, by hand (its votes are still checked against English Wikipedia's)
         if year == "2023" and code is None and "PAKT SENACKI" in committee:
             code = "pakt"  # a voters' committee of the pact ("KWW Wadim Tyszkiewicz – Pakt Senacki")
         if year == "2019" and code is None and PACT_2019_OWN.get(d) == full:
@@ -296,7 +307,8 @@ def build(year):
         del c["ballot"]
     national = [sum(r[k] for r in districts.values()) for k in range(3)]
     committees = {code: {"abbr": a, "en": en, "pl": pl} for code, a, en, pl in known.values()}
-    committees.update({code: {"abbr": a, "en": en, "pl": pl} for code, a, en, pl, _ in MINOR[year].values()})
+    committees.update({code: {"abbr": a, "en": en, "pl": pl} for name, (code, a, en, pl, _) in MINOR[year].items()
+                       if name not in AS_INDEPENDENTS.get(year, ())})
     if has_pact:
         committees["pakt"] = {"abbr": "Pact", "en": "Senate Pact (independent)", "pl": "Pakt Senacki (niezależny)"}
     pact_note = {"2019": "KO, the Polish Coalition and the Left", "2023": "KO, Third Way and the Left"}[year]

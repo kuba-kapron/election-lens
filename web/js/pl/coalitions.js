@@ -15,7 +15,8 @@
 // Members (December 19, 2026, the owner: independents are not a party): a list that is only a heading
 // for people who each ran on their own (the Senate's independents) names them, race().members():
 // { list code: [{ code, name, note }] }. Each can be taken out of the list ("apart") and then is a list
-// of its own, off, alone or in a coalition; the rest stay together under the list's row. A member's
+// of its own, off or in a coalition (never alone: then it counts with its list, December 20, 2026); the
+// rest stay together under the list's row. A member's
 // code is its list's, a "~" and its own ("ind~13-staron"): its color and place on the spectrum are its
 // list's. In the link as apart=ind~13-staron,ind~24-kwiatkowski (the race builds its lists from apart())
 import { state } from "../state.js";
@@ -91,8 +92,11 @@ export function placeOf(code, s = setting()) {
   return g < 0 ? "alone" : g + 1;
 }
 function assign(code, to) {
-  // a member: back with its list ("with"), or apart from it in any other place
+  // a member: back with its list ("with"), or apart from it in a coalition or off. Never alone: one
+  // outside every coalition counts with its list (December 20, 2026, the owner: an independent alone
+  // is still one of the independents, added up with them in the country's results)
   if (isMember(code)) {
+    if (to === "alone") to = "with";
     const was = apart(), now = to === "with" ? was.filter(k => k !== code) : was.includes(code) ? was : [...was, code];
     if (now !== was) apartBy[yearKey()] = now;
   }
@@ -102,6 +106,8 @@ function assign(code, to) {
   if (to === "off") s.off.push(code);
   else if (to !== "alone" && to !== "with") s.sets[to - 1].push(code);
 }
+// every member of a list back with it ("All with Ind.")
+const back = k => apart().filter(c => memberOf(c) === k).forEach(c => assign(c, "with"));
 const clear = () => { apartBy[yearKey()] = []; byYear[yearKey()] = blank(); };
 // anything other than every list alone and together
 export const custom = () => apart().length > 0 || codes().some(c => placeOf(c) !== "alone");
@@ -168,6 +174,8 @@ export function readGroups(p) {
   if (!p.has("groups") && !p.has("off") && !p.has("apart")) { delete byYear[yearKey()]; start(); return; }
   byYear[yearKey()] = blank();  // started: the opening preset is not made over this link's
   apartBy[yearKey()] = (p.get("apart") ?? "").split(",").filter(k => all.has(k));  // first: the lists are built from it
+  const listed = new Set([...(p.get("groups") ?? "").split(/[,+ ]/), ...(p.get("off") ?? "").split(",")]);
+  apartBy[yearKey()] = apart().filter(k => listed.has(k));  // a member alone (older links) is with its list
   const known = new Set(codes()), s = blank();
   (p.get("groups") ?? "").split(",").slice(0, GROUPS).forEach((g, i) => {
     const m = g.split(/[ +]/).filter(k => known.has(k));
@@ -209,27 +217,29 @@ export function drawPicker() {
   line.innerHTML = `<span class="pg-units">${parts.length ? parts.join(`<span class="pg-vs">vs</span>`) : rest ? "" : "Every list is off"}${alone}</span>${off}
     <span class="pg-line-btns"><button type="button" class="quiet" data-pg-open>Edit</button><button type="button" class="quiet" data-pg-clear>Show all</button></span>`;
   if (!open) return;
-  const menu = (k, name, at, on, first = []) => `<select class="pg-group" data-pg-group="${k}" aria-label="${attr(`${name}'s coalition`)}"${on ? "" : " disabled"}>${[...first, ["alone", "Alone"], ...Array.from({ length: GROUPS }, (_, g) => [g + 1, `Coalition ${g + 1}`])].map(([to, l]) =>
+  const menu = (k, name, at, on, first = [["alone", "Alone"]]) => `<select class="pg-group" data-pg-group="${k}" aria-label="${attr(`${name}'s coalition`)}"${on ? "" : " disabled"}>${[...first, ...Array.from({ length: GROUPS }, (_, g) => [g + 1, `Coalition ${g + 1}`])].map(([to, l]) =>
     `<option value="${to}"${at === to ? " selected" : ""}>${l}</option>`).join("")}</select>`;
   const ms = members();
   // a list's members under its row, each with its own checkbox and menu: "With Ind." (the
-  // list's row decides), alone or in a coalition; open while picking (the panel is drawn again on each change)
+  // list's row decides) or in a coalition; open while picking (the panel is drawn again on each change).
+  // One with its list follows its list's checkbox while the list is off
+  // (it can still be put in a coalition)
   const memberRows = k => {
     const m = ms[k];
     if (!m) return "";
     const list = label(k), withLabel = `With ${list}`;  // "With Ind.": short, the name needs the room on phones
     const rows = m.map(x => {
-      const out = apart().includes(x.code), at = out ? placeOf(x.code, s) : "with", on = out ? at !== "off" : cs.includes(k) && placeOf(k, s) !== "off";
+      const out = apart().includes(x.code), at = out ? placeOf(x.code, s) : "with", listOn = cs.includes(k) && placeOf(k, s) !== "off", on = out ? at !== "off" : listOn;
       // the last name (the full name on hover), bold for a seat won
-      return `<li class="${on ? "" : "is-off"}"><label class="pg-check" title="${attr(`${x.name}${x.won ? `, won ${x.note.toLowerCase()}` : ""}`)}"><input type="checkbox" data-pg-on="${x.code}"${on ? " checked" : ""}><span class="pg-name${x.won ? " pg-won" : ""}">${x.short ?? x.name}</span></label><span class="pg-pct">${x.note}</span>${menu(x.code, x.name, at, on || !out, [["with", withLabel]])}</li>`;
+      return `<li class="${on ? "" : "is-off"}"><label class="pg-check" title="${attr(`${x.name}${x.won ? `, won ${x.note.toLowerCase()}` : ""}`)}"><input type="checkbox" data-pg-on="${x.code}"${on ? " checked" : ""}${out || listOn ? "" : " disabled"}><span class="pg-name${x.won ? " pg-won" : ""}">${x.short ?? x.name}</span></label><span class="pg-pct">${x.note}</span>${menu(x.code, x.name, at, on || !out, [["with", withLabel]])}</li>`;
     }).join("");
-    // all of them, then where they are: "27 independents: 19 with Ind., 7 in Coalition 1, 1 alone"
+    // all of them, then where they are: "29 independents: 21 with Ind., 7 in Coalition 1, 1 off"
     const where = {};
     for (const x of m) if (apart().includes(x.code)) { const at = placeOf(x.code, s); where[at] = (where[at] ?? 0) + 1; }
-    const places = [...Array.from({ length: GROUPS }, (_, g) => g + 1), "alone", "off"].filter(at => where[at])
-      .map(at => `${where[at]} ${at === "alone" ? "alone" : at === "off" ? "off" : `in Coalition ${at}`}`);
+    const places = [...Array.from({ length: GROUPS }, (_, g) => g + 1), "off"].filter(at => where[at])
+      .map(at => `${where[at]} ${at === "off" ? "off" : `in Coalition ${at}`}`);
     const noun = race().memberNoun?.[k] ?? "candidates";
-    return `<details class="pg-members" data-pg-members="${k}"${openMembers.has(k) ? " open" : ""}><summary title="${attr(`Put the ${noun} in coalitions one by one`)}">${m.length} ${noun}${places.length ? `: ${[`${m.length - Object.values(where).reduce((a, b) => a + b, 0)} with ${list}`, ...places].join(", ")}` : ", one by one"}</summary><ul class="pg-list">${rows}</ul></details>`;
+    return `<details class="pg-members" data-pg-members="${k}"${openMembers.has(k) ? " open" : ""}><summary title="${attr(`Put the ${noun} in coalitions one by one`)}">${m.length} ${noun}${places.length ? `: ${[`${m.length - Object.values(where).reduce((a, b) => a + b, 0)} with ${list}`, ...places].join(", ")}` : ", one by one"}</summary>${places.length ? `<p class="pg-back"><button type="button" class="quiet" data-pg-back="${k}" title="${attr(`Every one of the ${noun} back with ${list}`)}">All with ${list}</button></p>` : ""}<ul class="pg-list">${rows}</ul></details>`;
   };
   const row = i => {
     const k = cs[i], at = placeOf(k, s), on = at !== "off", name = label(k), full = site.lang === "pl" ? e.committees[k].pl : e.committees[k].en;
@@ -260,6 +270,7 @@ export function drawPicker() {
 export function pickerClick(ev) {
   const b = ev.target.closest("button");
   if (!b) return null;
+  if (b.dataset.pgBack) { back(b.dataset.pgBack); return true; }
   if (b.dataset.pgColor) { setting().color[+b.dataset.pgColor - 1] = b.dataset.key; return true; }
   if ("pgClear" in b.dataset || b.dataset.pgPreset === "all") { clear(); return true; }
   if (b.dataset.pgPreset === "none") { clear(); setting().off = [...codes()]; return true; }
@@ -274,9 +285,7 @@ export function pickerChange(ev) {
   const el = ev.target;
   if (el.dataset.pgOn) {
     const menu = el.closest("li").querySelector("[data-pg-group]");
-    let to = !el.checked ? "off" : menu ? place(menu.value) : "alone";
-    if (to === "with" && placeOf(memberOf(el.dataset.pgOn)) === "off") to = "alone";  // its list is off: on its own
-    assign(el.dataset.pgOn, to);
+    assign(el.dataset.pgOn, !el.checked ? "off" : menu ? place(menu.value) : "alone");
     return true;
   }
   if (el.dataset.pgGroup) { assign(el.dataset.pgGroup, place(el.value)); return true; }

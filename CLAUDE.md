@@ -536,7 +536,9 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   "Independents". Independents one by one (December 19, 2026, the owner: they are not a party): in the
   Coalitions picker the Independents row still sets them all, and "32 independents, one by one" under
   it opens each (last name, full name on hover; winners first in bold, then by district) with their own
-  checkbox and menu (With Ind., Alone, Coalition 1-3); one taken apart is a list of its own in the
+  checkbox and menu (With Ind., Coalition 1-3; no Alone since December 20, 2026: one outside every
+  coalition counts with the independents, summed in the country's results; each still its own row in its
+  district; one with the list follows the Independents checkbox); one taken apart is a list of its own in the
   list's colors and tile ("ind~86-staron"; race().members() in coalitions.js, generic for any race of
   lists), link apart=ind~86-staron. The pact's own independents and the two it backed informally
   (Zając, Jackowski: in the pact, as the sources count its 66) are no longer lists of their own
@@ -548,7 +550,9 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   district: who won the seat (a coalition's color when the winner is in one); independents (voters' committees: "Independents", "Ind.") apart from
   minor committees, each its own (every party's committee and the voters' committees English
   Wikipedia's Senate tables name, by their English names there, each matched by its national votes:
-  MINOR in build_senate.py; "(Polish Left)" after a candidate's name), each candidate on their own in the hover box and panel ("Lidia Staroń
+  MINOR in build_senate.py; "(Polish Left)" after a candidate's name; the general rules kept, a case
+  changed by hand where the owner deems it reasonable, with its reason: AS_INDEPENDENTS, so far 2023's
+  Mirosław Piasecki committee, two non-party candidates in one man's name, December 19, 2026), each candidate on their own in the hover box and panel ("Lidia Staroń
   (Ind.)", "Independent" and the committee's name on hover) (December 18, 2026); the hover box gives
   the candidates, last name and committee or coalition ("Zawiła (Senate Pact)", "Mróz (PiS)"; a group's
   name where it has several candidates there), and "Won by" where a coalition's votes added up came
