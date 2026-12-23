@@ -18,11 +18,13 @@ import { BINS } from "./president.js";
 import { flagBox } from "../components.js";
 import { site } from "../site.js";
 import { RACES, apart, unitOfList, units } from "./coalitions.js";
+import { codeIn, compareHistory, flipAt, flipFill, flipKeys, flipNote, flipPatterns, shiftFact, shiftFill, shiftLegend, shiftOn, shiftTip } from "./compare.js";
 import { U, coalitionNotes, emptyWhy, leadFrom, leanSpan, logoGrid, nationSeats, nationWon, seatLeader, shareBins, single, unitSpectrum, unitsLegend, votesRows } from "./lists.js";
 
 export const SENATE_YEARS = [2019, 2023];
 const election = () => senate.elections[String(state.year)] ?? senate.elections["2023"];
-const cmapS = () => (state.cmap === "margin" ? "margin" : "winner");
+// Shift (December 20, 2026): 2023 against 2019 (compare.js); in 2019, Margin
+const cmapS = () => (shiftOn() ? "shift" : state.cmap === "margin" || state.cmap === "shift" ? "margin" : "winner");
 // committees left to right as on the political spectrum (the seats bar, the legend); independents
 // in the middle with the minor committees (null)
 const SPECTRUM = ["lewica", "ko", "td", "kp", null, "bs", "pis", "konf"];
@@ -52,6 +54,7 @@ const EXTRA = {
   ind: { abbr: "Ind.", en: "Independents", pl: "Niezależni" },
   other: { abbr: null, en: "Other parties", pl: "Pozostałe partie", lean: "Other" },
 };
+const withExtra = {};  // a year's committees with Independents and Other parties
 const asLists = new WeakMap();  // per election, then per set of members apart
 function listElection() {
   const e = election(), key = apart().join(",");
@@ -109,6 +112,43 @@ RACES.senate = {
   preset: () => (hasPact() ? "pact" : null),
   smallRows: () => Object.values(listElection().units).map(u => u.row),
   addedNote: "A coalition's votes and seats are its committees' added up: what each won on its own, not what one joint candidate would have won.",
+  // comparing elections (compare.js): with every committee alone, Shift compares the pact's parties
+  // with PiS
+  years: SENATE_YEARS, rowOf: sel => listRowOf(sel), committeesOf: y => (withExtra[y] ??= { ...senate.elections[y].committees, ...EXTRA }),
+  shiftSides: () => [pactLists(), ["pis"]],
+  // a place's votes in election y for sets of lists of the election in view: each candidate then by
+  // their committee as it stood then; the earlier pact's candidates with a set that has the whole pact
+  // of the election in view (its parties and independents: the Senate Pact compared with the earlier one)
+  votesIn(y, sel, sets) {
+    const e = senate.elections[y], pact = hasPact() ? pactAll() : [];
+    const withPact = sets.findIndex(cs => pact.length && pact.every(c => cs.includes(c)));
+    const setOf = c => (c.pact && withPact >= 0 ? withPact : sets.findIndex(cs => cs.some(x => codeIn(x, y) === ownList(c))));
+    const v = sets.map(() => 0);
+    if (sel.type === "nation") {
+      for (const c of e.candidates) { const k = setOf(c); if (k >= 0) v[k] += c.votes; }
+      return { valid: e.national[2], v };
+    }
+    const d = senDistrictOf(sel), x = e.districts[d], row = sel.type === "district" ? x?.row : e.units[sel.id]?.row;
+    if (!row || !row[2]) return null;
+    x.cands.forEach((ci, j) => { const k = setOf(e.candidates[ci]); if (k >= 0) v[k] += row[3 + j]; });
+    const w = x.cands.find(ci => e.candidates[ci].won);
+    return { valid: row[2], v, won: sel.type === "district" && w != null ? setOf(e.candidates[w]) : null };
+  },
+  // what Shift compares with what: the pact with the earlier one; independents taken one by one with no one
+  compareNotes(sets, y) {
+    const pact = hasPact() ? pactAll() : [], e0 = senate.elections[y], out = [];
+    if (pact.length && sets.some(cs => pact.every(c => cs.includes(c)))) out.push(`The Senate Pact is compared with the pact of ${y} (${e0.pactParties} and independents).`);
+    if (sets.some(cs => cs.some(c => c.includes("~")) && !pact.every(c => cs.includes(c)))) out.push(`Independents taken out one by one are compared with no one in ${y}.`);
+    return out;
+  },
+  // History: a district's winner in each election
+  historyWho(y, sel) {
+    if (sel.type !== "district") return null;
+    const e = senate.elections[y], ci = e.districts[sel.id]?.cands.find(i => e.candidates[i].won);
+    if (ci == null) return null;
+    const c = e.candidates[ci], ks = { ...e.committees, ...EXTRA }, own = ownList(c);
+    return whoCell(c.name, `(${committeeShort(own, ks[own]) ?? (site.lang === "pl" ? ks[own].pl : ks[own].en)})`);
+  },
 };
 // a place's row by list, and its lead by unit (a committee, or a coalition)
 function listRowOf(sel) {
@@ -179,15 +219,19 @@ export const senParentName = sel => (sel.type === "unit" ? `${districtLabel(senD
 function fill(sel) {
   const l = unitLead(sel);
   if (!l) return colors.nodata;
+  if (cmapS() === "shift") return shiftFill(sel);
   if (cmapS() === "winner" && sel.type === "district") {
     const k = seatLeader(sel.id);
-    return k < 0 ? colors.other : U(k).color;
+    return k < 0 ? colors.other : flipAt(sel, k, true) ? flipFill(k) : U(k).color;
   }
   if (l.tie) return colors.other;
   const u = U(l.lead);
   if (single()) return u.ramp[stepOf(l.share, shareBins())];
-  return cmapS() === "margin" ? u.ramp[stepOf(l.m, BINS)] : u.color;
+  if (cmapS() === "margin") return u.ramp[stepOf(l.m, BINS)];
+  return flipAt(sel, l.lead) ? flipFill(l.lead) : u.color;
 }
+// the place's first unit now, for flips: a district's seat, else the most votes
+const nowUnit = sel => (sel.type === "district" ? seatLeader(sel.id) : (l => (l && !l.tie ? l.lead : -1))(unitLead(sel)));
 const partyTitle = p => (site.lang === "pl" ? p.pl : p.en);
 // an independent: "Independent" and the voters' committee's name (one the pact backed informally: so
 // noted, December 19, 2026)
@@ -234,6 +278,7 @@ export const senateView = {
   targets: f => senTargets(f),
   redrawOnSelect: true,
   drawShapes() {
+    flipPatterns();
     senLayer("units").attr("fill", f => fill({ type: "unit", id: f.properties.id }));
     senLayer("districts").attr("fill", f => fill({ type: "district", id: f.properties.id }));
   },
@@ -247,7 +292,9 @@ export const senateView = {
     const firstIsWinner = winner && U(l.order[0]).members.includes(listElection().lists.indexOf(listCode(winner)));
     const won = winner && !firstIsWinner ? (() => { const c = candOf(leadOf(target).lead); return `<span class="tip-note">Won by ${c.name}${affil(c)}</span>`; })() : "";
     const hint = target.type === "district" && senDistrictOf(state.sel) !== target.id ? `<span class="hint">Click to see its gminas</span>` : "";
-    return `<strong>${name}</strong>${where}<span class="tip-rows">${personTipRows(target, l)}</span>${single() ? "" : leanSpan(l, true)}${won}${hint}`;
+    if (cmapS() === "shift") return `<strong>${name}</strong>${where}${shiftTip(target)}${hint}`;
+    const flip = cmapS() === "winner" ? flipNote(flipAt(target, nowUnit(target), target.type === "district")) : "";
+    return `<strong>${name}</strong>${where}<span class="tip-rows">${personTipRows(target, l)}</span>${single() ? "" : leanSpan(l, true)}${won}${flip}${hint}`;
   },
   panel() {
     const s = state.sel, e = election();
@@ -258,7 +305,7 @@ export const senateView = {
       return head(`${state.year} · ${new Date(`${e.date}T12:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" })} · 100 districts, one seat each`)
         + nationSeats(nationWon())
         + `<h3 class="sub">Votes</h3><div class="cand">${votesRows(n, nationWon(), true)}</div>`
-        + `<p class="note">${fmtInt(n[2])} valid votes · turnout ${pct(n[1] / n[0])}</p>`
+        + `<p class="note">${[`${fmtInt(n[2])} valid votes`, `turnout ${pct(n[1] / n[0])}`, shiftFact(s)].filter(Boolean).join(" · ")}</p>`
         + `<p class="note">The candidate with the most votes in each district wins its seat. Votes abroad and on ships count in district 44 (central Warsaw).</p>`;
     }
     const l = leadOf(s);
@@ -295,7 +342,7 @@ export const senateView = {
       return candRowHtml({ pic: logoGrid(x.u), label: x.u.label, mark: won ? ` ${WIN_MARK}` : "", winner: won, big: pct(share), bar: shareBar(share, x.u.color),
         small: `${fmtInt(x.votes)} votes${j === 0 && ahead > 0 ? ` · <span class="lead" title="Margin over the runner-up">+${fmtInt(ahead)}</span>` : ""} · ${names}` });
     }).join("") + (rest > 0 ? othersRow(rest, total) : "") + more;
-    const facts = [`${fmtInt(total)} valid votes`, `turnout ${pct(v[1] / v[0])}`];
+    const facts = [`${fmtInt(total)} valid votes`, `turnout ${pct(v[1] / v[0])}`, shiftFact(s)].filter(Boolean);
     html += `<div class="cand">${rowsHtml}</div><p class="note">${facts.join(" · ")}</p>`;
     // the Senate Pact in this district
     if (s.type === "district" && hasPact()) {
@@ -336,7 +383,9 @@ export const senateView = {
     // 2019: the pact's 50 seats (Polish Wikipedia's count); English Wikipedia's 51 adds Kwiatkowski
     const pact50 = state.year === 2019 && units().some(u => u.real)
       ? `<span class="legend-note">The pact's 50 seats are its own candidates' (Polish Wikipedia's count). English Wikipedia counts 51: with Krzysztof Kwiatkowski (district 24), who ran against the pact's candidate.</span>` : "";
-    return unitsLegend(ls, cmapS() === "margin", BINS) + coalitionNotes() + pact50 + note;
+    if (cmapS() === "shift") return shiftLegend() + coalitionNotes() + note;
+    const flips = cmapS() === "winner" ? flipKeys(senShown().map(p => [p, nowUnit(p), p.type === "district"])) : "";
+    return unitsLegend(ls, cmapS() === "margin", BINS) + flips + coalitionNotes() + pact50 + note;
   },
   // the Races card: the 100 districts, or a district's gminas (by name); no party column: the
   // lead ("KO+11.5") names the committee
@@ -361,6 +410,6 @@ export const senateView = {
   spectrum: () => ["Left and KO first", "PiS and Konfederacja first"],
   mapSeats: () => false,
   seatsLabel: "",
-  history: () => "",
+  history: () => compareHistory(state.sel, senPlaceName(state.sel)),
   badges: () => badgeMarks([]),
 };

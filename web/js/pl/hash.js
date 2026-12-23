@@ -13,14 +13,29 @@ import { senShape, sejFit, sejShape } from "./map.js";
 import { SEJM_YEARS } from "./sejm.js";
 import { groupsParams as coalitionParams, readGroups as readCoalitions } from "./coalitions.js";
 import { useSejm } from "./data.js";
+import { hasListShift, shiftOn } from "./compare.js";
 
+// the Sejm's and Senate's coloring: color=margin, or color=shift (2023: against 2019) with its
+// arrows and what it compares (compare=ko: one list's share; compare.js)
+function listColor(p) {
+  if (state.cmap === "margin" || (state.cmap === "shift" && !hasListShift())) p.set("color", "margin");
+  if (!shiftOn()) return;
+  p.set("color", "shift");
+  if (state.arrows) p.set("arrows", "on");
+  if (state.compare) p.set("compare", state.compare);
+}
+const readListColor = p => {
+  state.cmap = ["margin", "share"].includes(p.get("color")) ? "margin" : p.get("color") === "shift" ? "shift" : "winner";  // share: an earlier name of Margin
+  state.arrows = p.get("arrows") === "on";
+  state.compare = p.get("compare") || null;
+};
 export function writeHash() {
   const p = new URLSearchParams();
   // the Senate: #race=senate&color=margin&map=gminas&place=d7 (a district) or place=020101
   if (state.office === "senate") {
     p.set("race", "senate");
     if (state.year !== SENATE_YEARS[SENATE_YEARS.length - 1]) p.set("year", state.year);
-    if (state.cmap === "margin") p.set("color", "margin");
+    listColor(p);
     if (state.level === "gminas") p.set("map", "gminas");
     if (state.sel.type !== "nation") p.set("place", state.sel.type === "district" ? `d${state.sel.id}` : state.sel.id);
     history.replaceState(null, "", location.pathname + location.search + "#" + [p.toString(), coalitionParams()].filter(Boolean).join("&"));
@@ -31,7 +46,7 @@ export function writeHash() {
   if (state.office === "sejm") {
     p.set("race", "sejm");
     if (state.year !== SEJM_YEARS[SEJM_YEARS.length - 1]) p.set("year", state.year);
-    if (state.cmap === "margin") p.set("color", "margin");
+    listColor(p);
     if (state.level !== "districts") p.set("map", state.level);
     if (state.sel.type !== "nation") p.set("place", state.sel.type === "district" ? `d${state.sel.id}` : state.sel.id);
     history.replaceState(null, "", location.pathname + location.search + "#" + [p.toString(), coalitionParams()].filter(Boolean).join("&"));
@@ -56,10 +71,9 @@ export async function readHash() {
     state.year = SENATE_YEARS.includes(+p.get("year")) ? +p.get("year") : SENATE_YEARS[SENATE_YEARS.length - 1];
     await useSenate(state.year);
     state.round = null;
-    state.cmap = p.get("color") === "margin" ? "margin" : "winner";
+    readListColor(p);
     state.level = p.get("map") === "gminas" ? "gminas" : "districts";
     readCoalitions(p);
-    state.arrows = false;
     const id = p.get("place") ?? "";
     const sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : { type: "unit", id };
     state.sel = id && senShape(sel) ? sel : { type: "nation" };
@@ -71,9 +85,8 @@ export async function readHash() {
     await useSejm(state.year);
     state.round = null;
     state.level = LEVELS.includes(p.get("map")) ? p.get("map") : "districts";
-    state.cmap = ["margin", "share"].includes(p.get("color")) ? "margin" : "winner";  // share: an earlier name of Margin
+    readListColor(p);
     readCoalitions(p);
-    state.arrows = false;
     const id = p.get("place") ?? "";
     let sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : id && shapeById.has(id) ? { type: typeOfId(id), id } : { type: "nation" };
     if (sel.type !== "nation" && !sejShape(sel)) sel = { type: "nation" };

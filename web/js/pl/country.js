@@ -23,6 +23,7 @@ import { refreshFinder } from "../finder.js";
 import { sen, useSenate, sej, useSejm } from "./data.js";
 import { SEJM_YEARS, districtName as sejDistrictName, sejParent, sejPlaceName, sejmView } from "./sejm.js";
 import { hasGminas, sejFit, sejLeaf, sejShape } from "./map.js";
+import { barFill as listBarFill, hasListShift, shiftOn } from "./compare.js";
 
 const senateOn = () => state.office === "senate";
 const sejmOn = () => state.office === "sejm";
@@ -48,7 +49,8 @@ async function setOffice(o) {
   state.sel = { type: "nation" };
   state.level = o === "president" ? "gminas" : "districts";
   // the Sejm opens by district on Winner: its seats as dots (decided December 13, 2026)
-  state.cmap = o === "sejm" ? "winner" : state.cmap === "margin" ? "margin" : "winner";
+  state.cmap = o === "sejm" ? "winner" : state.cmap;
+  state.compare = null;
   if (o === "senate") await useSenate(state.year);
   else if (o === "sejm") await useSejm(state.year);
   else await useMap(state.year);
@@ -128,8 +130,14 @@ export default {
     }));
     document.querySelectorAll("[data-pl-color]").forEach(b => b.addEventListener("click", () => {
       state.cmap = b.dataset.plColor;
-      render({ toggles: true, map: true, hash: true });
+      render({ toggles: true, map: true, hash: true, panel: sejmOn() || senateOn() });  // the Sejm's and Senate's panels name the shift
     }));
+    // the Sejm's and Senate's Shift: the legend's Compare menu (two sides, or one list's share)
+    document.getElementById("legend").addEventListener("change", e => {
+      if (!e.target.matches("[data-compare]")) return;
+      state.compare = e.target.value || null;
+      render({ toggles: true, map: true, panel: true, hash: true });
+    });
     // the Sejm: a district's elected MPs, a card under the map and panel, above the races card
     document.getElementById("races").insertAdjacentHTML("beforebegin", `<section class="races" id="pl-elected" aria-label="Elected" hidden></section>`);
     // Combine (groups.js): the panel over the map and the line under the tools
@@ -215,7 +223,7 @@ export default {
   hasList: sel => (senateOn() ? sel.type !== "unit" : sejmOn() ? sel.type === "nation" || !sejLeaf(sel) : listPlaces(sel).length > 0),
   parentOf: sel => (senateOn() ? senParent(sel) : sejmOn() ? sejParent(sel) : parentOf(sel)),
   // History bars: up (+) in the left finalist's color, down in the right one's
-  barFill: m => colorOf(finalists()[m >= 0 ? 0 : 1]),
+  barFill: m => (sejmOn() || senateOn() ? listBarFill(m) : colorOf(finalists()[m >= 0 ? 0 : 1])),
   // the footer credits the photos on screen
   afterCards: () => {
     const el = document.getElementById("pl-elected");
@@ -266,8 +274,9 @@ export default {
     const levels = LEVEL_MENU[state.office] ?? LEVEL_MENU.president;
     if ([...levelMenu.options].map(o => o.value).join() !== levels.map(l => l[0]).join()) levelMenu.innerHTML = levels.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
     if (senateMode || sejmOn()) {
-      document.querySelectorAll("[data-pl-color]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.plColor === (state.cmap === "margin" ? "margin" : "winner"))));
-      document.querySelector('[data-pl-color="shift"]').hidden = true;
+      const now = shiftOn() ? "shift" : state.cmap === "margin" || state.cmap === "shift" ? "margin" : "winner";
+      document.querySelectorAll("[data-pl-color]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.plColor === now)));
+      document.querySelector('[data-pl-color="shift"]').hidden = !hasListShift();
       // the Sejm by district: Winner shows each district's seats
       const w = document.querySelector('[data-pl-color="winner"]');
       w.title = sejmOn() && state.level === "districts" ? "Each district's seats, one dot per seat" : "Who got the most votes";

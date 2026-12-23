@@ -226,7 +226,8 @@ web/js/pl/                   Poland (November 13, 2026): country.js, data (map a
                              map box takes Poland's proportions), president (the view), senate
                              (the Senate view), sejm (the Sejm view), coalitions (Coalitions for a race
                              of lists, and the races' register), lists (what the Sejm and Senate draw
-                             alike: seats, votes, legend), groups (round 1's candidate groups), map
+                             alike: seats, votes, legend), compare (Shift, flips and History of a race
+                             of lists, between its elections), groups (round 1's candidate groups), map
                              (voivodeship, powiat, gmina layers; a selected place opens one level
                              deeper), names (English names), colors (candidates, from --pl-* in
                              style.css), components (headline, candidate rows), hash (links)
@@ -668,8 +669,24 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   the names they campaigned under ("lewica", "kp", PSL's green); minor lists by English Wikipedia's
   names (Effective, Action of Disappointed Retirees and Pensioners, Right Wing of the Republic).
   Six stations abroad without figures (district 19: PKW's district total). Presets only where every
-  list of theirs stood (the 2023 ones need Third Way). Not yet: Shift, flips and History between
-  2019 and 2023, MP photos.
+  list of theirs stood (the 2023 ones need Third Way). Not yet: MP photos.
+- Sejm and Senate, 2023 against 2019 (December 20, 2026; web/js/pl/compare.js, any race of lists):
+  Shift (Winner | Margin | Shift, #color=shift, arrows as the president's) compares two sides, the
+  change in their margin: the two largest blocks on the map where a coalition is set (the Senate Pact
+  against PiS), with every list alone the race's camps (race().shiftSides: the Sejm's democratic
+  opposition against the right, the Senate's pact parties against PiS); or one list's share, picked in
+  the legend's Compare menu (#compare=pis; gains in its color, losses grey). The owner chose both
+  (December 20, 2026). A list is compared with itself; Third Way with the Polish Coalition (PREDECESSOR:
+  PSL's committee in both, PKW's committee names and English Wikipedia; the owner's decision), noted in
+  the legend; the Senate Pact with the 2019 pact (race().votesIn: the earlier pact's candidates go with a
+  block that has the whole pact of the year in view); independents taken out one by one compare with no
+  one. Flips (striped on Winner, any block; a Senate district by its seat, Sejm districts keep their
+  seat dots): a place whose first block was another one in 2019, the blocks being those on the map now
+  ("Flipped to KO since 2019"; Third Way after the Polish Coalition is a hold). History card: the place
+  in each election, its first block and lead (a Senate district its winner), the bars the two sides'
+  margin or the one list's share. Every place keeps its code in both years (checked); borders moved
+  in a few gminas (19 by more than 100 ha on the map's borders; BORDERS_NOTE). In 2019 Shift gives way
+  to Margin.
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

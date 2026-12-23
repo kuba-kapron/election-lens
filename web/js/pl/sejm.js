@@ -13,6 +13,7 @@ import { CITY_EN, WARSAW, committeeFull, committeeShort, hintFor, parentName, pa
 import { soleDistrict, setSeatsOf, layer, sejKids, sejLeaf, sejLayer, sejParent, sejShown, sejTargets } from "./map.js";
 import { BINS } from "./president.js";
 import { RACES, SEJM_NAMED, SEJM_PRESETS, hasGroups, unitOfList, unitSums, units } from "./coalitions.js";
+import { codeIn, compareHistory, flipAt, flipFill, flipKeys, flipNote, flipPatterns, shiftFact, shiftFill, shiftLegend, shiftOn, shiftTip } from "./compare.js";
 import { U, bySeats, coalitionNotes, emptyWhy, leadFrom, leanSpan, listOf, logoPic, nationSeats, nationWon, natVotes, seatLeader, seatTiles, seatsBar, seatsLine, shareBins, single, spectrumIndex, tipRows, unitSpectrum, unitTiles, unitsLegend, votesRows } from "./lists.js";
 
 export const SEJM_YEARS = [2019, 2023];
@@ -23,7 +24,8 @@ const election = () => sejm.elections[String(state.year)] ?? sejm.elections["202
 // Winner by district shows the seats (decided December 12, 2026: in districts with many seats the
 // list that came first says little): one dot per seat (map.js), each district lightly tinted by the
 // list with the most seats there. Below the districts there are no seats: Winner is the list first
-const cmapS = () => (state.cmap === "margin" ? "margin" : state.level === "districts" ? "seats" : "winner");
+// Shift (December 20, 2026): 2023 against 2019 (compare.js); in 2019, Margin
+const cmapS = () => (shiftOn() ? "shift" : state.cmap === "margin" || state.cmap === "shift" ? "margin" : state.level === "districts" ? "seats" : "winner");
 // the seat dots: by unit left to right, each unit's lists left to right; a list switched off grey
 setSeatsOf(() => (cmapS() !== "seats" ? null : Object.entries(election().districts).map(([id, d]) => {
   const us = units(), key = i => { const k = unitOfList(i); return k < 0 ? [99, spectrumIndex(listOf(i).code)] : [unitSpectrum(us[k]), natVotes(i), k]; };
@@ -37,6 +39,17 @@ const SPECTRUM = ["lewica", "ko", "td", "kp", null, "bs", "mn", "pis", "konf"];
 RACES.sejm = {
   election, spectrum: SPECTRUM, seats: 460, majority: MAJORITY, noun: "lists", named: SEJM_NAMED, presets: SEJM_PRESETS, preset: null,
   smallRows: () => Object.values(election().gminas),
+  // comparing elections (compare.js): with every list alone, Shift compares the democratic
+  // opposition with the right (the owner, December 20, 2026)
+  years: SEJM_YEARS, rowOf: sel => rowOf(sel), committeesOf: y => sejm.elections[y].committees,
+  shiftSides: () => SEJM_PRESETS.find(p => p.id === "k15").sets,
+  // a place's votes in election y for sets of lists of the election in view (each list as it stood then)
+  votesIn(y, sel, sets) {
+    const e = sejm.elections[y], row = sel.type === "nation" ? e.national : sel.type === "district" ? e.districts[sel.id]?.row : e[LEVEL_OF_TYPE[sel.type]]?.[sel.id];
+    if (!row || !row[2]) return null;
+    const at = c => { const k = codeIn(c, y); return k ? e.lists.indexOf(k) : -1; };
+    return { valid: row[2], v: sets.map(cs => cs.reduce((a, c) => { const i = at(c); return a + (i >= 0 ? row[3 + i] : 0); }, 0)) };
+  },
   addedNote: "A coalition's votes and seats are its lists' added up: not a new count of seats, which would need to know how their voters would vote for a joint list.",
 };
 
@@ -102,6 +115,7 @@ export function sejParentName(sel) {
 function fill(sel) {
   const l = leadOf(sel);
   if (!l) return colors.nodata;
+  if (cmapS() === "shift") return shiftFill(sel);
   if (cmapS() === "seats") {
     const k = sel.type === "district" ? seatLeader(sel.id) : l.lead;
     return k < 0 ? colors.ramp.other[0] : U(k).ramp[0];
@@ -109,7 +123,8 @@ function fill(sel) {
   if (l.tie) return colors.other;
   const u = U(l.lead);
   if (single()) return u.ramp[stepOf(l.share, shareBins())];
-  return cmapS() === "margin" ? u.ramp[stepOf(l.m, BINS)] : u.color;
+  if (cmapS() === "margin") return u.ramp[stepOf(l.m, BINS)];
+  return flipAt(sel, l.lead) ? flipFill(l.lead) : u.color;  // Winner below the districts: flips striped
 }
 const head = (sel, where) => `<p class="kicker"><span>Sejm</span><span class="kicker-flag" title="Poland">${flagBox()}</span></p><h2>${sejPlaceName(sel)}</h2><p class="where">${keepTogether(where)}</p>`;
 const monthDay = iso => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
@@ -118,6 +133,7 @@ export const sejmView = {
   targets: f => sejTargets(f),
   redrawOnSelect: true,
   drawShapes() {
+    flipPatterns();
     for (const l of LEVELS) layer(l).attr("fill", f => fill({ type: TYPE_OF_LEVEL[l], id: f.properties.id }));
     sejLayer().attr("fill", f => fill({ type: "district", id: f.properties.id }));
   },
@@ -137,8 +153,10 @@ export const sejmView = {
     const open = (() => { for (let p = state.sel; p.type !== "nation"; p = sejParent(p)) if (p.type === target.type && p.id === target.id) return true; return false; })();
     const kids = !open && !sejLeaf(target) ? sejKids(target) : [];
     const hint = kids.length ? `<span class="hint">Click to see its ${{ district: "districts", powiat: "powiats", gmina: "gminas" }[kids[0].type]}</span>` : "";
+    if (cmapS() === "shift") return `<strong>${name}</strong>${where}${shiftTip(target)}${hint}`;
+    const flip = cmapS() === "winner" && !l.tie ? flipNote(flipAt(target, l.lead)) : "";
     // one block on the map: its share is already in its row
-    return `<strong>${name}</strong>${where}<span class="tip-rows">${rows}</span>${single() ? "" : leanSpan(l)}${extra}${hint}`;
+    return `<strong>${name}</strong>${where}<span class="tip-rows">${rows}</span>${single() ? "" : leanSpan(l)}${extra}${flip}${hint}`;
   },
   panel() {
     const s = state.sel, e = election(), v0 = rowOf(s);
@@ -148,7 +166,7 @@ export const sejmView = {
       return head(s, `${state.year} · ${monthDay(e.date)} · 460 seats in 41 districts`)
         + nationSeats(won)
         + `<h3 class="sub">Votes</h3><div class="cand">${votesRows(v, won, true)}</div>`
-        + `<p class="note">${fmtInt(v[2])} valid votes · turnout ${pct(v[1] / v[0])}</p>`
+        + `<p class="note">${[`${fmtInt(v[2])} valid votes`, `turnout ${pct(v[1] / v[0])}`, shiftFact(s)].filter(Boolean).join(" · ")}</p>`
         + `<p class="note">Each district's seats are shared out among the lists with 5% of the national vote (8% for a coalition of parties; a national minority's list is exempt), in proportion to their votes there (D'Hondt). Votes abroad and on ships count in district 19 (Warsaw).</p>`;
     }
     const where = [state.year, sejParentName(s)].filter(Boolean).join(" · ");
@@ -158,12 +176,12 @@ export const sejmView = {
       const d = e.districts[s.id];
       return head(s, `${where} · ${d.seats} seats`) + (hasGroups() ? unitTiles(d.won, d.row) : seatTiles(d.won, d.row)) + seatsBar(d.won, d.seats)
         + `<h3 class="sub">Votes</h3><div class="cand">${votesRows(v, d.won)}</div>`
-        + `<p class="note">${fmtInt(v[2])} valid votes · turnout ${pct(v[1] / v[0])}</p>`
+        + `<p class="note">${[`${fmtInt(v[2])} valid votes`, `turnout ${pct(v[1] / v[0])}`, shiftFact(s)].filter(Boolean).join(" · ")}</p>`
         + (s.id === "19" ? `<p class="note">The city of Warsaw, with the votes cast abroad and on ships.</p>` : "");
     }
     // a voivodeship, powiat or gmina: votes only (seats are shared out by district)
     return head(s, where) + `<div class="cand">${votesRows(v, null)}</div>`
-      + `<p class="note">${fmtInt(v[2])} valid votes · turnout ${pct(v[1] / v[0])}</p>`
+      + `<p class="note">${[`${fmtInt(v[2])} valid votes`, `turnout ${pct(v[1] / v[0])}`, shiftFact(s)].filter(Boolean).join(" · ")}</p>`
       + (s.type === "gmina" ? `<p class="note">Part of ${districtLabel(sej.gminaDistrict[s.id])}, where the seats are shared out.</p>` : "");
   },
   yearResult(y) {
@@ -203,7 +221,9 @@ export const sejmView = {
         .map(k => `<span class="key">${dot(us[k].color)}${us[k].label}</span>`).join("") + (off ? `<span class="key">${dot(colors.other)}Lists switched off</span>` : "")
         + `<span>One dot per seat; each district lightly tinted by the ${hasGroups() ? "coalition or list" : "list"} with the most seats there</span>` + note;
     }
-    return unitsLegend(sejShown().map(s => leadOf(s)).filter(Boolean), cmapS() === "margin", BINS) + note;
+    if (cmapS() === "shift") return shiftLegend() + note;
+    const flips = cmapS() === "winner" ? flipKeys(sejShown().map(p => [p, leadOf(p)?.tie ? -1 : leadOf(p)?.lead])) : "";
+    return unitsLegend(sejShown().map(s => leadOf(s)).filter(Boolean), cmapS() === "margin", BINS) + flips + note;
   },
   // the Races card: by district, the 41 districts (their seats as a small bar) or a district's
   // gminas; else the places at the map's level, as for the president
@@ -233,6 +253,6 @@ export const sejmView = {
   spectrum: () => ["Left and KO first", "PiS and Konfederacja first"],
   mapSeats: () => false,
   seatsLabel: "",
-  history: () => "",
+  history: () => compareHistory(state.sel, state.sel.type === "nation" ? "Poland" : sejPlaceName(state.sel)),
   badges: () => badgeMarks([]),
 };

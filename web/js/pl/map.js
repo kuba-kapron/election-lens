@@ -8,6 +8,7 @@ import { placeScale } from "../places.js";
 import { LEVELS, TYPE_OF_LEVEL, W, depth, gminaCount, mapYear, outline, path, projection, sej, sen, shapeById, shapes, typeOfId, voivLines } from "./data.js";
 import { colorOf } from "./colors.js";
 import { cmap, finalists, shiftOf } from "./president.js";
+import { arrowOf, shiftOn } from "./compare.js";
 
 export const groups = {};
 let lines, edge, senLines, sejLines, sejGroup;
@@ -123,27 +124,40 @@ export function drawSelection() {
 // Shift arrows (as on the US map): one per place on the map, left and up = toward Trzaskowski,
 // right and up = toward the PiS-backed candidate, longer = bigger shift, the same screen size at
 // every zoom. Voivodeships get longer arrows than powiats, powiats than the 2,500 gminas
+// The Sejm and Senate (December 20, 2026, compare.js): the same arrows for their places, districts
+// between voivodeships and powiats
+const TIER = { voivodeship: 0, district: 1, powiat: 2, gmina: 3, unit: 3 };
 export function drawArrows() {
   drawSeats();
-  const on = state.office === "president" && cmap() === "shift" && state.arrows;
+  const lists = state.office === "sejm" || state.office === "senate";
+  const on = state.arrows && (lists ? shiftOn() : state.office === "president" && cmap() === "shift");
   gArrows.style("display", on ? null : "none");
   d3.select("#map").classed("arrows-on", on);
   if (!on) { gArrows.selectAll("*").remove(); return; }
-  const [a, b] = finalists();
-  const items = shownPlaces().map(sel => ({ sel, f: shapeById.get(sel.id), v: shiftOf(sel)?.shift }))
-    .filter(d => d.f && d.v != null && Math.abs(d.v) >= 0.001);
-  const deepest = Math.max(...items.map(d => d.sel.id.length / 2));
+  let items;
+  if (lists) {
+    const sejm = state.office === "sejm";
+    items = (sejm ? sejShown() : senShown()).map(sel => {
+      const a = arrowOf(sel);
+      return a && { sel, f: sejm ? sejShape(sel) : senShape(sel), v: a.v, color: a.color, left: a.left, tier: TIER[sel.type] };
+    }).filter(d => d && d.f && Math.abs(d.v) >= 0.001);
+  } else {
+    const [a, b] = finalists();
+    items = shownPlaces().map(sel => { const v = shiftOf(sel)?.shift; return { sel, f: shapeById.get(sel.id), v, color: colorOf(v > 0 ? a : b), left: v > 0, tier: [0, 2, 3][sel.id.length / 2 - 1] }; })
+      .filter(d => d.f && d.v != null && Math.abs(d.v) >= 0.001);
+  }
+  const deepest = Math.max(...items.map(d => d.tier));
   // pixels per point: voivodeships moved a few points at most, gminas up to 20
-  const [perPoint, maxLen] = [[9, 40], [3, 28], [1.2, 22]][deepest - 1];
+  const [perPoint, maxLen] = [[9, 40], [5, 32], [3, 28], [1.2, 22]][deepest];
   const len = v => Math.min(maxLen, Math.abs(v) * 100 * perPoint);
-  gArrows.classed("fine", deepest === 3);
+  gArrows.classed("fine", deepest === 3);  // gminas
   gArrows.selectAll("g.arrow").data(items, d => d.sel.id)
     .join(enter => { const g = enter.append("g").attr("class", "arrow"); g.append("path"); return g; })
     .attr("transform", d => { const [x, y] = path.centroid(d.f); return `translate(${x},${y})`; })
     .select("path")
-    .attr("stroke", d => colorOf(d.v > 0 ? a : b))
+    .attr("stroke", d => d.color)
     .attr("d", d => {
-      const L = len(d.v), dir = d.v > 0 ? -1 : 1;  // Trzaskowski left
+      const L = len(d.v), dir = d.left ? -1 : 1;  // Trzaskowski left
       const dx = dir * L * 0.82, dy = -L * 0.57;  // about 35 degrees above level
       const ux = dx / L, uy = dy / L, h = Math.min(5, 2 + L * 0.15);  // arrowhead
       const bx = dx - ux * h, by = dy - uy * h, px = -uy * h * 0.6, py = ux * h * 0.6;
