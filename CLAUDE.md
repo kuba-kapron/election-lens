@@ -687,6 +687,10 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   margin or the one list's share. Every place keeps its code in both years (checked); borders moved
   in a few gminas (19 by more than 100 ha on the map's borders; BORDERS_NOTE). In 2019 Shift gives way
   to Margin.
+  The Sejm's seat map (December 20, 2026, the owner: off by default, to try out): a "Since 2019" toggle in
+  its legend (#changes=on) rings each block's seats gained since 2019 (the last of its dots; net, as each
+  election shares a district's seats out anew) and stripes a district's tint where another block had the
+  most seats in 2019; the district's hover box always says "Since 2019: KO +1, TD +1, PiS −1, Left −1".
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and

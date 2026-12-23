@@ -360,8 +360,11 @@ function drawSeats() {
       const n = d.dots.length, [cols, rows] = grid(n);
       return d.dots.map((c, i) => {
         const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, k = i - r * cols;
-        return { c, x: (k - (inRow - 1) / 2) * GAP, y: (r - (rows - 1) / 2) * GAP };
+        // a dot: its color, or { c, gained } (the Sejm's "Since 2019")
+        return { c: c.c ?? c, gained: !!c.gained, x: (k - (inRow - 1) / 2) * GAP, y: (r - (rows - 1) / 2) * GAP };
       });
     })
-    .join("circle").attr("r", R).attr("cx", d => d.x).attr("cy", d => d.y).attr("fill", d => d.c);
+    // a seat gained since the earlier election ("Since 2019", compare.js): a ring
+    .join("circle").attr("r", R).attr("cx", d => d.x).attr("cy", d => d.y).attr("fill", d => (d.gained ? "none" : d.c))
+    .classed("gained", d => !!d.gained).style("--c", d => d.c);
 }

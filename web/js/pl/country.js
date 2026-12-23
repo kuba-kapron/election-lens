@@ -132,6 +132,12 @@ export default {
       state.cmap = b.dataset.plColor;
       render({ toggles: true, map: true, hash: true, panel: sejmOn() || senateOn() });  // the Sejm's and Senate's panels name the shift
     }));
+    // the Sejm's seat map: "Since 2019" (compare.js), the seats gained and where the most seats changed
+    document.getElementById("legend").addEventListener("click", e => {
+      if (!e.target.closest("[data-legend-changes]")) return;
+      state.changes = !state.changes;
+      render({ toggles: true, map: true, hash: true });
+    });
     // the Sejm's and Senate's Shift: the legend's Compare menu (two sides, or one list's share)
     document.getElementById("legend").addEventListener("change", e => {
       if (!e.target.matches("[data-compare]")) return;

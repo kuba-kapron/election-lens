@@ -190,7 +190,11 @@ export function unitNameIn(u, y) {
   const c = codeIn(u.code, y);
   return c ? label(c, race().committeesOf(y)) : u.label;
 }
-export const flipPatterns = () => units().forEach((u, k) => stripes(`flip-u-${k}`, u.ramp[0], u.color));
+// flip stripes: full colors (Winner), and light ones for the Sejm's district tints under the seat dots
+export const flipPatterns = () => {
+  units().forEach((u, k) => { stripes(`flip-u-${k}`, u.ramp[0], u.color); stripes(`flip-t-${k}`, u.ramp[0], u.ramp[1]); });
+  stripes("flip-t-n", colors.ramp.other[0], colors.ramp.other[2]);  // the legend's key: in grey, for any block
+};
 export const flipFill = k => `url(#flip-u-${k})`;
 export const flipNote = f => (f ? `<span class="tip-note">Flipped: ${unitNameIn(units()[f.was], f.prev)} came first here in ${f.prev}</span>` : "");
 // the Winner legend's flip keys: "Flipped to KO since 2019"
@@ -200,6 +204,41 @@ export function flipKeys(nowOf) {
   const us = units(), flips = new Set(nowOf.filter(([sel, k, seat]) => flipAt(sel, k, seat)).map(([, k]) => k));
   const stripe = k => `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="url(#flip-u-${k}-key)"/></svg>`;
   return [...flips].map(k => `<span class="key">${stripe(k)}Flipped to ${us[k].label} since ${y}</span>`).join("") + (flips.size ? `<span class="legend-note">${BORDERS_NOTE}</span>` : "");
+}
+
+// A Sejm district's seats against the earlier election, by the blocks on the map now (December 20,
+// 2026, the owner: flips on the seat map too, behind the legend's "Since 2019" toggle): the block with
+// the most seats then (its tint striped where another one has the most now), each block's change and
+// its seats gained (rings, the last of its dots). Net: each election shares a district's seats out anew
+export function seatChange(sel) {
+  const y = prevYear();
+  if (!y) return null;
+  const us = units(), p = votesIn(y, sel, us.map(u => u.members));
+  if (!p?.seats) return null;
+  const now = unitSums(race().election().districts[sel.id].won);
+  const top = p.seats.map((_, k) => k).sort((a, b) => p.seats[b] - p.seats[a] || p.v[b] - p.v[a])[0];
+  return { prev: y, was: p.seats[top] ? top : -1, change: now.map((n, k) => n - p.seats[k]), gained: now.map((n, k) => Math.max(0, n - p.seats[k])) };
+}
+// the toggle is on, and there is an earlier election
+export const changesOn = () => !!state.changes && hasListShift();
+// "Since 2019: KO +2, TD +1, PiS −3" (the blocks whose seats changed, most gained first)
+export function seatChangeNote(sel) {
+  const c = seatChange(sel);
+  if (!c) return "";
+  const us = units(), ks = c.change.map((_, k) => k).filter(k => c.change[k]).sort((a, b) => c.change[b] - c.change[a]);
+  return `<span class="tip-note">Since ${c.prev}: ${ks.length ? ks.map(k => `${us[k].label} ${c.change[k] > 0 ? "+" : "−"}${Math.abs(c.change[k])}`).join(", ") : "no change"}</span>`;
+}
+// the seat map legend's toggle and, when on, its keys
+const CHANGES_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="8" r="3" fill="currentColor"/><circle cx="11.5" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+export function changesLegend() {
+  const y = prevYear();
+  if (!y) return "";
+  const btn = `<button type="button" class="chip legend-arrows" data-legend-changes aria-pressed="${changesOn()}" title="Show the seats each block gained since ${y}, and the districts where another block had the most seats">${CHANGES_ICON}Since ${y}</button>`;
+  if (!changesOn()) return btn;
+  const ring = `<svg class="sw dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+  const stripe = `<svg class="sw" viewBox="0 0 26 10" aria-hidden="true"><rect width="26" height="10" fill="url(#flip-t-n-key)"/></svg>`;
+  return btn + `<span class="key">${ring}Seat gained since ${y}</span><span class="key">${stripe}Another block had the most seats in ${y}</span>`
+    + `<span class="legend-note">Gained: more seats than in ${y} in that district (each election shares a district's seats out anew), the blocks being those on the map now.</span>`;
 }
 
 // History: the place in every election, oldest first. Rows: the first block then (a Senate district:

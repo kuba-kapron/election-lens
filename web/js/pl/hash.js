@@ -13,7 +13,7 @@ import { senShape, sejFit, sejShape } from "./map.js";
 import { SEJM_YEARS } from "./sejm.js";
 import { groupsParams as coalitionParams, readGroups as readCoalitions } from "./coalitions.js";
 import { useSejm } from "./data.js";
-import { hasListShift, shiftOn } from "./compare.js";
+import { changesOn, hasListShift, shiftOn } from "./compare.js";
 
 // the Sejm's and Senate's coloring: color=margin, or color=shift (2023: against 2019) with its
 // arrows and what it compares (compare=ko: one list's share; compare.js)
@@ -48,6 +48,7 @@ export function writeHash() {
     if (state.year !== SEJM_YEARS[SEJM_YEARS.length - 1]) p.set("year", state.year);
     listColor(p);
     if (state.level !== "districts") p.set("map", state.level);
+    if (changesOn() && state.cmap === "winner" && state.level === "districts") p.set("changes", "on");
     if (state.sel.type !== "nation") p.set("place", state.sel.type === "district" ? `d${state.sel.id}` : state.sel.id);
     history.replaceState(null, "", location.pathname + location.search + "#" + [p.toString(), coalitionParams()].filter(Boolean).join("&"));
     return;
@@ -86,6 +87,7 @@ export async function readHash() {
     state.round = null;
     state.level = LEVELS.includes(p.get("map")) ? p.get("map") : "districts";
     readListColor(p);
+    state.changes = p.get("changes") === "on";
     readCoalitions(p);
     const id = p.get("place") ?? "";
     let sel = id[0] === "d" ? { type: "district", id: id.slice(1) } : id && shapeById.has(id) ? { type: typeOfId(id), id } : { type: "nation" };

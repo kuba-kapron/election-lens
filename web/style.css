@@ -1046,6 +1046,7 @@ img[src$="/parties/pl/pakt.svg"] { transform: scale(0.96); }
 /* the Sejm's seats on the map: one dot per seat, a thin ring in the page color between dots */
 #map .seat-dots { pointer-events: none; }
 #map .seat-dots circle { stroke: var(--bg); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+#map .seat-dots circle.gained { stroke: var(--c); stroke-width: 1.6; }  /* a seat gained since the earlier election */
 .legend .sw.dot { width: 10px; height: 10px; }
 #map.seats-on .places { display: none; }
 

@@ -13,7 +13,7 @@ import { CITY_EN, WARSAW, committeeFull, committeeShort, hintFor, parentName, pa
 import { soleDistrict, setSeatsOf, layer, sejKids, sejLeaf, sejLayer, sejParent, sejShown, sejTargets } from "./map.js";
 import { BINS } from "./president.js";
 import { RACES, SEJM_NAMED, SEJM_PRESETS, hasGroups, unitOfList, unitSums, units } from "./coalitions.js";
-import { codeIn, compareHistory, flipAt, flipFill, flipKeys, flipNote, flipPatterns, shiftFact, shiftFill, shiftLegend, shiftOn, shiftTip } from "./compare.js";
+import { changesLegend, changesOn, seatChange, seatChangeNote, codeIn, compareHistory, flipAt, flipFill, flipKeys, flipNote, flipPatterns, shiftFact, shiftFill, shiftLegend, shiftOn, shiftTip } from "./compare.js";
 import { U, bySeats, coalitionNotes, emptyWhy, leadFrom, leanSpan, listOf, logoPic, nationSeats, nationWon, natVotes, seatLeader, seatTiles, seatsBar, seatsLine, shareBins, single, spectrumIndex, tipRows, unitSpectrum, unitTiles, unitsLegend, votesRows } from "./lists.js";
 
 export const SEJM_YEARS = [2019, 2023];
@@ -27,10 +27,14 @@ const election = () => sejm.elections[String(state.year)] ?? sejm.elections["202
 // Shift (December 20, 2026): 2023 against 2019 (compare.js); in 2019, Margin
 const cmapS = () => (shiftOn() ? "shift" : state.cmap === "margin" || state.cmap === "shift" ? "margin" : state.level === "districts" ? "seats" : "winner");
 // the seat dots: by unit left to right, each unit's lists left to right; a list switched off grey
+// With "Since 2019" on (compare.js), a block's seats gained since 2019 are rings, the last of its dots
 setSeatsOf(() => (cmapS() !== "seats" ? null : Object.entries(election().districts).map(([id, d]) => {
   const us = units(), key = i => { const k = unitOfList(i); return k < 0 ? [99, spectrumIndex(listOf(i).code)] : [unitSpectrum(us[k]), natVotes(i), k]; };
-  return { id, dots: d.won.map((n, i) => i).filter(i => d.won[i]).sort((a, b) => d3.ascending(key(a)[0], key(b)[0]) || d3.ascending(key(a)[2], key(b)[2]) || d3.ascending(key(a)[1], key(b)[1]))
-    .flatMap(i => Array(d.won[i]).fill(unitOfList(i) < 0 ? colors.other : us[unitOfList(i)].color)) };
+  const dots = d.won.map((n, i) => i).filter(i => d.won[i]).sort((a, b) => d3.ascending(key(a)[0], key(b)[0]) || d3.ascending(key(a)[2], key(b)[2]) || d3.ascending(key(a)[1], key(b)[1]))
+    .flatMap(i => Array(d.won[i]).fill(null).map(() => ({ k: unitOfList(i), c: unitOfList(i) < 0 ? colors.other : us[unitOfList(i)].color })));
+  const left = changesOn() ? seatChange({ type: "district", id })?.gained.slice() : null;
+  if (left) for (let j = dots.length - 1; j >= 0; j--) if (dots[j].k >= 0 && left[dots[j].k] > 0) { dots[j].gained = true; left[dots[j].k]--; }
+  return { id, dots };
 })));
 const byDistrict = () => state.level === "districts";
 // lists left to right as on the political spectrum (the seats bar, the legend); minor ones in the middle
@@ -48,7 +52,9 @@ RACES.sejm = {
     const e = sejm.elections[y], row = sel.type === "nation" ? e.national : sel.type === "district" ? e.districts[sel.id]?.row : e[LEVEL_OF_TYPE[sel.type]]?.[sel.id];
     if (!row || !row[2]) return null;
     const at = c => { const k = codeIn(c, y); return k ? e.lists.indexOf(k) : -1; };
-    return { valid: row[2], v: sets.map(cs => cs.reduce((a, c) => { const i = at(c); return a + (i >= 0 ? row[3 + i] : 0); }, 0)) };
+    const sum = vals => sets.map(cs => cs.reduce((a, c) => { const i = at(c); return a + (i >= 0 ? vals[i] : 0); }, 0));
+    // a district's seats too
+    return { valid: row[2], v: sum(row.slice(3)), seats: sel.type === "district" ? sum(e.districts[sel.id].won) : null };
   },
   addedNote: "A coalition's votes and seats are its lists' added up: not a new count of seats, which would need to know how their voters would vote for a joint list.",
 };
@@ -118,7 +124,10 @@ function fill(sel) {
   if (cmapS() === "shift") return shiftFill(sel);
   if (cmapS() === "seats") {
     const k = sel.type === "district" ? seatLeader(sel.id) : l.lead;
-    return k < 0 ? colors.ramp.other[0] : U(k).ramp[0];
+    if (k < 0) return colors.ramp.other[0];
+    // "Since 2019" on: a district where another block had the most seats then, its tint striped
+    const was = sel.type === "district" && changesOn() ? seatChange(sel)?.was : -1;
+    return was >= 0 && was !== k ? `url(#flip-t-${k})` : U(k).ramp[0];
   }
   if (l.tie) return colors.other;
   const u = U(l.lead);
@@ -147,7 +156,7 @@ export const sejmView = {
     let extra = "";
     if (target.type === "district") {
       const d = election().districts[target.id];
-      extra = `<span class="tip-note">${d.seats} seats: ${seatsLine(d.won, d.row)}</span>`;
+      extra = `<span class="tip-note">${d.seats} seats: ${seatsLine(d.won, d.row)}</span>${seatChangeNote(target)}`;
     }
     // what a click opens: the place's districts, powiats or gminas (not one already open)
     const open = (() => { for (let p = state.sel; p.type !== "nation"; p = sejParent(p)) if (p.type === target.type && p.id === target.id) return true; return false; })();
@@ -219,7 +228,7 @@ export const sejmView = {
       const off = won.some((n, i) => n && unitOfList(i) < 0);
       return us.map((u, k) => k).filter(k => seats[k]).sort((a, b) => unitSpectrum(us[a]) - unitSpectrum(us[b]))
         .map(k => `<span class="key">${dot(us[k].color)}${us[k].label}</span>`).join("") + (off ? `<span class="key">${dot(colors.other)}Lists switched off</span>` : "")
-        + `<span>One dot per seat; each district lightly tinted by the ${hasGroups() ? "coalition or list" : "list"} with the most seats there</span>` + note;
+        + `<span>One dot per seat; each district lightly tinted by the ${hasGroups() ? "coalition or list" : "list"} with the most seats there</span>` + changesLegend() + note;
     }
     if (cmapS() === "shift") return shiftLegend() + note;
     const flips = cmapS() === "winner" ? flipKeys(sejShown().map(p => [p, leadOf(p)?.tie ? -1 : leadOf(p)?.lead])) : "";
