@@ -691,6 +691,19 @@ Poland, 2025 presidential election (data and page built November 13, 2026; /en/p
   its legend (#changes=on) rings each block's seats gained since 2019 (the last of its dots; net, as each
   election shares a district's seats out anew) and stripes a district's tint where another block had the
   most seats in 2019; the district's hover box always says "Since 2019: KO +1, TD +1, PiS −1, Left −1".
+  Seat dots bigger (December 20-21, 2026, the owner: too small): 1.6 times from 900 px (1.9 crowded
+  Silesia: lines could not leave Katowice), 75% on phones (55% before; dotSize in pl/map.js). No lone dots
+  (the owner's rule): a list's dots break onto the next row only when two or more go there and two or more
+  stay, and no last row of one dot (lone); rows of one length first, else rows a dot longer or shorter
+  (rowsOf); a group that only fits its district with a lone dot is moved out instead. The rows follow the
+  district's shape (December 21, 2026): from two columns fewer to two more than the usual 1.6 : 1, the most
+  room for a box of those proportions (innerPoint). Placed once for the whole-country map at its size on
+  screen (again when that size changes: ResizeObserver), never while zooming (the owner: slow on a slower
+  computer). A group moved out sits on a bordered card (no fill) inside the map's frame, off the map nearby
+  where there is room; its line starts inside its district (a third of the way back from the border, or
+  any spot there clear of other dots) and keeps 8 px from every group and 14 from every other line, less
+  where there is no room, but never runs under a group or crosses a line; where a district is walled in
+  by its neighbors' dots, they step aside inside their own districts (placeAll).
 - Borders: PRG's 2025 archive (the state at the end of 2025: legal borders as of January 1, 2025,
   with survey corrections; the six towns of 2026 are not in it). Warsaw from PRG's registry units.
 - Water (decided November 13, 2026): PRG's gminas include the internal sea waters (Szczecin and
